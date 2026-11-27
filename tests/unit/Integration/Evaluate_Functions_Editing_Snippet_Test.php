@@ -1,0 +1,298 @@
+<?php
+
+namespace Code_Snippets\Integration;
+
+use Code_Snippets\Model\Snippet;
+use Code_Snippets\UnitTestCase;
+use WP_UnitTest_Factory;
+use function Code_Snippets\code_snippets;
+use function Code_Snippets\save_snippet;
+
+/**
+ * Tests for which snippet is held back while it is being edited.
+ *
+ * @group evaluate
+ */
+class Evaluate_Functions_Editing_Snippet_Test extends UnitTestCase {
+
+	/**
+	 * Administrator user ID.
+	 *
+	 * @var int
+	 */
+	protected static int $admin_id;
+
+	/**
+	 * Subscriber user ID.
+	 *
+	 * @var int
+	 */
+	protected static int $subscriber_id;
+
+	/**
+	 * IDs of the snippets executed during a test.
+	 *
+	 * @var int[]
+	 */
+	private array $executed = [];
+
+	/**
+	 * Server variables to restore after each test.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $saved_server = [];
+
+	/**
+	 * Create the fixture users.
+	 *
+	 * @param WP_UnitTest_Factory $factory Factory object.
+	 *
+	 * @return void
+	 */
+	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
+		self::$admin_id = $factory->user->create( [ 'role' => 'administrator' ] );
+		self::$subscriber_id = $factory->user->create( [ 'role' => 'subscriber' ] );
+
+		if ( is_multisite() ) {
+			grant_super_admin( self::$admin_id );
+		}
+	}
+
+	/**
+	 * Set up before each test.
+	 *
+	 * @return void
+	 */
+	public function set_up() {
+		parent::set_up();
+
+		foreach ( [ 'REQUEST_URI', 'HTTP_ACCEPT', 'HTTP_X_WP_NONCE' ] as $key ) {
+			$this->saved_server[ $key ] = $_SERVER[ $key ] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- saved verbatim to be restored after the test.
+		}
+
+		$this->executed = [];
+		add_action( 'code_snippets/after_execute_snippet', [ $this, 'record_execution' ], 10, 2 );
+	}
+
+	/**
+	 * Tear down after each test.
+	 *
+	 * @return void
+	 */
+	public function tear_down() {
+		remove_action( 'code_snippets/after_execute_snippet', [ $this, 'record_execution' ] );
+
+		foreach ( $this->saved_server as $key => $value ) {
+			if ( null === $value ) {
+				unset( $_SERVER[ $key ] );
+			} else {
+				$_SERVER[ $key ] = $value;
+			}
+		}
+
+		parent::tear_down();
+	}
+
+	/**
+	 * Record the ID of an executed snippet.
+	 *
+	 * @param string $code Snippet code.
+	 * @param int    $id   Snippet ID.
+	 *
+	 * @return void
+	 */
+	public function record_execution( string $code, int $id ): void {
+		$this->executed[] = $id;
+	}
+
+	/**
+	 * Save an active global PHP snippet.
+	 *
+	 * @return int Snippet ID.
+	 */
+	private function create_active_snippet(): int {
+		$snippet = new Snippet(
+			[
+				'name'   => 'Active snippet',
+				'code'   => 'return 1;',
+				'scope'  => 'global',
+				'active' => true,
+			]
+		);
+
+		return save_snippet( $snippet )->id;
+	}
+
+	/**
+	 * Simulate a JSON request to the given URI.
+	 *
+	 * @param string  $uri   Request URI.
+	 * @param ?string $nonce Value of the X-WP-Nonce header, if any.
+	 *
+	 * @return void
+	 */
+	private function simulate_json_request( string $uri, ?string $nonce = null ): void {
+		$_SERVER['REQUEST_URI'] = $uri;
+		$_SERVER['HTTP_ACCEPT'] = 'application/json';
+
+		if ( null === $nonce ) {
+			unset( $_SERVER['HTTP_X_WP_NONCE'] );
+		} else {
+			$_SERVER['HTTP_X_WP_NONCE'] = $nonce;
+		}
+	}
+
+	/**
+	 * Evaluate active snippets and report whether the given snippet ran.
+	 *
+	 * @param int $id Snippet ID.
+	 *
+	 * @return bool
+	 */
+	private function snippet_runs( int $id ): bool {
+		$this->executed = [];
+		( new Evaluate_Functions( code_snippets()->db ) )->evaluate_db_snippets();
+		return in_array( $id, $this->executed, true );
+	}
+
+	/**
+	 * Path of the snippet's own REST route on this site.
+	 *
+	 * @param int $id Snippet ID.
+	 *
+	 * @return string
+	 */
+	private function snippet_route( int $id ): string {
+		return '/' . rest_get_url_prefix() . '/code-snippets/v1/snippets/' . $id;
+	}
+
+	/**
+	 * An editor's save request holds back the snippet being saved.
+	 *
+	 * @return void
+	 */
+	public function test_snippet_is_held_back_while_a_manager_saves_it(): void {
+		$id = $this->create_active_snippet();
+		wp_set_current_user( self::$admin_id );
+
+		$this->simulate_json_request( $this->snippet_route( $id ), wp_create_nonce( 'wp_rest' ) );
+
+		$this->assertFalse( $this->snippet_runs( $id ) );
+	}
+
+	/**
+	 * The same request through the rest_route query var holds the snippet back too.
+	 *
+	 * @return void
+	 */
+	public function test_snippet_is_held_back_for_rest_route_query_var(): void {
+		$id = $this->create_active_snippet();
+		wp_set_current_user( self::$admin_id );
+
+		$this->simulate_json_request( '/index.php?rest_route=/code-snippets/v1/snippets/' . $id, wp_create_nonce( 'wp_rest' ) );
+
+		$this->assertFalse( $this->snippet_runs( $id ) );
+	}
+
+	/**
+	 * Logged-out requests to the snippet route still run the snippet.
+	 *
+	 * @return void
+	 */
+	public function test_snippet_runs_for_logged_out_request(): void {
+		$id = $this->create_active_snippet();
+		wp_set_current_user( 0 );
+
+		$this->simulate_json_request( $this->snippet_route( $id ) );
+
+		$this->assertTrue( $this->snippet_runs( $id ) );
+	}
+
+	/**
+	 * A request served as another route or page still runs the snippet.
+	 *
+	 * @return void
+	 */
+	public function test_snippet_runs_when_another_route_is_dispatched(): void {
+		$id = $this->create_active_snippet();
+		wp_set_current_user( self::$admin_id );
+		$nonce = wp_create_nonce( 'wp_rest' );
+
+		$this->simulate_json_request( $this->snippet_route( $id ) . '?rest_route=&s=x', $nonce );
+		$this->assertTrue( $this->snippet_runs( $id ), 'Empty rest_route query var' );
+
+		$this->simulate_json_request( $this->snippet_route( $id ) . '?rest_route=/wp/v2/users', $nonce );
+		$this->assertTrue( $this->snippet_runs( $id ), 'Other rest_route query var' );
+
+		$this->simulate_json_request( '/wp-login.php' . $this->snippet_route( $id ), $nonce );
+		$this->assertTrue( $this->snippet_runs( $id ), 'Route below another script' );
+
+		$this->simulate_json_request( $this->snippet_route( $id ) . '/extra', $nonce );
+		$this->assertTrue( $this->snippet_runs( $id ), 'Longer route' );
+	}
+
+	/**
+	 * A manager's request without a REST nonce still runs the snippet.
+	 *
+	 * @return void
+	 */
+	public function test_snippet_runs_without_rest_nonce(): void {
+		$id = $this->create_active_snippet();
+		wp_set_current_user( self::$admin_id );
+
+		$this->simulate_json_request( $this->snippet_route( $id ) );
+		$this->assertTrue( $this->snippet_runs( $id ), 'No nonce' );
+
+		$this->simulate_json_request( $this->snippet_route( $id ), 'invalid' );
+		$this->assertTrue( $this->snippet_runs( $id ), 'Invalid nonce' );
+	}
+
+	/**
+	 * A user who cannot manage snippets does not hold the snippet back.
+	 *
+	 * @return void
+	 */
+	public function test_snippet_runs_for_user_without_capability(): void {
+		$id = $this->create_active_snippet();
+		wp_set_current_user( self::$subscriber_id );
+
+		$this->simulate_json_request( $this->snippet_route( $id ), wp_create_nonce( 'wp_rest' ) );
+
+		$this->assertTrue( $this->snippet_runs( $id ) );
+	}
+
+	/**
+	 * A site administrator cannot hold back a network snippet.
+	 *
+	 * @group multisite
+	 *
+	 * @return void
+	 */
+	public function test_network_flag_requires_network_capability(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only.' );
+		}
+
+		$site_admin = self::factory()->user->create( [ 'role' => 'administrator' ] );
+		$id = save_snippet(
+			new Snippet(
+				[
+					'name'    => 'Network snippet',
+					'code'    => 'return 1;',
+					'scope'   => 'global',
+					'active'  => true,
+					'network' => true,
+				]
+			)
+		)->id;
+
+		wp_set_current_user( $site_admin );
+		$this->simulate_json_request( $this->snippet_route( $id ) . '?network=true', wp_create_nonce( 'wp_rest' ) );
+		$this->assertTrue( $this->snippet_runs( $id ), 'Site administrator' );
+
+		wp_set_current_user( self::$admin_id );
+		$this->simulate_json_request( $this->snippet_route( $id ) . '?network=true', wp_create_nonce( 'wp_rest' ) );
+		$this->assertFalse( $this->snippet_runs( $id ), 'Super admin' );
+	}
+}
