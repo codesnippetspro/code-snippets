@@ -299,6 +299,12 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 			'edit-post' => false,
 		];
 
+		if ( is_multisite() ) {
+			update_site_option( Upgrader::SETTINGS_NOTICE_OPTION, get_option( Upgrader::SETTINGS_NOTICE_OPTION ) );
+			$screens['dashboard-network'] = true;
+			$screens['plugins-network'] = true;
+		}
+
 		foreach ( $screens as $screen => $shown ) {
 			set_current_screen( $screen );
 			ob_start();

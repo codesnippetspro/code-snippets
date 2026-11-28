@@ -559,11 +559,21 @@ class Bootstrap_Admin {
 	 * @return void
 	 */
 	public function print_snippet_settings_notice_elsewhere() {
-		$screen = get_current_screen();
-
-		if ( $screen && in_array( $screen->base, [ 'dashboard', 'plugins' ], true ) ) {
+		if ( self::is_dashboard_or_plugins_screen() ) {
 			$this->print_snippet_settings_notice();
 		}
+	}
+
+	/**
+	 * Determine whether the current screen is the Dashboard or the Plugins screen, of a site or the network.
+	 *
+	 * @return bool
+	 */
+	private static function is_dashboard_or_plugins_screen(): bool {
+		$screen = get_current_screen();
+
+		// The network admin names these screens dashboard-network and plugins-network.
+		return $screen && in_array( preg_replace( '/-network$/', '', $screen->base ), [ 'dashboard', 'plugins' ], true );
 	}
 
 	/**
