@@ -3,6 +3,7 @@
 namespace Code_Snippets\REST_API;
 
 use Code_Snippets\Model\Snippet;
+use Code_Snippets\REST_API\Snippets\Snippets_REST_Controller;
 use Code_Snippets\UnitTestCase;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -561,5 +562,40 @@ class REST_API_Snippets_Permissions_Test extends UnitTestCase {
 			'string "0"'     => [ '0' ],
 			'boolean false'  => [ false ],
 		];
+	}
+
+	/**
+	 * The handlers read the scope the same way as the permission checks, also for a value no route has sanitised.
+	 *
+	 * @dataProvider provide_site_network_spellings
+	 *
+	 * @param mixed $value Value of `network`.
+	 */
+	public function test_handlers_read_the_scope_like_the_permission_checks( $value ) {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Network scope only exists on multisite installs.' );
+		}
+
+		activate_snippet( $this->network_snippet_id, true );
+		$controller = new Snippets_REST_Controller();
+
+		$handlers = [ 'get_item', 'export_item', 'export_item_code', 'deactivate_item', 'delete_item', 'restore_item', 'get_items' ];
+
+		foreach ( $handlers as $handler ) {
+			$request = new WP_REST_Request( 'POST', "/$this->namespace/$this->base_route/$this->network_snippet_id" );
+			$request->set_url_params( [ 'id' => $this->network_snippet_id ] );
+			$request->set_query_params( [ 'network' => $value ] );
+
+			$response = $controller->$handler( $request );
+			$body = (string) wp_json_encode( is_wp_error( $response ) ? $response->get_error_message() : $response->get_data() );
+
+			$this->assertStringNotContainsString( 'Network Snippet Fixture', $body, $handler );
+			$this->assertStringNotContainsString( 'network fixture', $body, $handler );
+		}
+
+		$network = get_snippet( $this->network_snippet_id, true );
+
+		$this->assertTrue( $network->active, 'Network snippet still active' );
+		$this->assertFalse( $network->trashed, 'Network snippet not in the trash' );
 	}
 }

@@ -788,10 +788,13 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 		}
 
 		foreach ( $item->get_allowed_fields() as $field ) {
-			if ( $request->has_param( $field ) ) {
+			if ( 'network' !== $field && $request->has_param( $field ) ) {
 				$item->set_field( $field, $request->get_param( $field ) );
 			}
 		}
+
+		// The scope is read the same way as in the permission checks.
+		$item->set_field( 'network', $this->is_network_scoped_request( $request ) );
 
 		return $item;
 	}
