@@ -208,6 +208,15 @@
 	}
 }
 
+// A finger needs more room than a pointer, so the tiles grow to the mobile
+// touch target size below the same breakpoint as the rest of the admin.
+@media (width <= 782px) {
+	.snippet-view-toggle .snippet-view-toggle-option {
+		inline-size: 44px;
+		block-size: 44px;
+	}
+}
+
 // Item count shown after a subnav tab's label, using the label colour at reduced opacity.
 .snippet-type-nav .subnav-count {
 	font-size: 14px;

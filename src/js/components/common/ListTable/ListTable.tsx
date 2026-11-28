@@ -14,6 +14,10 @@ export interface ListTableColumn<T> {
 	isHidden?: boolean
 	isPrimary?: boolean
 	isHeading?: boolean
+
+	/** Stays in the collapsed row when the table shows expandable rows. */
+	isSummaryColumn?: boolean
+
 	sortedValue?: (item: T) => Key
 	defaultSortDirection?: ListTableSortDirection
 }
@@ -39,6 +43,12 @@ export interface ListTableRowsProps<T, K extends Key> {
 	columns: ListTableColumn<T>[]
 	noItems?: ReactNode
 	rowClassName?: (item: T) => string
+
+	/**
+	 * Open the non-summary columns behind a per-row toggle on narrow screens.
+	 * The layout itself is CSS, this only enables the control.
+	 */
+	expandableRows?: boolean
 }
 
 export interface ListTablePaginationProps {
@@ -195,6 +205,8 @@ export const PartialDataListTable = <T, K extends Key, A extends string>({
 	noItems,
 	doAction,
 	disabled = false,
+	expandableRows,
+	className,
 	totalItems,
 	totalPages,
 	currentPage,
@@ -224,11 +236,12 @@ export const PartialDataListTable = <T, K extends Key, A extends string>({
 			<TableBorder
 				items={visibleItems}
 				{...tableBorderProps}
+				className={classnames(className, { 'expandable-rows': true === expandableRows })}
 				{...{ getKey, columns, selected, setSelected, sortDirection }}
 			>
 				<TableRows
 					items={visibleItems}
-					{...{ getKey, columns, noItems, rowClassName, selected, setSelected }}
+					{...{ getKey, columns, noItems, rowClassName, expandableRows, selected, setSelected }}
 				/>
 			</TableBorder>
 		</TableNavigation>
