@@ -20,9 +20,7 @@ const buildShortcodeTag = (tag: string, atts: ShortcodeAtts): string =>
 const SHORTCODE_TAG = 'code_snippet'
 
 interface ShortcodeOptions {
-	php: boolean
 	format: boolean
-	shortcodes: boolean
 }
 
 interface CheckboxListProps<T extends string> {
@@ -69,24 +67,18 @@ const ShortcodeDescription = () =>
 	</p>
 
 const OPTION_LABELS: Record<keyof ShortcodeOptions, string> = {
-	php: __('Evaluate PHP code', 'code-snippets'),
-	format: __('Add paragraphs and formatting', 'code-snippets'),
-	shortcodes: __('Evaluate additional shortcode tags', 'code-snippets')
+	format: __('Add paragraphs and formatting', 'code-snippets')
 }
 
 const OPTION_DESCRIPTIONS: Record<keyof ShortcodeOptions, string> = {
-	php: __('Run code within <?php ?> tags.', 'code-snippets'),
-	format: __('Wrap output in paragraphs and apply formatting.', 'code-snippets'),
-	shortcodes: __('Replace [shortcodes] embedded within the snippet.', 'code-snippets')
+	format: __('Wrap output in paragraphs and apply formatting.', 'code-snippets')
 }
 
 const ModalContent = () => {
 	const { snippet, isReadOnly } = useSnippetForm()
 
 	const [options, setOptions] = useState<ShortcodeOptions>(() => ({
-		php: snippet.code.includes('<?'),
-		format: true,
-		shortcodes: false
+		format: true
 	}))
 
 	const shortcodeAtts: ShortcodeAtts = {
@@ -112,7 +104,7 @@ const ModalContent = () => {
 			<hr className="wp-header-end" />
 
 			<CheckboxList
-				options={['php', 'format', 'shortcodes']}
+				options={['format']}
 				checked={options}
 				disabled={isReadOnly}
 				setChecked={setOptions}
