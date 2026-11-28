@@ -110,4 +110,22 @@
 	color: inherit;
 	margin-inline: 0.25em;
 	font-weight: bold;
+	cursor: pointer;
+}
+
+.CodeMirror-foldgutter {
+	inline-size: 0.7em;
+}
+
+.CodeMirror-foldgutter-open,
+.CodeMirror-foldgutter-folded {
+	cursor: pointer;
+}
+
+.CodeMirror-foldgutter-open::after {
+	content: '\25be';
+}
+
+.CodeMirror-foldgutter-folded::after {
+	content: '\25b8';
 }
