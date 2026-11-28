@@ -4,6 +4,7 @@ namespace Code_Snippets\Integration;
 
 use Code_Snippets\Model\Snippet;
 use Code_Snippets\UnitTestCase;
+use WP_Application_Passwords;
 use WP_UnitTest_Factory;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\save_snippet;
@@ -67,7 +68,7 @@ class Evaluate_Functions_Editing_Snippet_Test extends UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		foreach ( [ 'REQUEST_URI', 'HTTP_ACCEPT', 'HTTP_X_WP_NONCE' ] as $key ) {
+		foreach ( [ 'REQUEST_URI', 'HTTP_ACCEPT', 'HTTP_X_WP_NONCE', 'PHP_AUTH_USER', 'PHP_AUTH_PW' ] as $key ) {
 			$this->saved_server[ $key ] = $_SERVER[ $key ] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- saved verbatim to be restored after the test.
 		}
 
@@ -82,6 +83,7 @@ class Evaluate_Functions_Editing_Snippet_Test extends UnitTestCase {
 	 */
 	public function tear_down() {
 		remove_action( 'code_snippets/after_execute_snippet', [ $this, 'record_execution' ] );
+		remove_filter( 'wp_is_application_passwords_available', '__return_true' );
 
 		foreach ( $this->saved_server as $key => $value ) {
 			if ( null === $value ) {
@@ -225,6 +227,54 @@ class Evaluate_Functions_Editing_Snippet_Test extends UnitTestCase {
 
 		$this->simulate_json_request( $this->snippet_route( $id ), $nonce );
 		$this->assertTrue( $this->snippet_runs( $id ), 'Route outside the site path' );
+	}
+
+	/**
+	 * Send the next request with an application password for the given user.
+	 *
+	 * @param int  $user_id User ID.
+	 * @param bool $valid   Whether to send the right password.
+	 *
+	 * @return void
+	 */
+	private function authenticate_with_application_password( int $user_id, bool $valid = true ): void {
+		add_filter( 'wp_is_application_passwords_available', '__return_true' );
+		[ $password ] = WP_Application_Passwords::create_new_application_password( $user_id, [ 'name' => 'Test client' ] );
+
+		$_SERVER['PHP_AUTH_USER'] = get_userdata( $user_id )->user_login;
+		$_SERVER['PHP_AUTH_PW'] = $valid ? $password : 'wrong-password';
+		wp_set_current_user( 0 );
+	}
+
+	/**
+	 * A REST client signed in with an application password holds back the snippet it saves.
+	 *
+	 * @return void
+	 */
+	public function test_snippet_is_held_back_for_application_password_requests(): void {
+		$id = $this->create_active_snippet();
+		$this->authenticate_with_application_password( self::$admin_id );
+
+		$this->simulate_json_request( $this->snippet_route( $id ) );
+
+		$this->assertFalse( $this->snippet_runs( $id ) );
+	}
+
+	/**
+	 * A wrong application password, or one for a user who cannot manage snippets, holds nothing back.
+	 *
+	 * @return void
+	 */
+	public function test_snippet_runs_for_rejected_application_passwords(): void {
+		$id = $this->create_active_snippet();
+
+		$this->authenticate_with_application_password( self::$admin_id, false );
+		$this->simulate_json_request( $this->snippet_route( $id ) );
+		$this->assertTrue( $this->snippet_runs( $id ), 'Wrong password' );
+
+		$this->authenticate_with_application_password( self::$subscriber_id );
+		$this->simulate_json_request( $this->snippet_route( $id ) );
+		$this->assertTrue( $this->snippet_runs( $id ), 'Subscriber' );
 	}
 
 	/**

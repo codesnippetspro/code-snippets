@@ -5,6 +5,7 @@ namespace Code_Snippets\Integration;
 use Code_Snippets\Core\DB;
 use Code_Snippets\Flat_Files\Snippet_Files;
 use Code_Snippets\REST_API\Snippets\Snippets_REST_Controller;
+use WP_User;
 use function Code_Snippets\clean_active_snippets_cache;
 use function Code_Snippets\clean_snippets_cache;
 use function Code_Snippets\code_snippets;
@@ -115,6 +116,40 @@ class Evaluate_Functions {
 	}
 
 	/**
+	 * Identify the user making a REST request, as the REST API will once it runs.
+	 *
+	 * Login cookies only count together with a valid REST nonce, as the REST API requires.
+	 * Application passwords are checked here directly, as WordPress only accepts them once it
+	 * has marked the request as a REST request, which happens after snippets are evaluated.
+	 *
+	 * @return int User ID, or 0 if the request is not authenticated.
+	 */
+	private function get_rest_user_id(): int {
+		$nonce = isset( $_SERVER['HTTP_X_WP_NONCE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WP_NONCE'] ) ) : '';
+
+		if ( $nonce ) {
+			return wp_verify_nonce( $nonce, 'wp_rest' ) ? get_current_user_id() : 0;
+		}
+
+		if ( ! isset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] ) ) {
+			return 0;
+		}
+
+		$is_api_request = static function () {
+			return true;
+		};
+
+		add_filter( 'application_password_is_api_request', $is_api_request );
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- credentials are passed to WordPress unchanged, as its own REST authentication does.
+		$user = wp_authenticate_application_password( null, $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] );
+
+		remove_filter( 'application_password_is_api_request', $is_api_request );
+
+		return $user instanceof WP_User ? $user->ID : 0;
+	}
+
+	/**
 	 * Retrieve details about the currently edited snippet, if any.
 	 *
 	 * A snippet only counts as being edited when the request is an authenticated REST call
@@ -141,20 +176,11 @@ class Evaluate_Functions {
 			return null;
 		}
 
-		// The route matches, so it is now worth resolving the current user.
-		$nonce = isset( $_SERVER['HTTP_X_WP_NONCE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WP_NONCE'] ) ) : '';
-
-		if ( ! $nonce || ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
-			return null;
-		}
-
+		// The route matches, so it is now worth resolving the user making the request.
+		$user_id = $this->get_rest_user_id();
 		$network = isset( $url_params['network'] ) && rest_sanitize_boolean( $url_params['network'] );
 
-		$can_edit = $network
-			? code_snippets()->user_can_manage_network_snippets()
-			: code_snippets()->current_user_can();
-
-		if ( ! $can_edit ) {
+		if ( ! $user_id || ! code_snippets()->user_can_manage_snippets( $user_id, $network ) ) {
 			return null;
 		}
 
