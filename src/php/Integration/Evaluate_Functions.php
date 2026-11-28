@@ -126,13 +126,12 @@ class Evaluate_Functions {
 	 */
 	private function get_rest_user_id(): int {
 		$nonce = isset( $_SERVER['HTTP_X_WP_NONCE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WP_NONCE'] ) ) : '';
+		$user_id = $nonce && wp_verify_nonce( $nonce, 'wp_rest' ) ? get_current_user_id() : 0;
 
-		if ( $nonce ) {
-			return wp_verify_nonce( $nonce, 'wp_rest' ) ? get_current_user_id() : 0;
-		}
-
-		if ( ! isset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] ) ) {
-			return 0;
+		// Application passwords exist from WordPress 5.6.
+		if ( $user_id || ! isset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] ) ||
+		     ! function_exists( 'wp_authenticate_application_password' ) ) {
+			return $user_id;
 		}
 
 		$is_api_request = static function () {
@@ -141,10 +140,12 @@ class Evaluate_Functions {
 
 		add_filter( 'application_password_is_api_request', $is_api_request );
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- credentials are passed to WordPress unchanged, as its own REST authentication does.
-		$user = wp_authenticate_application_password( null, $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] );
-
-		remove_filter( 'application_password_is_api_request', $is_api_request );
+		try {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- credentials are passed to WordPress unchanged, as its own REST authentication does.
+			$user = wp_authenticate_application_password( null, $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] );
+		} finally {
+			remove_filter( 'application_password_is_api_request', $is_api_request );
+		}
 
 		return $user instanceof WP_User ? $user->ID : 0;
 	}

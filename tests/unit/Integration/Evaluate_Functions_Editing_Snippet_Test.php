@@ -258,6 +258,21 @@ class Evaluate_Functions_Editing_Snippet_Test extends UnitTestCase {
 		$this->simulate_json_request( $this->snippet_route( $id ) );
 
 		$this->assertFalse( $this->snippet_runs( $id ) );
+		$this->assertFalse( has_filter( 'application_password_is_api_request' ), 'Application passwords stay limited to API requests afterwards' );
+	}
+
+	/**
+	 * An application password counts even when the client also sends a REST nonce that is not valid.
+	 *
+	 * @return void
+	 */
+	public function test_application_password_counts_alongside_an_invalid_nonce(): void {
+		$id = $this->create_active_snippet();
+		$this->authenticate_with_application_password( self::$admin_id );
+
+		$this->simulate_json_request( $this->snippet_route( $id ), 'invalid' );
+
+		$this->assertFalse( $this->snippet_runs( $id ) );
 	}
 
 	/**
