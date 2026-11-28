@@ -412,4 +412,22 @@ class Snippet_Settings_Test extends UnitTestCase {
 
 		$this->assertSame( (bool) ini_get( 'short_open_tag' ), snippet_code_has_php( '<p><? echo 1; ?></p>' ), 'Short open tag' );
 	}
+
+	/**
+	 * An XML declaration, as in inline SVG, is not PHP and is kept, also where short open tags are on.
+	 *
+	 * @return void
+	 */
+	public function test_xml_declaration_is_not_php(): void {
+		$remove_php = new ReflectionMethod( Shortcodes::class, 'remove_php' );
+		$remove_php->setAccessible( true );
+
+		$svg = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg><circle r=\"4\"/></svg>";
+		$this->assertFalse( snippet_code_has_php( $svg ) );
+		$this->assertSame( $svg, $remove_php->invoke( null, $svg ) );
+
+		$mixed = "<?XML version=\"1.0\"?>\n<svg><title><?php echo 1; ?></title></svg>";
+		$this->assertTrue( snippet_code_has_php( $mixed ) );
+		$this->assertSame( "<?XML version=\"1.0\"?>\n<svg><title></title></svg>", $remove_php->invoke( null, $mixed ) );
+	}
 }

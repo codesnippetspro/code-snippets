@@ -132,14 +132,50 @@ function store_snippet_settings( int $snippet_id, ?array $values, ?bool $network
  * @return bool
  */
 function snippet_code_has_php( string $code ): bool {
-	// The same tokenizer decides which parts are left out when PHP does not run, so the two always agree.
-	foreach ( token_get_all( $code ) as $token ) {
-		if ( is_array( $token ) && in_array( $token[0], [ T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO ], true ) ) {
+	// The same split decides which parts are left out when PHP does not run, so the two always agree.
+	foreach ( split_snippet_code( $code ) as $part ) {
+		if ( $part['php'] ) {
 			return true;
 		}
 	}
 
 	return false;
+}
+
+/**
+ * Split snippet code into the parts that are PHP and the parts that are output as written.
+ *
+ * An XML declaration, as at the start of inline SVG, is output as written, also where short open tags are on.
+ *
+ * @param string $code Snippet code.
+ *
+ * @return array<array{php: bool, text: string}> Parts of the code, in order.
+ */
+function split_snippet_code( string $code ): array {
+	$tokens = token_get_all( $code );
+	$parts = [];
+	$in_declaration = false;
+
+	foreach ( $tokens as $index => $token ) {
+		$type = is_array( $token ) ? $token[0] : null;
+		$text = is_array( $token ) ? $token[1] : $token;
+
+		if ( T_OPEN_TAG === $type && '<?' === $text ) {
+			$next = $tokens[ $index + 1 ] ?? null;
+			$in_declaration = is_array( $next ) && T_STRING === $next[0] && 'xml' === strtolower( $next[1] );
+		}
+
+		$parts[] = [
+			'php'  => T_INLINE_HTML !== $type && ! $in_declaration,
+			'text' => $text,
+		];
+
+		if ( T_CLOSE_TAG === $type ) {
+			$in_declaration = false;
+		}
+	}
+
+	return $parts;
 }
 
 /**

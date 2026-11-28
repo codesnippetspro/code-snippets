@@ -10,6 +10,7 @@ use Code_Snippets\Utils\Code_Highlighter;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\get_snippet;
 use function Code_Snippets\load_snippet_settings;
+use function Code_Snippets\split_snippet_code;
 use function Code_Snippets\Settings\get_setting;
 use function Code_Snippets\Utils\validate_network_param;
 
@@ -342,9 +343,9 @@ class Shortcodes {
 	private static function remove_php( string $code ): string {
 		$output = '';
 
-		foreach ( token_get_all( $code ) as $token ) {
-			if ( is_array( $token ) && T_INLINE_HTML === $token[0] ) {
-				$output .= $token[1];
+		foreach ( split_snippet_code( $code ) as $part ) {
+			if ( ! $part['php'] ) {
+				$output .= $part['text'];
 			}
 		}
 
