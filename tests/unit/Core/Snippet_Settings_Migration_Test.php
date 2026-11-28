@@ -243,4 +243,46 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
 		$this->assertSame( '', $render(), 'Editor' );
 	}
+
+	/**
+	 * A set-up that stops part-way is repeated in full on the next request.
+	 *
+	 * @return void
+	 */
+	public function test_set_up_is_repeated_after_a_run_that_stops(): void {
+		$ids = $this->create_old_snippets(
+			[
+				'First PHP content'  => [
+					'scope' => 'content',
+					'code'  => '<p><?php echo 1; ?></p>',
+				],
+				'Second PHP content' => [
+					'scope' => 'content',
+					'code'  => '<p><?php echo 2; ?></p>',
+				],
+			]
+		);
+
+		$stop = static function () {
+			throw new \RuntimeException( 'Stopped part-way' );
+		};
+
+		add_filter( 'code_snippets/get_snippets', $stop );
+
+		try {
+			$this->run_upgrader();
+		} catch ( \RuntimeException $error ) {
+			$this->assertSame( 'Stopped part-way', $error->getMessage() );
+		} finally {
+			remove_filter( 'code_snippets/get_snippets', $stop );
+		}
+
+		$this->assertFalse( get_option( Upgrader::SETTINGS_MIGRATED_OPTION ), 'Not marked as done' );
+
+		$this->run_upgrader();
+
+		$this->assertTrue( get_snippet( $ids['First PHP content'] )->run_php );
+		$this->assertTrue( get_snippet( $ids['Second PHP content'] )->run_php );
+		$this->assertGreaterThanOrEqual( 2, get_option( Upgrader::SETTINGS_NOTICE_OPTION )['run_php'] );
+	}
 }

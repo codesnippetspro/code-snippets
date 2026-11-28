@@ -12,9 +12,9 @@ use function Code_Snippets\get_snippets;
 use function Code_Snippets\save_snippet;
 use function Code_Snippets\snippet_code_has_php;
 use function Code_Snippets\snippet_code_has_shortcode;
-use function Code_Snippets\store_snippet_settings;
 use function Code_Snippets\Utils\get_self_option;
 use function Code_Snippets\Utils\update_self_option;
+use const Code_Snippets\SNIPPET_SETTING_OPTIONS;
 
 /**
  * Manages upgrade tasks such as deleting and updating options
@@ -102,9 +102,15 @@ class Upgrader {
 	 * @return void
 	 */
 	private function migrate_snippet_settings( bool $network ): void {
-		if ( get_self_option( $network, self::SETTINGS_MIGRATED_OPTION ) ||
-		     ! update_self_option( $network, self::SETTINGS_MIGRATED_OPTION, true ) ) {
+		if ( get_self_option( $network, self::SETTINGS_MIGRATED_OPTION ) ) {
 			return;
+		}
+
+		$lists = [];
+
+		foreach ( SNIPPET_SETTING_OPTIONS as $setting => $option ) {
+			$stored = get_self_option( $network, $option, [] );
+			$lists[ $setting ] = is_array( $stored ) ? $stored : [];
 		}
 
 		$changes = [
@@ -126,14 +132,30 @@ class Upgrader {
 				'process_shortcodes' => snippet_code_has_shortcode( $snippet->code ),
 			];
 
-			store_snippet_settings( $snippet->id, $settings, $network );
+			foreach ( $settings as $setting => $value ) {
+				if ( $value ) {
+					$lists[ $setting ][ $snippet->id ] = true;
+				} else {
+					unset( $lists[ $setting ][ $snippet->id ] );
+				}
+			}
+
 			$changes['run_php'] += (int) $settings['run_php'];
 			$changes['process_shortcodes'] += (int) $settings['process_shortcodes'];
+		}
+
+		foreach ( SNIPPET_SETTING_OPTIONS as $setting => $option ) {
+			update_self_option( $network, $option, $lists[ $setting ] );
 		}
 
 		if ( $changes['snippets'] ) {
 			update_self_option( $network, self::SETTINGS_NOTICE_OPTION, $changes );
 		}
+
+		clean_snippets_cache( code_snippets()->db->get_table_name( $network ) );
+
+		// Set last, so a run that stops part-way is repeated in full on the next request.
+		update_self_option( $network, self::SETTINGS_MIGRATED_OPTION, true );
 	}
 
 	/**

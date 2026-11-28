@@ -6,14 +6,18 @@ use Code_Snippets\Controller\Cloud_Search_Controller;
 use Code_Snippets\Core\Uninstaller;
 use Code_Snippets\Model\Basic_Cloud_Connection;
 use Code_Snippets\Model\Cloud_Snippet;
+use Code_Snippets\Integration\Shortcodes;
 use Code_Snippets\Model\Snippet;
+use Code_Snippets\REST_API\Import\Plugins\Plugin_Importer;
 use Code_Snippets\UnitTestCase;
+use ReflectionMethod;
 use WP_REST_Request;
 use WP_UnitTest_Factory;
 use function Code_Snippets\delete_snippet;
 use function Code_Snippets\get_snippet;
 use function Code_Snippets\get_snippets;
 use function Code_Snippets\save_snippet;
+use function Code_Snippets\snippet_code_has_php;
 use function Code_Snippets\store_snippet_settings;
 use function Code_Snippets\update_snippet_fields;
 
@@ -230,10 +234,11 @@ class Snippet_Settings_Test extends UnitTestCase {
 
 		$cloud_snippet = new Cloud_Snippet(
 			[
-				'id'    => 77,
-				'name'  => 'Cloud content',
-				'code'  => '<p><?php echo 1; ?></p>',
-				'scope' => 'content',
+				'id'            => 77,
+				'name'          => 'Cloud content',
+				'code'          => '<p><?php echo 1; ?></p>',
+				'scope'         => 'content',
+				'public_source' => true,
 			]
 		);
 		$downloaded = ( new Cloud_Search_Controller( new Basic_Cloud_Connection() ) )->download_snippet_from_cloud( $cloud_snippet );
@@ -300,5 +305,111 @@ class Snippet_Settings_Test extends UnitTestCase {
 
 		$this->assertFalse( get_option( 'code_snippets_public_source' ) );
 		$this->assertFalse( get_site_option( 'code_snippets_public_source' ) );
+	}
+
+	/**
+	 * Snippets imported from another plugin never arrive with their code public.
+	 *
+	 * @return void
+	 */
+	public function test_plugin_imports_never_arrive_public(): void {
+		$importer = new class() extends Plugin_Importer {
+			protected const FIELD_MAPPINGS = [
+				'title'  => 'name',
+				'code'   => 'code',
+				'type'   => 'scope',
+				'public' => 'public_source',
+			];
+
+			/**
+			 * Importer name.
+			 *
+			 * @return string
+			 */
+			public function get_name(): string {
+				return 'fixture';
+			}
+
+			/**
+			 * Importer title.
+			 *
+			 * @return string
+			 */
+			public function get_title(): string {
+				return 'Fixture';
+			}
+
+			/**
+			 * Snippets to import.
+			 *
+			 * @param array<int> $ids_to_import Snippet IDs.
+			 *
+			 * @return array<mixed>
+			 */
+			public function get_data( array $ids_to_import = [] ): array {
+				return [];
+			}
+
+			/**
+			 * Pass each value through unchanged.
+			 *
+			 * @param string               $target_field Target field name.
+			 * @param mixed                $value        Original value.
+			 * @param array<string, mixed> $snippet_data Snippet data.
+			 *
+			 * @return mixed
+			 */
+			protected function transform_field_value( string $target_field, $value, array $snippet_data ) {
+				return $value;
+			}
+
+			/**
+			 * Whether the source plugin is active.
+			 *
+			 * @return bool
+			 */
+			public static function is_active(): bool {
+				return true;
+			}
+		};
+
+		$snippet = $importer->create_snippet(
+			[
+				'title'  => 'Imported content',
+				'code'   => '<p><?php echo 1; ?></p>',
+				'type'   => 'content',
+				'public' => true,
+			],
+			false
+		);
+
+		$this->assertFalse( $snippet->public_source );
+		$this->assertTrue( $snippet->run_php );
+	}
+
+	/**
+	 * PHP is found in exactly the code that is left out when PHP does not run, including short open tags.
+	 *
+	 * @return void
+	 */
+	public function test_php_detection_matches_what_is_removed(): void {
+		$remove_php = new ReflectionMethod( Shortcodes::class, 'remove_php' );
+		$remove_php->setAccessible( true );
+
+		$codes = [
+			'<p><?php echo 1; ?></p>',
+			'<p><?= 1 ?></p>',
+			'<p><?PHP echo 1; ?></p>',
+			'<p><? echo 1; ?></p>',
+			'<?xml version="1.0"?><p>Text</p>',
+			'<p>&lt;?php echo 1; ?&gt;</p>',
+			'<p>Plain</p>',
+		];
+
+		foreach ( $codes as $code ) {
+			$this->assertSame( $remove_php->invoke( null, $code ) !== $code, snippet_code_has_php( $code ), $code );
+		}
+
+		$this->assertSame( (bool) ini_get( 'short_open_tag' ), snippet_code_has_php( '<p><? echo 1; ?></p>' ), 'Short open tag' );
 	}
 }

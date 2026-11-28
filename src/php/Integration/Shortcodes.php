@@ -112,16 +112,17 @@ class Shortcodes {
 	 *
 	 * @param Snippet $snippet Snippet the note is about.
 	 * @param string  $text    Translated text, with %1$s for the snippet name and %2$s for its edit screen URL.
+	 * @param string  ...$args Further values for the text, already escaped.
 	 *
 	 * @return string Note markup, or an empty string for anyone else.
 	 */
-	private function manager_note( Snippet $snippet, string $text ): string {
+	private function manager_note( Snippet $snippet, string $text, string ...$args ): string {
 		if ( ! $this->viewer_can_manage_snippets( $snippet->network ) ) {
 			return '';
 		}
 
 		$edit_url = add_query_arg( 'id', $snippet->id, code_snippets()->get_menu_url( 'edit', $snippet->network ? 'network' : 'admin' ) );
-		$message = sprintf( $text, '<strong>' . esc_html( $snippet->display_name ) . '</strong>', esc_url( $edit_url ) );
+		$message = sprintf( $text, '<strong>' . esc_html( $snippet->display_name ) . '</strong>', esc_url( $edit_url ), ...$args );
 
 		return sprintf(
 			'<p class="code-snippets-note">%s</p><p class="code-snippets-note">%s</p>',
@@ -148,7 +149,7 @@ class Shortcodes {
 	 * @return bool
 	 */
 	protected function can_render_snippet_source( Snippet $snippet, bool $network ): bool { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- kept for callers that pass the requested scope.
-		$allowed = $snippet->id && $snippet->public_source;
+		$allowed = $snippet->id && $snippet->public_source && ! $snippet->trashed;
 
 		return (bool) apply_filters( 'code_snippets/shortcode_can_render_source', $allowed, $snippet, get_post() );
 	}
@@ -161,6 +162,12 @@ class Shortcodes {
 	 * @return string
 	 */
 	private function hidden_source_note( Snippet $snippet ): string {
+		if ( $snippet->trashed ) {
+			/* translators: 1: snippet name, 2: snippet edit link */
+			$text = __( 'The code of %1$s is hidden because the snippet is in the trash. You can restore it on <a href="%2$s">the snippet\'s edit screen</a>.', 'code-snippets' );
+			return $this->manager_note( $snippet, $text );
+		}
+
 		/* translators: 1: snippet name, 2: snippet edit link */
 		$text = __( 'The code of %1$s is hidden. Turn on "Show this code publicly" on <a href="%2$s">the snippet\'s edit screen</a> to display it.', 'code-snippets' );
 		return $this->manager_note( $snippet, $text );
@@ -322,7 +329,7 @@ class Shortcodes {
 	private function error_note( Snippet $snippet, Throwable $error ): string {
 		/* translators: 1: snippet name, 2: snippet edit link, 3: error message */
 		$text = __( '%1$s could not be shown because its PHP code failed: %3$s. You can fix it on <a href="%2$s">the snippet\'s edit screen</a>.', 'code-snippets' );
-		return $this->manager_note( $snippet, str_replace( '%3$s', esc_html( $error->getMessage() ), $text ) );
+		return $this->manager_note( $snippet, $text, esc_html( $error->getMessage() ) );
 	}
 
 	/**
@@ -354,11 +361,11 @@ class Shortcodes {
 	 * @return array<string|int, mixed>
 	 */
 	private static function prepare_variables( array $atts ): array {
-		return array_map(
+		return map_deep(
+			$atts,
 			static function ( $value ) {
 				return is_string( $value ) ? str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $value ) : $value;
-			},
-			$atts
+			}
 		);
 	}
 

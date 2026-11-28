@@ -4,8 +4,10 @@ namespace Code_Snippets\Integration;
 
 use Code_Snippets\Model\Snippet;
 use Code_Snippets\UnitTestCase;
+use ReflectionMethod;
 use WP_UnitTest_Factory;
 use function Code_Snippets\save_snippet;
+use function Code_Snippets\trash_snippet;
 
 /**
  * Tests for the snippet shortcodes: the snippet's own settings decide what they show.
@@ -354,5 +356,72 @@ class Shortcodes_Test extends UnitTestCase {
 		save_snippet( new Snippet( array_merge( $network->get_fields(), [ 'public_source' => true ] ) ) );
 
 		$this->assertStringContainsString( self::MARKER, $this->render( "[code_snippet_source id=$network->id network=1]" ) );
+	}
+
+	/**
+	 * An error message is shown to snippet managers as text, whatever characters it contains.
+	 *
+	 * @return void
+	 */
+	public function test_error_messages_are_shown_as_text(): void {
+		$snippet = $this->create_snippet(
+			[
+				'code'    => "<?php throw new \\RuntimeException( '50% off <b>now</b>' ); ?>",
+				'scope'   => 'content',
+				'active'  => true,
+				'run_php' => true,
+			]
+		);
+		$text = "[code_snippet id=$snippet->id]";
+
+		$this->assertSame( '', $this->render( $text ), 'Visitor' );
+
+		$note = $this->render( $text, self::$admin_id );
+		$this->assertStringContainsString( '50% off &lt;b&gt;now&lt;/b&gt;', $note );
+		$this->assertStringNotContainsString( '<b>now</b>', $note );
+	}
+
+	/**
+	 * The code of a snippet in the trash is not shown, even when it was marked public.
+	 *
+	 * @return void
+	 */
+	public function test_trashed_snippet_code_is_hidden(): void {
+		$snippet = $this->create_snippet( [ 'public_source' => true ] );
+		$text = "[code_snippet_source id=$snippet->id]";
+
+		$this->assertStringContainsString( self::MARKER, $this->render( $text ), 'Shown before it is trashed' );
+		$this->assertTrue( trash_snippet( $snippet->id ) );
+
+		$this->assertSame( '', $this->render( $text ), 'Visitor' );
+		$note = $this->render( $text, self::$admin_id );
+		$this->assertStringContainsString( 'in the trash', $note );
+		$this->assertStringNotContainsString( self::MARKER, $note );
+	}
+
+	/**
+	 * Values nested in lists, as a block or widget may pass them, are never shortcode text either.
+	 *
+	 * @return void
+	 */
+	public function test_nested_values_are_never_shortcodes(): void {
+		$prepare = new ReflectionMethod( Shortcodes::class, 'prepare_variables' );
+		$prepare->setAccessible( true );
+
+		$this->assertSame(
+			[
+				'who'  => '&#91;cs_test_tag&#93;',
+				'list' => [ '&#91;cs_test_tag&#93;', [ 'deep' => '&#91;b&#93;' ] ],
+				'size' => 3,
+			],
+			$prepare->invoke(
+				null,
+				[
+					'who'  => '[cs_test_tag]',
+					'list' => [ '[cs_test_tag]', [ 'deep' => '[b]' ] ],
+					'size' => 3,
+				]
+			)
+		);
 	}
 }

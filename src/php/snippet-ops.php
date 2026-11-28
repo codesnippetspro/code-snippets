@@ -132,7 +132,14 @@ function store_snippet_settings( int $snippet_id, ?array $values, ?bool $network
  * @return bool
  */
 function snippet_code_has_php( string $code ): bool {
-	return 1 === preg_match( '/<\?(php\b|=)/i', $code );
+	// The same tokenizer decides which parts are left out when PHP does not run, so the two always agree.
+	foreach ( token_get_all( $code ) as $token ) {
+		if ( is_array( $token ) && in_array( $token[0], [ T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO ], true ) ) {
+			return true;
+		}
+	}
+
+	return false;
 }
 
 /**
