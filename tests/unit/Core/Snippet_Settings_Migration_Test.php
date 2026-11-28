@@ -87,6 +87,10 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 	 * @return void
 	 */
 	private function run_upgrader(): void {
+		// Only the settings set-up runs; a table upgrade would end the transaction the test runs in.
+		update_option( 'code_snippets_version', PLUGIN_VERSION );
+		update_site_option( 'code_snippets_version', PLUGIN_VERSION );
+
 		( new Upgrader( PLUGIN_VERSION, code_snippets()->db ) )->run();
 	}
 
