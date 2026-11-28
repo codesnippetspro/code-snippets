@@ -202,12 +202,23 @@ function snippet_code_has_shortcode( string $code ): bool {
  */
 function apply_incoming_snippet_settings( Snippet $snippet, array $incoming = [] ): void {
 	$snippet->public_source = false;
+	set_content_settings_from_code( $snippet, $incoming );
+}
 
-	if ( ! array_key_exists( 'run_php', $incoming ) ) {
+/**
+ * Set "Evaluate PHP code" and "Evaluate additional shortcode tags" of a snippet from its code, unless they were given.
+ *
+ * @param Snippet              $snippet Snippet to set up.
+ * @param array<string, mixed> $given   Values that came with the snippet, keyed by field name.
+ *
+ * @return void
+ */
+function set_content_settings_from_code( Snippet $snippet, array $given = [] ): void {
+	if ( ! array_key_exists( 'run_php', $given ) ) {
 		$snippet->run_php = 'content' === $snippet->scope && snippet_code_has_php( $snippet->code );
 	}
 
-	if ( ! array_key_exists( 'process_shortcodes', $incoming ) ) {
+	if ( ! array_key_exists( 'process_shortcodes', $given ) ) {
 		$snippet->process_shortcodes = 'content' === $snippet->scope && snippet_code_has_shortcode( $snippet->code );
 	}
 }

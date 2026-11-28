@@ -430,4 +430,120 @@ class Snippet_Settings_Test extends UnitTestCase {
 		$this->assertTrue( snippet_code_has_php( $mixed ) );
 		$this->assertSame( "<?XML version=\"1.0\"?>\n<svg><title></title></svg>", $remove_php->invoke( null, $mixed ) );
 	}
+
+	/**
+	 * Create a snippet through the REST API.
+	 *
+	 * @param array<string, mixed> $params Request parameters.
+	 *
+	 * @return \WP_REST_Response
+	 */
+	private function create_through_rest( array $params ) {
+		$request = new WP_REST_Request( 'POST', '/code-snippets/v1/snippets' );
+
+		foreach ( $params as $name => $value ) {
+			$request->set_param( $name, $value );
+		}
+
+		return rest_do_request( $request );
+	}
+
+	/**
+	 * A new content snippet created without its content settings gets them from its code; given values are kept.
+	 *
+	 * @return void
+	 */
+	public function test_new_content_snippets_get_their_settings_from_their_code(): void {
+		wp_set_current_user( self::$admin_id );
+
+		$cases = [
+			'PHP'          => [ [ 'code' => '<p><?php echo 1; ?></p>' ], [ true, false ] ],
+			'shortcode'    => [ [ 'code' => '<p>[gallery ids="1"]</p>' ], [ false, true ] ],
+			'plain'        => [ [ 'code' => '<p>Hello</p>' ], [ false, false ] ],
+			'given values' => [
+				[
+					'code'               => '<p><?php echo 1; ?> [gallery]</p>',
+					'run_php'            => false,
+					'process_shortcodes' => false,
+				],
+				[ false, false ],
+			],
+		];
+
+		foreach ( $cases as $case => [ $params, $expected ] ) {
+			$fields = [
+				'name'  => "New $case",
+				'scope' => 'content',
+			];
+
+			$response = $this->create_through_rest( array_merge( $fields, $params ) );
+			$this->assertContains( $response->get_status(), [ 200, 201 ], $case );
+
+			$saved = get_snippet( $response->get_data()['id'] );
+			$this->assertSame( $expected, [ $saved->run_php, $saved->process_shortcodes ], $case );
+			$this->assertFalse( $saved->public_source, "$case: never public by itself" );
+		}
+
+		$functions = $this->create_through_rest(
+			[
+				'name'  => 'New functions with open tag',
+				'scope' => 'global',
+				'code'  => '<?php echo 1; ?> [gallery]',
+			]
+		);
+		$saved = get_snippet( $functions->get_data()['id'] );
+		$this->assertSame( [ false, false ], [ $saved->run_php, $saved->process_shortcodes ], 'Only content snippets get them' );
+
+		$public = $this->create_through_rest(
+			[
+				'name'          => 'New public',
+				'scope'         => 'content',
+				'code'          => '<p>Hello</p>',
+				'public_source' => true,
+			]
+		);
+		$this->assertTrue( get_snippet( $public->get_data()['id'] )->public_source, 'A given public setting is kept' );
+	}
+
+	/**
+	 * Later saves leave the content settings as they are, even when the code changes.
+	 *
+	 * @return void
+	 */
+	public function test_later_saves_keep_the_content_settings(): void {
+		wp_set_current_user( self::$admin_id );
+		$created = $this->create_through_rest(
+			[
+				'name'  => 'Plain at first',
+				'scope' => 'content',
+				'code'  => '<p>Hello</p>',
+			]
+		);
+		$id = $created->get_data()['id'];
+
+		$request = new WP_REST_Request( 'POST', "/code-snippets/v1/snippets/$id" );
+		$request->set_param( 'code', '<p><?php echo 1; ?> [gallery]</p>' );
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+
+		$this->assertSame( [ false, false ], [ get_snippet( $id )->run_php, get_snippet( $id )->process_shortcodes ] );
+	}
+
+	/**
+	 * Users who cannot manage snippets still cannot create one.
+	 *
+	 * @return void
+	 */
+	public function test_creating_needs_the_snippet_capability(): void {
+		wp_set_current_user( self::$editor_id );
+
+		$response = $this->create_through_rest(
+			[
+				'name'  => 'Not allowed',
+				'scope' => 'content',
+				'code'  => '<p><?php echo 1; ?></p>',
+			]
+		);
+
+		$this->assertContains( $response->get_status(), [ 401, 403 ] );
+	}
 }

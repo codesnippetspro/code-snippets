@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { SnippetsTestHelper } from './helpers/SnippetsTestHelper'
+import { URLS } from './helpers/constants'
 import { wpCli } from './helpers/wpCli'
 import type { Page } from '@playwright/test'
 
@@ -144,3 +145,91 @@ test.describe('Snippet display settings on the edit screen', () => {
 		await expect(warning).toHaveCount(0)
 	})
 })
+
+test.describe('Hint for PHP in a content snippet', () => {
+	const hint = (page: Page) => page.locator('.snippet-content-php-hint')
+
+	const setCode = (page: Page, code: string) =>
+		page.evaluate(value => {
+			const editor = document.querySelector<HTMLElement & { CodeMirror: { setValue: (text: string) => void } }>('.CodeMirror')
+			editor?.CodeMirror.setValue(value)
+		}, code)
+
+	const createSnippet = async (type: 'html' | 'php', code: string): Promise<number> => {
+		const id = await SnippetsTestHelper.createSnippetViaCli({
+			name: SnippetsTestHelper.makeUniqueSnippetName('PHP hint'),
+			active: true,
+			type
+		})
+
+		await wpCli([
+			'eval',
+			`$s = \\Code_Snippets\\get_snippet( ${id} ); $s->code = ${JSON.stringify(code)}; $s->run_php = false;` +
+			' \\Code_Snippets\\save_snippet( $s );'
+		])
+
+		return id
+	}
+
+	const cleanup = (id: number) => wpCli(['eval', `\\Code_Snippets\\delete_snippet( ${id} );`])
+
+	test('shows while a saved content snippet has PHP that is not evaluated, and follows the code and the setting', async ({ page }) => {
+		const id = await createSnippet('html', '<p>Plain</p>')
+		await page.goto(editUrl(id))
+		await expect(hint(page)).toHaveCount(0)
+
+		await setCode(page, '<p><?php echo 1; ?></p>')
+		await expect(hint(page)).toBeVisible()
+		await expect(hint(page)).toContainText('Evaluate PHP code')
+		await expect(hint(page)).toContainText('Turn it on in Shortcode: See options.')
+
+		const popup = await openShortcodePopup(page)
+		await popup.getByRole('checkbox', { name: 'Evaluate PHP code' }).check()
+		await expect(hint(page)).toHaveCount(0)
+
+		await popup.getByRole('checkbox', { name: 'Evaluate PHP code' }).uncheck()
+		await expect(hint(page)).toHaveCount(1)
+
+		await cleanup(id)
+	})
+
+	test('is announced politely and leaves out the way to See options on a locked snippet', async ({ page }) => {
+		const id = await createSnippet('html', '<p><?php echo 1; ?></p>')
+		await wpCli(['eval', `\\Code_Snippets\\set_snippet_locked( ${id}, true );`])
+
+		await page.goto(editUrl(id))
+		await expect(hint(page)).toHaveAttribute('role', 'status')
+		await expect(hint(page)).toContainText('Evaluate PHP code')
+		await expect(hint(page)).not.toContainText('See options')
+
+		await cleanup(id)
+	})
+
+	test('does not show for other snippet types', async ({ page }) => {
+		const id = await createSnippet('php', 'echo 1;')
+		await page.goto(editUrl(id))
+		await setCode(page, '<?php echo 1; ?>')
+		await expect(hint(page)).toHaveCount(0)
+
+		await cleanup(id)
+	})
+
+	test('does not show before the first save, which turns the setting on from the code', async ({ page }) => {
+		const helper = new SnippetsTestHelper(page)
+		const name = SnippetsTestHelper.makeUniqueSnippetName('New content with PHP')
+
+		await page.goto(URLS.ADD_SNIPPET_ADMIN)
+		await helper.fillSnippetForm({ name, code: '<p><?php echo 1; ?></p>', type: 'HTML' })
+		await expect(hint(page)).toHaveCount(0)
+
+		await helper.saveSnippet()
+		await expect(page).toHaveURL(/[?&]id=\d+/)
+		await expect(hint(page)).toHaveCount(0)
+
+		const id = Number(new URL(page.url()).searchParams.get('id'))
+		expect((await readSettings(id)).run_php).toBe(true)
+
+		await cleanup(id)
+	})
+})
+
