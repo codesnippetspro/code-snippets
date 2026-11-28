@@ -29,6 +29,18 @@ use function Code_Snippets\flush_versioned_cache_groups;
 class Uninstaller {
 
 	/**
+	 * Options holding per-snippet settings, for each site and for the network.
+	 */
+	private const SNIPPET_SETTING_OPTIONS = [
+		'code_snippets_locked',
+		'code_snippets_public_source',
+		'code_snippets_run_php',
+		'code_snippets_process_shortcodes',
+		Upgrader::SETTINGS_MIGRATED_OPTION,
+		Upgrader::SETTINGS_NOTICE_OPTION,
+	];
+
+	/**
 	 * Uninstall the Code Snippets plugin.
 	 *
 	 * @return void
@@ -85,6 +97,10 @@ class Uninstaller {
 		delete_option( 'recently_active_snippets' );
 		delete_option( 'recently_activated_snippets' );
 		delete_option( 'code_snippets_settings' );
+
+		foreach ( self::SNIPPET_SETTING_OPTIONS as $option ) {
+			delete_option( $option );
+		}
 		delete_option( 'code_snippets_stats' );
 		delete_option( 'code_snippets_demos_seen' );
 		delete_option( Snippet_Files::DIR_NAMES_OPTION );
@@ -133,6 +149,10 @@ class Uninstaller {
 		delete_site_option( 'recently_active_snippets' );
 		delete_site_option( 'recently_activated_snippets' );
 		delete_site_option( Snippet_Files::DIR_NAMES_OPTION );
+
+		foreach ( self::SNIPPET_SETTING_OPTIONS as $option ) {
+			delete_site_option( $option );
+		}
 	}
 
 	/**

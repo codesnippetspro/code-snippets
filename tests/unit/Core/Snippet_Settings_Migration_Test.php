@@ -1,0 +1,246 @@
+<?php
+
+namespace Code_Snippets\Core;
+
+use Code_Snippets\Admin\Bootstrap_Admin;
+use Code_Snippets\Model\Snippet;
+use Code_Snippets\UnitTestCase;
+use WP_UnitTest_Factory;
+use function Code_Snippets\code_snippets;
+use function Code_Snippets\get_snippet;
+use function Code_Snippets\save_snippet;
+use const Code_Snippets\PLUGIN_VERSION;
+
+/**
+ * Tests for setting up the per-snippet settings of snippets that existed before them.
+ *
+ * @group snippet-settings
+ */
+class Snippet_Settings_Migration_Test extends UnitTestCase {
+
+	/**
+	 * Options holding the per-snippet settings.
+	 */
+	private const SETTING_OPTIONS = [ 'code_snippets_public_source', 'code_snippets_run_php', 'code_snippets_process_shortcodes' ];
+
+	/**
+	 * Administrator user ID; a super admin on multisite.
+	 *
+	 * @var int
+	 */
+	protected static int $admin_id;
+
+	/**
+	 * Create the fixture users.
+	 *
+	 * @param WP_UnitTest_Factory $factory Factory object.
+	 *
+	 * @return void
+	 */
+	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
+		self::$admin_id = $factory->user->create( [ 'role' => 'administrator' ] );
+
+		if ( is_multisite() ) {
+			grant_super_admin( self::$admin_id );
+		}
+	}
+
+	/**
+	 * Save snippets as they were stored before the per-snippet settings existed.
+	 *
+	 * @param array<string, array<string, mixed>> $snippets Snippet fields by name.
+	 * @param bool                                $network  Whether to save them to the network table.
+	 *
+	 * @return array<string, int> Snippet IDs by name.
+	 */
+	private function create_old_snippets( array $snippets, bool $network = false ): array {
+		wp_set_current_user( self::$admin_id );
+		$ids = [];
+
+		foreach ( $snippets as $name => $fields ) {
+			$ids[ $name ] = save_snippet(
+                new Snippet(
+                    array_merge(
+                        $fields,
+                        [
+							'name' => $name,
+							'network' => $network,
+						]
+                    )
+                )
+            )->id;
+		}
+
+		foreach ( self::SETTING_OPTIONS as $option ) {
+			$network ? delete_site_option( $option ) : delete_option( $option );
+		}
+
+		$network ? delete_site_option( Upgrader::SETTINGS_MIGRATED_OPTION ) : delete_option( Upgrader::SETTINGS_MIGRATED_OPTION );
+		$network ? delete_site_option( Upgrader::SETTINGS_NOTICE_OPTION ) : delete_option( Upgrader::SETTINGS_NOTICE_OPTION );
+
+		return $ids;
+	}
+
+	/**
+	 * Run the upgrader as it runs on every request.
+	 *
+	 * @return void
+	 */
+	private function run_upgrader(): void {
+		( new Upgrader( PLUGIN_VERSION, code_snippets()->db ) )->run();
+	}
+
+	/**
+	 * Content snippets keep working as their code needs; no snippet's code becomes public.
+	 *
+	 * @return void
+	 */
+	public function test_existing_snippets_get_settings_from_their_code(): void {
+		$ids = $this->create_old_snippets(
+			[
+				'PHP content'       => [
+					'scope' => 'content',
+					'code'  => '<p><?php echo date( "Y" ); ?></p>',
+				],
+				'Short echo'        => [
+					'scope' => 'content',
+					'code'  => '<p><?= 1 ?></p>',
+				],
+				'Shortcode content' => [
+					'scope' => 'content',
+					'code'  => '<p>[gallery ids="1"]</p>',
+				],
+				'Plain content'     => [
+					'scope' => 'content',
+					'code'  => '<p>Hello [not a shortcode</p>',
+				],
+				'Functions'         => [
+					'scope' => 'global',
+					'code'  => 'add_filter( "x", "__return_true" ); // [gallery]',
+				],
+			]
+		);
+
+		$this->run_upgrader();
+
+		$settings = array_map(
+			static function ( $id ) {
+				return get_snippet( $id )->get_settings();
+			},
+			$ids
+		);
+
+		$this->assertSame( [ true, false ], [ $settings['PHP content']['run_php'], $settings['PHP content']['process_shortcodes'] ] );
+		$this->assertTrue( $settings['Short echo']['run_php'] );
+		$this->assertSame( [ false, true ], [ $settings['Shortcode content']['run_php'], $settings['Shortcode content']['process_shortcodes'] ] );
+		$this->assertSame( [ false, false ], [ $settings['Plain content']['run_php'], $settings['Plain content']['process_shortcodes'] ] );
+		$this->assertSame( [ false, false ], [ $settings['Functions']['run_php'], $settings['Functions']['process_shortcodes'] ] );
+		$this->assertNotContains( true, array_column( $settings, 'public_source' ) );
+
+		$changes = get_option( Upgrader::SETTINGS_NOTICE_OPTION );
+		$this->assertGreaterThanOrEqual( 5, $changes['snippets'] );
+		$this->assertGreaterThanOrEqual( 2, $changes['run_php'] );
+		$this->assertGreaterThanOrEqual( 1, $changes['process_shortcodes'] );
+	}
+
+	/**
+	 * The set-up runs once: later changes by snippet managers are kept.
+	 *
+	 * @return void
+	 */
+	public function test_set_up_runs_once(): void {
+		$ids = $this->create_old_snippets(
+			[
+				'PHP content' => [
+					'scope' => 'content',
+					'code'  => '<p><?php echo 1; ?></p>',
+				],
+			]
+		);
+		$this->run_upgrader();
+
+		$snippet = get_snippet( $ids['PHP content'] );
+		$snippet->run_php = false;
+		save_snippet( $snippet );
+		$this->run_upgrader();
+
+		$this->assertFalse( get_snippet( $ids['PHP content'] )->run_php );
+	}
+
+	/**
+	 * A site with no snippets gets no notice.
+	 *
+	 * @return void
+	 */
+	public function test_site_without_snippets_gets_no_notice(): void {
+		$this->create_old_snippets( [] );
+
+		add_filter( 'code_snippets/get_snippets', '__return_empty_array' );
+		$this->run_upgrader();
+		remove_filter( 'code_snippets/get_snippets', '__return_empty_array' );
+
+		$this->assertTrue( (bool) get_option( Upgrader::SETTINGS_MIGRATED_OPTION ) );
+		$this->assertFalse( get_option( Upgrader::SETTINGS_NOTICE_OPTION ) );
+	}
+
+	/**
+	 * Network snippets are set up from the network table.
+	 *
+	 * @return void
+	 */
+	public function test_network_snippets_are_set_up(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Network scope only exists on multisite installs.' );
+		}
+
+		$ids = $this->create_old_snippets(
+			[
+				'Network PHP content' => [
+					'scope' => 'content',
+					'code'  => '<p><?php echo 1; ?></p>',
+				],
+			],
+			true
+		);
+		$this->run_upgrader();
+
+		$this->assertTrue( get_snippet( $ids['Network PHP content'], true )->run_php );
+		$this->assertFalse( get_snippet( $ids['Network PHP content'], true )->public_source );
+	}
+
+	/**
+	 * The notice explains the change to snippet managers until they dismiss it.
+	 *
+	 * @return void
+	 */
+	public function test_notice_is_shown_to_snippet_managers_until_dismissed(): void {
+		set_current_screen( 'dashboard' );
+		update_option(
+			Upgrader::SETTINGS_NOTICE_OPTION,
+			[
+				'snippets'           => 3,
+				'run_php'            => 1,
+				'process_shortcodes' => 2,
+			]
+		);
+		$admin = new Bootstrap_Admin();
+
+		$render = static function () use ( $admin ): string {
+			ob_start();
+			$admin->print_snippet_settings_notice();
+			return (string) ob_get_clean();
+		};
+
+		wp_set_current_user( self::$admin_id );
+		$notice = $render();
+		$this->assertStringContainsString( 'Show this code publicly', $notice );
+		$this->assertStringContainsString( '1 content snippet', $notice );
+		$this->assertStringContainsString( '2 content snippets', $notice );
+
+		add_user_meta( self::$admin_id, 'ignore_code_snippets_survey_message', 'snippet-settings' );
+		$this->assertSame( '', $render(), 'Dismissed' );
+
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+		$this->assertSame( '', $render(), 'Editor' );
+	}
+}

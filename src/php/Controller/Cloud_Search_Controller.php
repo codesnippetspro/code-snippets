@@ -8,6 +8,7 @@ use Code_Snippets\Model\Cloud_Snippet;
 use Code_Snippets\Model\Cloud_Snippets;
 use Code_Snippets\Model\Snippet;
 use WP_REST_Request;
+use function Code_Snippets\apply_incoming_snippet_settings;
 use function Code_Snippets\save_snippet;
 
 /**
@@ -119,6 +120,7 @@ class Cloud_Search_Controller {
 		$snippet->cloud_id = $cloud_snippet->id;
 		$snippet->is_cloud_owner = $cloud_snippet->is_owner;
 		$snippet->desc = $cloud_snippet->description ?? '';
+		apply_incoming_snippet_settings( $snippet );
 
 		return save_snippet( $snippet );
 	}

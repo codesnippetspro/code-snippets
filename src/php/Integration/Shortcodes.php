@@ -2,12 +2,14 @@
 
 namespace Code_Snippets\Integration;
 
+use Throwable;
 use WP_Post;
 use Code_Snippets\Flat_Files\Snippet_Files;
 use Code_Snippets\Model\Snippet;
 use Code_Snippets\Utils\Code_Highlighter;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\get_snippet;
+use function Code_Snippets\load_snippet_settings;
 use function Code_Snippets\Settings\get_setting;
 use function Code_Snippets\Utils\validate_network_param;
 
@@ -90,27 +92,78 @@ class Shortcodes {
 	protected function invalid_id_warning( int $id ): string {
 		// translators: %d: snippet ID.
 		$text = esc_html__( 'Could not load snippet with an invalid ID: %d.', 'code-snippets' );
-		return current_user_can( 'edit_posts' ) ? sprintf( $text, $id ) : '';
+		return $this->viewer_can_manage_snippets( false ) ? sprintf( $text, $id ) : '';
 	}
 
 	/**
-	 * Determine whether the author of the current post may reveal the given snippet.
+	 * Determine whether the person viewing the page can manage snippets in the given table.
 	 *
-	 * The author is checked rather than the viewer, as published posts are viewed anonymously.
+	 * @param bool|null $network Whether the snippet is network-wide.
 	 *
-	 * @param Snippet $snippet Snippet object.
+	 * @return bool
+	 */
+	private function viewer_can_manage_snippets( ?bool $network ): bool {
+		$user_id = get_current_user_id();
+		return $user_id && code_snippets()->user_can_manage_snippets( $user_id, validate_network_param( $network ) );
+	}
+
+	/**
+	 * Build a note about a snippet that only people who can manage snippets get to see.
+	 *
+	 * @param Snippet $snippet Snippet the note is about.
+	 * @param string  $text    Translated text, with %1$s for the snippet name and %2$s for its edit screen URL.
+	 *
+	 * @return string Note markup, or an empty string for anyone else.
+	 */
+	private function manager_note( Snippet $snippet, string $text ): string {
+		if ( ! $this->viewer_can_manage_snippets( $snippet->network ) ) {
+			return '';
+		}
+
+		$edit_url = add_query_arg( 'id', $snippet->id, code_snippets()->get_menu_url( 'edit', $snippet->network ? 'network' : 'admin' ) );
+		$message = sprintf( $text, '<strong>' . esc_html( $snippet->display_name ) . '</strong>', esc_url( $edit_url ) );
+
+		return sprintf(
+			'<p class="code-snippets-note">%s</p><p class="code-snippets-note">%s</p>',
+			wp_kses(
+				$message,
+				[
+					'strong' => [],
+					'a'      => [ 'href' => [] ],
+				]
+			),
+			esc_html__( 'This message will not appear in the published post.', 'code-snippets' )
+		);
+	}
+
+	/**
+	 * Determine whether a snippet's code may be shown on the site.
+	 *
+	 * Only the snippet's own setting decides, which only people who can manage snippets can change. Where the shortcode
+	 * text came from, and who saved the post around it, cannot be known reliably.
+	 *
+	 * @param Snippet $snippet Snippet object, loaded from the table the shortcode asked for.
 	 * @param bool    $network Whether the snippet was requested from the network table.
 	 *
 	 * @return bool
 	 */
-	protected function can_render_snippet_source( Snippet $snippet, bool $network ): bool {
-		$post = get_post();
-		$allowed = $post && code_snippets()->user_can_manage_snippets(
-			(int) $post->post_author,
-			validate_network_param( $network )
-		);
+	protected function can_render_snippet_source( Snippet $snippet, bool $network ): bool { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- kept for callers that pass the requested scope.
+		$allowed = $snippet->id && $snippet->public_source;
 
-		return (bool) apply_filters( 'code_snippets/shortcode_can_render_source', $allowed, $snippet, $post );
+		return (bool) apply_filters( 'code_snippets/shortcode_can_render_source', $allowed, $snippet, get_post() );
+	}
+
+	/**
+	 * Explain to snippet managers why a snippet's code is not shown.
+	 *
+	 * @param Snippet $snippet Snippet whose code is hidden.
+	 *
+	 * @return string
+	 */
+	private function hidden_source_note( Snippet $snippet ): string {
+		/* translators: 1: snippet name, 2: snippet edit link */
+		$text = __( 'The code of %1$s is hidden. Turn on "Show this code publicly" on <a href="%2$s">the snippet\'s edit screen</a> to display it.', 'code-snippets' );
+		return $this->manager_note( $snippet, $text );
 	}
 
 	/**
@@ -155,9 +208,11 @@ class Shortcodes {
 	 * @return string Evaluated shortcode content.
 	 */
 	protected function evaluate_shortcode_content( Snippet $snippet, array $atts ): string {
-		if ( empty( $atts['php'] ) ) {
-			return $snippet->code;
+		if ( ! $snippet->run_php ) {
+			return self::remove_php( $snippet->code );
 		}
+
+		$atts = self::prepare_variables( $atts );
 
 		if ( ! Snippet_Files::is_active() ) {
 			return $this->evaluate_shortcode_from_db( $snippet, $atts );
@@ -168,7 +223,7 @@ class Shortcodes {
 		$filepath = $this->build_snippet_flat_file_path( $table_name, $snippet );
 
 		return file_exists( $filepath )
-			? $this->evaluate_shortcode_from_flat_file( $filepath, $atts )
+			? $this->evaluate_shortcode_from_flat_file( $snippet, $filepath, $atts )
 			: $this->evaluate_shortcode_from_db( $snippet, $atts );
 	}
 
@@ -192,7 +247,13 @@ class Shortcodes {
 		extract( $atts, EXTR_SKIP );
 
 		ob_start();
-		eval( "?>\n\n" . $snippet->code ); // phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- Running user-written snippets is the purpose of this plugin.
+
+		try {
+			eval( "?>\n\n" . $snippet->code ); // phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- Running user-written snippets is the purpose of this plugin.
+		} catch ( Throwable $error ) {
+			ob_end_clean();
+			return $this->error_note( $snippet, $error );
+		}
 
 		return ob_get_clean();
 	}
@@ -210,14 +271,34 @@ class Shortcodes {
 	/**
 	 * Evaluate a snippet by loading its code from the filesystem.
 	 *
-	 * @param string $filepath Path to file to evaluate.
-	 * @param array  $atts     Shortcode attributes.
+	 * @param Snippet $snippet  Snippet being evaluated.
+	 * @param string  $filepath Path to file to evaluate.
+	 * @param array   $atts     Shortcode attributes.
 	 *
 	 * @return string Snippet output.
 	 */
-	private function evaluate_shortcode_from_flat_file( string $filepath, array $atts ): string {
+	private function evaluate_shortcode_from_flat_file( Snippet $snippet, string $filepath, array $atts ): string {
 		ob_start();
 
+		try {
+			$this->require_flat_file( $filepath, $atts );
+		} catch ( Throwable $error ) {
+			ob_end_clean();
+			return $this->error_note( $snippet, $error );
+		}
+
+		return ob_get_clean();
+	}
+
+	/**
+	 * Run a snippet's flat file with the shortcode attributes as variables.
+	 *
+	 * @param string $filepath Path to the snippet file.
+	 * @param array  $atts     Shortcode attributes.
+	 *
+	 * @return void
+	 */
+	private function require_flat_file( string $filepath, array $atts ) {
 		( function ( $atts ) use ( $filepath ) {
 			/**
 			 * Avoiding extract is typically recommended, however in this situation we want to make it easy for snippet
@@ -228,8 +309,57 @@ class Shortcodes {
 			extract( $atts, EXTR_SKIP );
 			require_once $filepath;
 		} )( $atts );
+	}
 
-		return ob_get_clean();
+	/**
+	 * Explain an error in a content snippet to snippet managers; show visitors nothing.
+	 *
+	 * @param Snippet   $snippet Snippet that failed.
+	 * @param Throwable $error   Error thrown while running it.
+	 *
+	 * @return string
+	 */
+	private function error_note( Snippet $snippet, Throwable $error ): string {
+		/* translators: 1: snippet name, 2: snippet edit link, 3: error message */
+		$text = __( '%1$s could not be shown because its PHP code failed: %3$s. You can fix it on <a href="%2$s">the snippet\'s edit screen</a>.', 'code-snippets' );
+		return $this->manager_note( $snippet, str_replace( '%3$s', esc_html( $error->getMessage() ), $text ) );
+	}
+
+	/**
+	 * Remove the PHP code from a snippet, keeping everything around it.
+	 *
+	 * @param string $code Snippet code.
+	 *
+	 * @return string Code without its PHP blocks.
+	 */
+	private static function remove_php( string $code ): string {
+		$output = '';
+
+		foreach ( token_get_all( $code ) as $token ) {
+			if ( is_array( $token ) && T_INLINE_HTML === $token[0] ) {
+				$output .= $token[1];
+			}
+		}
+
+		return $output;
+	}
+
+	/**
+	 * Keep shortcode attribute values from being processed as shortcodes again.
+	 *
+	 * Square brackets in the values become HTML entities, which look the same in the page but are not shortcode syntax.
+	 *
+	 * @param array<string|int, mixed> $atts Shortcode attributes.
+	 *
+	 * @return array<string|int, mixed>
+	 */
+	private static function prepare_variables( array $atts ): array {
+		return array_map(
+			static function ( $value ) {
+				return is_string( $value ) ? str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $value ) : $value;
+			},
+			$atts
+		);
 	}
 
 	/**
@@ -256,6 +386,8 @@ class Shortcodes {
 
 			if ( $snippet_data ) {
 				$snippet = new Snippet( $snippet_data );
+				$snippet->network = $validated_network;
+				load_snippet_settings( $snippet );
 				return apply_filters( 'code_snippets/get_snippet', $snippet, $id, $network );
 			}
 		}
@@ -295,39 +427,21 @@ class Shortcodes {
 
 		$snippet = $this->get_snippet( $id, (bool) $atts['network'] );
 
-		// Render the source code if this is not a shortcode snippet.
-		if ( 'content' !== $snippet->scope ) {
-			if ( ! $snippet->id ) {
-				return $this->invalid_id_warning( $snippet->id );
-			}
-
-			return $this->can_render_snippet_source( $snippet, (bool) $atts['network'] )
-				? $this->render_snippet_source( $snippet )
-				: '';
+		if ( ! $snippet->id ) {
+			return $this->invalid_id_warning( $id );
 		}
 
-		// If the snippet is inactive, either display a message or render nothing.
+		if ( 'content' !== $snippet->scope ) {
+			/* translators: 1: snippet name, 2: snippet edit link */
+			$text = __( '%1$s is not a content snippet, so this shortcode shows nothing. To display its code, turn on "Show this code publicly" on <a href="%2$s">the snippet\'s edit screen</a> and use the source shortcode.', 'code-snippets' );
+			return $this->manager_note( $snippet, $text );
+		}
+
+		// An inactive snippet renders nothing; snippet managers get a note while editing.
 		if ( ! $snippet->active ) {
-			if ( $atts['debug'] && $this->can_render_snippet_source( $snippet, (bool) $atts['network'] ) ) {
-				/* translators: 1: snippet name, 2: snippet edit link */
-				$text = __( '%1$s is currently inactive. You can <a href="%2$s">edit this snippet</a> to activate it and make it visible. This message will not appear in the published post.', 'code-snippets' );
-				$snippet_name = '<strong>' . $snippet->name . '</strong>';
-				$edit_url = add_query_arg( 'id', $snippet->id, code_snippets()->get_menu_url( 'edit' ) );
-
-				$message = wp_kses(
-					sprintf( $text, $snippet_name, $edit_url ),
-					[
-						'strong' => [],
-						'a'      => [
-							'href' => [],
-						],
-					]
-				);
-
-				return "<p>$message</p><p>" . esc_html__( 'This message will not appear in the published post.', 'code-snippets' ) . '</p>';
-			} else {
-				return '';
-			}
+			/* translators: 1: snippet name, 2: snippet edit link */
+			$text = __( '%1$s is currently inactive. You can <a href="%2$s">edit this snippet</a> to activate it and make it visible. This message will not appear in the published post.', 'code-snippets' );
+			return $atts['debug'] ? $this->manager_note( $snippet, $text ) : '';
 		}
 
 		$content = $this->evaluate_shortcode_content( $snippet, $original_atts );
@@ -339,7 +453,7 @@ class Shortcodes {
 			}
 		}
 
-		if ( $atts['shortcodes'] ) {
+		if ( $snippet->process_shortcodes ) {
 			// Temporarily remove this shortcode from the list to prevent recursion while executing do_shortcode.
 			remove_shortcode( self::CONTENT_SHORTCODE );
 			$content = do_shortcode( $atts['format'] ? shortcode_unautop( $content ) : $content );
@@ -445,8 +559,12 @@ class Shortcodes {
 
 		$snippet = $this->get_snippet( $id, (bool) $atts['network'] );
 
+		if ( ! $snippet->id ) {
+			return $this->invalid_id_warning( $id );
+		}
+
 		if ( ! $this->can_render_snippet_source( $snippet, (bool) $atts['network'] ) ) {
-			return '';
+			return $this->hidden_source_note( $snippet );
 		}
 
 		return $this->render_snippet_source( $snippet, $atts );

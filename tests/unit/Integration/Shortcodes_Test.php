@@ -8,7 +8,7 @@ use WP_UnitTest_Factory;
 use function Code_Snippets\save_snippet;
 
 /**
- * Tests for the snippet shortcodes.
+ * Tests for the snippet shortcodes: the snippet's own settings decide what they show.
  *
  * @group shortcodes
  */
@@ -20,11 +20,18 @@ class Shortcodes_Test extends UnitTestCase {
 	private const MARKER = 'MARKER-4f1c';
 
 	/**
-	 * Administrator user ID.
+	 * Administrator user ID; a super admin on multisite.
 	 *
 	 * @var int
 	 */
 	protected static int $admin_id;
+
+	/**
+	 * Editor user ID.
+	 *
+	 * @var int
+	 */
+	protected static int $editor_id;
 
 	/**
 	 * Contributor user ID.
@@ -42,6 +49,7 @@ class Shortcodes_Test extends UnitTestCase {
 	 */
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
 		self::$admin_id = $factory->user->create( [ 'role' => 'administrator' ] );
+		self::$editor_id = $factory->user->create( [ 'role' => 'editor' ] );
 		self::$contributor_id = $factory->user->create( [ 'role' => 'contributor' ] );
 
 		if ( is_multisite() ) {
@@ -50,142 +58,301 @@ class Shortcodes_Test extends UnitTestCase {
 	}
 
 	/**
-	 * Save an inactive PHP snippet containing the marker string.
+	 * Set up before each test.
 	 *
-	 * @param bool $network Whether to save the snippet to the network table.
-	 *
-	 * @return int Snippet ID.
+	 * @return void
 	 */
-	private function create_snippet( bool $network = false ): int {
-		$snippet = new Snippet(
-			[
-				'name'    => 'Private snippet',
-				'code'    => '// ' . self::MARKER,
-				'scope'   => 'global',
-				'active'  => false,
-				'network' => $network,
-			]
-		);
-
-		return save_snippet( $snippet )->id;
+	public function set_up() {
+		parent::set_up();
+		add_shortcode( 'cs_test_tag', [ $this, 'render_test_tag' ] );
 	}
 
 	/**
-	 * Render shortcode content as part of a post written by the given author.
+	 * Tear down after each test.
 	 *
-	 * @param string $content   Post content.
+	 * @return void
+	 */
+	public function tear_down() {
+		remove_shortcode( 'cs_test_tag' );
+		unset( $GLOBALS['post'] );
+		parent::tear_down();
+	}
+
+	/**
+	 * Output of the test shortcode.
+	 *
+	 * @return string
+	 */
+	public function render_test_tag(): string {
+		return 'TAGGED';
+	}
+
+	/**
+	 * Save a snippet.
+	 *
+	 * @param array<string, mixed> $fields Snippet fields to set.
+	 *
+	 * @return Snippet Saved snippet.
+	 */
+	private function create_snippet( array $fields = [] ): Snippet {
+		return save_snippet(
+			new Snippet(
+				array_merge(
+					[
+						'name'   => 'Fixture snippet',
+						'code'   => '// ' . self::MARKER,
+						'scope'  => 'global',
+						'active' => false,
+					],
+					$fields
+				)
+			)
+		);
+	}
+
+	/**
+	 * Render shortcode text as the given viewer, inside a post written by the given author.
+	 *
+	 * @param string $content   Shortcode text.
+	 * @param int    $viewer_id Viewing user ID, 0 for a visitor.
 	 * @param int    $author_id Post author ID.
 	 *
 	 * @return string Rendered content.
 	 */
-	private function render_as_post( string $content, int $author_id ): string {
+	private function render( string $content, int $viewer_id = 0, int $author_id = 0 ): string {
 		$post_id = self::factory()->post->create(
 			[
-				'post_author'  => $author_id,
+				'post_author'  => $author_id ? $author_id : self::$admin_id,
 				'post_content' => $content,
-				'post_status'  => 'draft',
 			]
 		);
 
 		$GLOBALS['post'] = get_post( $post_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		wp_set_current_user( $viewer_id );
 
 		return do_shortcode( $content );
 	}
 
 	/**
-	 * Data provider for the shortcode tags that can render snippet source.
-	 *
-	 * @return array<string, array<string>>
-	 */
-	public function source_shortcode_tags(): array {
-		return [
-			'source shortcode'  => [ Shortcodes::SOURCE_SHORTCODE ],
-			'content shortcode' => [ Shortcodes::CONTENT_SHORTCODE ],
-		];
-	}
-
-	/**
-	 * A post written by an administrator renders the snippet source.
-	 *
-	 * @dataProvider source_shortcode_tags
-	 *
-	 * @param string $tag Shortcode tag.
+	 * The source shortcode shows code only when the snippet allows it, whoever wrote the post.
 	 *
 	 * @return void
 	 */
-	public function test_admin_post_renders_source( string $tag ): void {
-		$id = $this->create_snippet();
+	public function test_source_shows_only_when_the_snippet_allows_it(): void {
+		$hidden = $this->create_snippet();
+		$shown = $this->create_snippet( [ 'public_source' => true ] );
 
-		$output = $this->render_as_post( "[$tag id=$id]", self::$admin_id );
+		$this->assertSame( '', $this->render( "[code_snippet_source id=$hidden->id]", 0, self::$admin_id ), 'Admin post, setting off' );
+		$this->assertStringContainsString( self::MARKER, $this->render( "[code_snippet_source id=$shown->id]", 0, self::$contributor_id ), 'Contributor post, setting on' );
 
-		$this->assertStringContainsString( self::MARKER, $output );
+		unset( $GLOBALS['post'] );
+		$this->assertStringContainsString( self::MARKER, do_shortcode( "[code_snippet_source id=$shown->id]" ), 'Outside a post, setting on' );
 	}
 
 	/**
-	 * A post written by a contributor does not render the snippet source.
-	 *
-	 * @dataProvider source_shortcode_tags
-	 *
-	 * @param string $tag Shortcode tag.
+	 * Hidden code is replaced by a note for snippet managers only.
 	 *
 	 * @return void
 	 */
-	public function test_contributor_post_does_not_render_source( string $tag ): void {
-		$id = $this->create_snippet();
+	public function test_hidden_source_note_is_only_for_snippet_managers(): void {
+		$snippet = $this->create_snippet();
+		$text = "[code_snippet_source id=$snippet->id]";
 
-		$output = $this->render_as_post( "[$tag id=$id]", self::$contributor_id );
+		$note = $this->render( $text, self::$admin_id );
 
-		$this->assertStringNotContainsString( self::MARKER, $output );
+		$this->assertStringContainsString( 'Show this code publicly', $note );
+		$this->assertStringContainsString( 'id=' . $snippet->id, $note );
+		$this->assertStringNotContainsString( self::MARKER, $note );
+		$this->assertSame( '', $this->render( $text, self::$editor_id ), 'Editor' );
+		$this->assertSame( '', $this->render( $text ), 'Visitor' );
 	}
 
 	/**
-	 * Source rendered outside a post is not shown.
+	 * The content shortcode never shows the code of a snippet of another type.
 	 *
 	 * @return void
 	 */
-	public function test_source_outside_post_is_not_rendered(): void {
-		$id = $this->create_snippet();
-		unset( $GLOBALS['post'] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+	public function test_content_shortcode_does_not_show_other_snippet_types(): void {
+		$snippet = $this->create_snippet( [ 'public_source' => true ] );
+		$text = "[code_snippet id=$snippet->id]";
 
-		$output = do_shortcode( '[' . Shortcodes::SOURCE_SHORTCODE . " id=$id]" );
+		$this->assertSame( '', $this->render( $text, 0, self::$admin_id ), 'Visitor' );
+		$this->assertSame( '', $this->render( $text, self::$editor_id, self::$admin_id ), 'Editor' );
 
-		$this->assertStringNotContainsString( self::MARKER, $output );
+		$note = $this->render( $text, self::$admin_id );
+		$this->assertStringContainsString( 'is not a content snippet', $note );
+		$this->assertStringNotContainsString( self::MARKER, $note );
 	}
 
 	/**
-	 * A post written by a site administrator does not render network snippet source.
+	 * PHP in a content snippet is left out unless the snippet runs it, whatever the shortcode asks.
 	 *
 	 * @return void
 	 */
-	public function test_site_admin_post_does_not_render_network_source(): void {
+	public function test_php_is_left_out_unless_the_snippet_runs_it(): void {
+		$code = "<p>Before</p><?php echo 'RAN'; ?><p>After</p><?php /* SECRET-KEY */ ?>";
+		$off = $this->create_snippet(
+			[
+				'code'   => $code,
+				'scope'  => 'content',
+				'active' => true,
+			]
+		);
+		$on = $this->create_snippet(
+			[
+				'code'    => $code,
+				'scope'   => 'content',
+				'active'  => true,
+				'run_php' => true,
+			]
+		);
+
+		foreach ( [ "[code_snippet id=$off->id]", "[code_snippet id=$off->id php=true]", "[code_snippet id=$off->id php]" ] as $text ) {
+			$output = $this->render( $text );
+
+			$this->assertStringContainsString( '<p>Before</p>', $output, $text );
+			$this->assertStringContainsString( '<p>After</p>', $output, $text );
+			$this->assertStringNotContainsString( 'RAN', $output, $text );
+			$this->assertStringNotContainsString( 'SECRET-KEY', $output, $text );
+			$this->assertStringNotContainsString( '<?php', $output, $text );
+		}
+
+		$this->assertStringContainsString( 'RAN', $this->render( "[code_snippet id=$on->id]" ) );
+	}
+
+	/**
+	 * Shortcodes in a content snippet are processed only when the snippet allows it.
+	 *
+	 * @return void
+	 */
+	public function test_shortcodes_in_the_output_follow_the_snippet(): void {
+		$off = $this->create_snippet(
+			[
+				'code'   => '<p>[cs_test_tag]</p>',
+				'scope'  => 'content',
+				'active' => true,
+			]
+		);
+		$on = $this->create_snippet(
+			[
+				'code'               => '<p>[cs_test_tag]</p>',
+				'scope'              => 'content',
+				'active'             => true,
+				'process_shortcodes' => true,
+			]
+		);
+
+		$this->assertStringContainsString( '[cs_test_tag]', $this->render( "[code_snippet id=$off->id shortcodes=true]" ) );
+		$this->assertStringContainsString( 'TAGGED', $this->render( "[code_snippet id=$on->id]" ) );
+	}
+
+	/**
+	 * Values passed in the shortcode reach the snippet as variables, but are never run as shortcodes.
+	 *
+	 * @return void
+	 */
+	public function test_values_are_variables_but_never_shortcodes(): void {
+		$snippet = $this->create_snippet(
+			[
+				'code'               => '<p><?php echo $who; ?> [cs_test_tag]</p>',
+				'scope'              => 'content',
+				'active'             => true,
+				'run_php'            => true,
+				'process_shortcodes' => true,
+			]
+		);
+
+		$this->assertStringContainsString( 'Mallory', $this->render( "[code_snippet id=$snippet->id who=\"Mallory\"]" ) );
+
+		$output = $this->render( "[code_snippet id=$snippet->id who=\"\\x5bcs_test_tag\\x5d\"]" );
+
+		$this->assertSame( 1, substr_count( $output, 'TAGGED' ), 'Only the snippet\'s own shortcode ran' );
+		$this->assertMatchesRegularExpression( '/&#0*91;cs_test_tag&#0*93;/', $output );
+	}
+
+	/**
+	 * Values cannot replace the variables the shortcode itself provides.
+	 *
+	 * @return void
+	 */
+	public function test_values_do_not_replace_internal_variables(): void {
+		$snippet = $this->create_snippet(
+			[
+				'code'    => '<?php echo get_class( $snippet ), "|", is_array( $atts ) ? "array" : "other"; ?>',
+				'scope'   => 'content',
+				'active'  => true,
+				'run_php' => true,
+			]
+		);
+
+		$output = $this->render( "[code_snippet id=$snippet->id snippet=\"x\" atts=\"y\"]" );
+
+		$this->assertStringContainsString( Snippet::class . '|array', $output );
+	}
+
+	/**
+	 * The note for an inactive content snippet is shown to snippet managers only.
+	 *
+	 * @return void
+	 */
+	public function test_inactive_note_is_only_for_snippet_managers(): void {
+		$snippet = $this->create_snippet( [ 'scope' => 'content' ] );
+		$text = "[code_snippet id=$snippet->id debug=true]";
+
+		$this->assertStringContainsString( 'is currently inactive', $this->render( $text, self::$admin_id ) );
+		$this->assertSame( '', $this->render( $text, self::$editor_id, self::$admin_id ), 'Editor' );
+		$this->assertSame( '', $this->render( $text, 0, self::$admin_id ), 'Visitor' );
+	}
+
+	/**
+	 * A failing content snippet does not break the page, and only snippet managers see the error.
+	 *
+	 * @return void
+	 */
+	public function test_php_errors_are_shown_only_to_snippet_managers(): void {
+		$snippet = $this->create_snippet(
+			[
+				'code'    => "<p>Start</p><?php throw new \\RuntimeException( 'BROKE-123' ); ?>",
+				'scope'   => 'content',
+				'active'  => true,
+				'run_php' => true,
+			]
+		);
+		$text = "[code_snippet id=$snippet->id]";
+
+		$this->assertSame( '', $this->render( $text ), 'Visitor' );
+		$this->assertStringContainsString( 'BROKE-123', $this->render( $text, self::$admin_id ) );
+	}
+
+	/**
+	 * The invalid ID warning is shown to snippet managers only.
+	 *
+	 * @return void
+	 */
+	public function test_invalid_id_warning_is_only_for_snippet_managers(): void {
+		$this->assertStringContainsString( 'invalid ID', $this->render( '[code_snippet_source id=999999]', self::$admin_id ) );
+		$this->assertSame( '', $this->render( '[code_snippet_source id=999999]', self::$editor_id ) );
+	}
+
+	/**
+	 * A network snippet's code follows the network snippet's setting, not a site snippet with the same ID.
+	 *
+	 * @return void
+	 */
+	public function test_network_source_follows_the_network_setting(): void {
 		if ( ! is_multisite() ) {
 			$this->markTestSkipped( 'Network scope only exists on multisite installs.' );
 		}
 
 		wp_set_current_user( self::$admin_id );
-		$id = $this->create_snippet( true );
-		$site_admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
+		$network = $this->create_snippet( [ 'network' => true ] );
+		update_option( 'code_snippets_public_source', [ $network->id => true ] );
 
-		$output = $this->render_as_post( '[' . Shortcodes::SOURCE_SHORTCODE . " id=$id network=1]", $site_admin_id );
-
-		$this->assertStringNotContainsString( self::MARKER, $output );
-	}
-
-	/**
-	 * A post written by a network administrator renders network snippet source.
-	 *
-	 * @return void
-	 */
-	public function test_super_admin_post_renders_network_source(): void {
-		if ( ! is_multisite() ) {
-			$this->markTestSkipped( 'Network scope only exists on multisite installs.' );
-		}
+		$this->assertSame( '', $this->render( "[code_snippet_source id=$network->id network=1]" ), 'Site setting does not count' );
 
 		wp_set_current_user( self::$admin_id );
-		$id = $this->create_snippet( true );
+		save_snippet( new Snippet( array_merge( $network->get_fields(), [ 'public_source' => true ] ) ) );
 
-		$output = $this->render_as_post( '[' . Shortcodes::SOURCE_SHORTCODE . " id=$id network=1]", self::$admin_id );
-
-		$this->assertStringContainsString( self::MARKER, $output );
+		$this->assertStringContainsString( self::MARKER, $this->render( "[code_snippet_source id=$network->id network=1]" ) );
 	}
 }

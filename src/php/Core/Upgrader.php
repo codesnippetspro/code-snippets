@@ -8,7 +8,13 @@ use WP_User;
 use function Code_Snippets\clean_snippets_cache;
 use function Code_Snippets\flush_versioned_cache_groups;
 use function Code_Snippets\code_snippets;
+use function Code_Snippets\get_snippets;
 use function Code_Snippets\save_snippet;
+use function Code_Snippets\snippet_code_has_php;
+use function Code_Snippets\snippet_code_has_shortcode;
+use function Code_Snippets\store_snippet_settings;
+use function Code_Snippets\Utils\get_self_option;
+use function Code_Snippets\Utils\update_self_option;
 
 /**
  * Manages upgrade tasks such as deleting and updating options
@@ -47,6 +53,16 @@ class Upgrader {
 	private string $current_version;
 
 	/**
+	 * Option recording that the per-snippet settings were set up for the snippets that already existed.
+	 */
+	public const SETTINGS_MIGRATED_OPTION = 'code_snippets_snippet_settings_migrated';
+
+	/**
+	 * Option holding what that set-up changed, for the notice shown to snippet managers afterwards.
+	 */
+	public const SETTINGS_NOTICE_OPTION = 'code_snippets_snippet_settings_notice';
+
+	/**
 	 * Class constructor
 	 *
 	 * @param string $version Current plugin version.
@@ -68,9 +84,56 @@ class Upgrader {
 		// Always run multisite upgrades, even if not on the main site, as sub-sites depend on the network snippet table.
 		if ( is_multisite() ) {
 			$this->do_multisite_upgrades();
+			$this->migrate_snippet_settings( true );
 		}
 
 		$this->do_site_upgrades();
+		$this->migrate_snippet_settings( false );
+	}
+
+	/**
+	 * Choose the per-snippet settings of the snippets that existed before those settings did, once.
+	 *
+	 * Content snippets keep working as their code needs: PHP runs where the code contains PHP, and shortcodes are
+	 * processed where it contains shortcodes. No snippet has its source shown publicly until a snippet manager allows it.
+	 *
+	 * @param bool $network Whether to set up the network-wide snippets.
+	 *
+	 * @return void
+	 */
+	private function migrate_snippet_settings( bool $network ): void {
+		if ( get_self_option( $network, self::SETTINGS_MIGRATED_OPTION ) ||
+		     ! update_self_option( $network, self::SETTINGS_MIGRATED_OPTION, true ) ) {
+			return;
+		}
+
+		$changes = [
+			'snippets'           => 0,
+			'run_php'            => 0,
+			'process_shortcodes' => 0,
+		];
+
+		foreach ( get_snippets( [], $network ) as $snippet ) {
+			++$changes['snippets'];
+
+			if ( 'content' !== $snippet->scope ) {
+				continue;
+			}
+
+			$settings = [
+				'public_source'      => false,
+				'run_php'            => snippet_code_has_php( $snippet->code ),
+				'process_shortcodes' => snippet_code_has_shortcode( $snippet->code ),
+			];
+
+			store_snippet_settings( $snippet->id, $settings, $network );
+			$changes['run_php'] += (int) $settings['run_php'];
+			$changes['process_shortcodes'] += (int) $settings['process_shortcodes'];
+		}
+
+		if ( $changes['snippets'] ) {
+			update_self_option( $network, self::SETTINGS_NOTICE_OPTION, $changes );
+		}
 	}
 
 	/**
@@ -286,10 +349,11 @@ class Upgrader {
 			),
 			array(
 				'name'  => esc_html__( 'Current year', 'code-snippets' ),
-				'code'  => "<?php echo date( 'Y' ); ?>",
-				'desc'  => esc_html__( 'Shortcode for inserting the current year into a post or page..', 'code-snippets' ) . $tag,
-				'tags'  => array( 'sample', 'dates' ),
-				'scope' => 'content',
+				'code'    => "<?php echo date( 'Y' ); ?>",
+				'desc'    => esc_html__( 'Shortcode for inserting the current year into a post or page..', 'code-snippets' ) . $tag,
+				'tags'    => array( 'sample', 'dates' ),
+				'scope'   => 'content',
+				'run_php' => true,
 			),
 		);
 

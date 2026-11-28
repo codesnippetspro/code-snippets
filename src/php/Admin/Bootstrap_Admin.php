@@ -10,12 +10,14 @@ use Code_Snippets\Admin\Menus\Manage\Manage_Menu;
 use Code_Snippets\Admin\Menus\Settings_Menu;
 use Code_Snippets\Admin\Menus\Welcome_Menu;
 use Code_Snippets\Client\Welcome_Client;
+use Code_Snippets\Core\Upgrader;
 use Code_Snippets\Utils\System_Info;
 use DateTimeImmutable;
 use DateTimeZone;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\get_snippets;
 use function Code_Snippets\Settings\are_settings_unified;
+use function Code_Snippets\Utils\get_self_option;
 use const Code_Snippets\PLUGIN_FILE;
 
 /**
@@ -73,6 +75,7 @@ class Bootstrap_Admin {
 		add_filter( 'debug_information', array( $this, 'debug_information' ) );
 		add_action( 'admin_init', array( $this, 'handle_notice_dismissal' ) );
 		add_action( 'code_snippets/admin/manage', array( $this, 'print_notices' ) );
+		add_action( 'code_snippets/admin/manage', array( $this, 'print_snippet_settings_notice' ) );
 	}
 
 	/**
@@ -482,6 +485,51 @@ class Bootstrap_Admin {
 			'dismissUrl'  => esc_url_raw( $this->get_notice_dismiss_url( $notice['key'] ) ),
 			'dismissArgs' => $this->get_notice_dismiss_args( $notice['key'] ),
 		];
+	}
+
+	/**
+	 * Tell snippet managers, once, how the per-snippet settings were set up for their existing snippets.
+	 *
+	 * @return void
+	 */
+	public function print_snippet_settings_notice() {
+		$key = 'snippet-settings';
+		$changes = get_self_option( is_network_admin(), Upgrader::SETTINGS_NOTICE_OPTION );
+		$dismissed = get_user_meta( get_current_user_id(), self::DISMISSED_NOTICES_META_KEY, false );
+
+		if ( ! is_array( $changes ) || ! code_snippets()->current_user_can() || in_array( $key, $dismissed, true ) ) {
+			return;
+		}
+
+		echo '<div class="notice notice-info code-snippets-notice code-snippets-snippet-settings-notice is-dismissible"><p>';
+
+		esc_html_e( 'Snippet code is now hidden on your site unless "Show this code publicly" is turned on in that snippet\'s settings. It is off for every snippet, so turn it on for each snippet whose code you display with the source shortcode or block.', 'code-snippets' );
+		echo '</p><p>';
+
+		printf(
+			/* translators: 1: number of content snippets with PHP turned on, 2: number with shortcode processing turned on */
+			esc_html__( '"Run PHP" and "Process shortcodes in the output" are now settings of each content snippet, not shortcode options. From their code, "Run PHP" was turned on for %1$s and "Process shortcodes in the output" for %2$s.', 'code-snippets' ),
+			esc_html(
+				sprintf(
+					/* translators: %d: number of content snippets */
+					_n( '%d content snippet', '%d content snippets', (int) $changes['run_php'], 'code-snippets' ),
+					(int) $changes['run_php']
+				)
+			),
+			esc_html(
+				sprintf(
+					/* translators: %d: number of content snippets */
+					_n( '%d content snippet', '%d content snippets', (int) $changes['process_shortcodes'], 'code-snippets' ),
+					(int) $changes['process_shortcodes']
+				)
+			)
+		);
+
+		printf(
+			'</p><a href="%s" class="notice-dismiss"><span class="screen-reader-text">%s</span></a></div>',
+			esc_url( $this->get_notice_dismiss_url( $key ) ),
+			esc_html__( 'Dismiss', 'code-snippets' )
+		);
 	}
 
 	/**

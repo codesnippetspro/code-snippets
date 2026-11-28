@@ -5,6 +5,7 @@ namespace Code_Snippets\REST_API\Import\Plugins;
 use Code_Snippets\Model\Snippet;
 use WP_REST_Request;
 use WP_REST_Response;
+use function Code_Snippets\apply_incoming_snippet_settings;
 use function Code_Snippets\save_snippet;
 
 /**
@@ -104,6 +105,8 @@ abstract class Plugin_Importer {
 
 			$snippet->set_field( $target_field, $value );
 		}
+
+		apply_incoming_snippet_settings( $snippet );
 
 		return $snippet;
 	}

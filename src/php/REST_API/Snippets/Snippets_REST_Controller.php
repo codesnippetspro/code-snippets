@@ -895,6 +895,18 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 					'description' => esc_html__( 'Whether the snippet is locked from modification or deletion.', 'code-snippets' ),
 					'type'        => 'boolean',
 				],
+				'public_source'    => [
+					'description' => esc_html__( 'Whether the snippet\'s code may be shown publicly through the source shortcode.', 'code-snippets' ),
+					'type'        => 'boolean',
+				],
+				'run_php'          => [
+					'description' => esc_html__( 'Whether PHP code in a content snippet is run.', 'code-snippets' ),
+					'type'        => 'boolean',
+				],
+				'process_shortcodes' => [
+					'description' => esc_html__( 'Whether shortcodes in a content snippet\'s output are processed.', 'code-snippets' ),
+					'type'        => 'boolean',
+				],
 				'priority'         => [
 					'description' => esc_html__( 'Relative priority in which the snippet is executed.', 'code-snippets' ),
 					'type'        => 'integer',
