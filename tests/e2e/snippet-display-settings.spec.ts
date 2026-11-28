@@ -38,14 +38,14 @@ test.describe('Snippet display settings on the edit screen', () => {
 
 		const sidebar = page.locator('.snippet-editor-sidebar')
 		await expect(sidebar.getByRole('checkbox', { name: 'Show this code publicly' })).toBeVisible()
-		await expect(sidebar.getByRole('checkbox', { name: 'Run PHP' })).toHaveCount(0)
+		await expect(sidebar.getByRole('checkbox', { name: 'Evaluate PHP code' })).toHaveCount(0)
 		await expect(sidebar.getByText('Display', { exact: true })).toHaveCount(0)
 
 		const popup = await openShortcodePopup(page)
 		const labels = await popup.getByRole('checkbox').evaluateAll(boxes =>
 			boxes.map(box => box.closest('.components-checkbox-control')?.querySelector('label')?.textContent?.trim()))
 
-		expect(labels).toEqual(['Run PHP', 'Add paragraphs and formatting', 'Process shortcodes in the output'])
+		expect(labels).toEqual(['Evaluate PHP code', 'Add paragraphs and formatting', 'Evaluate additional shortcode tags'])
 	})
 
 	test('the content settings are saved with the snippet and do not change the shortcode', async ({ page }) => {
@@ -55,8 +55,8 @@ test.describe('Snippet display settings on the edit screen', () => {
 		const shortcode = popup.locator('.shortcode-tag')
 		const before = await shortcode.textContent()
 
-		await popup.getByRole('checkbox', { name: 'Run PHP' }).check()
-		await popup.getByRole('checkbox', { name: 'Process shortcodes in the output' }).check()
+		await popup.getByRole('checkbox', { name: 'Evaluate PHP code' }).check()
+		await popup.getByRole('checkbox', { name: 'Evaluate additional shortcode tags' }).check()
 
 		await expect(shortcode).toHaveText(before ?? '')
 		expect(before).not.toMatch(/\b(?:php|shortcodes)\b/)
@@ -81,20 +81,20 @@ test.describe('Snippet display settings on the edit screen', () => {
 		await popup.getByRole('checkbox', { name: 'Add paragraphs and formatting' }).uncheck()
 		await expect(saveButton()).toHaveCount(0)
 
-		await popup.getByRole('checkbox', { name: 'Run PHP' }).check()
+		await popup.getByRole('checkbox', { name: 'Evaluate PHP code' }).check()
 		await expect(saveButton()).toBeVisible()
 
-		await popup.getByRole('checkbox', { name: 'Run PHP' }).uncheck()
+		await popup.getByRole('checkbox', { name: 'Evaluate PHP code' }).uncheck()
 		await expect(saveButton()).toHaveCount(0)
 
-		await popup.getByRole('checkbox', { name: 'Run PHP' }).check()
+		await popup.getByRole('checkbox', { name: 'Evaluate PHP code' }).check()
 		await saveButton().click()
 		await expect(saveButton()).toHaveCount(0)
 		await expect.poll(async () => (await readSettings(snippetId)).run_php).toBe(true)
 
 		await page.reload()
 		popup = await openShortcodePopup(page)
-		await expect(popup.getByRole('checkbox', { name: 'Run PHP' })).toBeChecked()
+		await expect(popup.getByRole('checkbox', { name: 'Evaluate PHP code' })).toBeChecked()
 		await expect(saveButton()).toHaveCount(0)
 	})
 
@@ -102,7 +102,7 @@ test.describe('Snippet display settings on the edit screen', () => {
 		await page.goto(editUrl(snippetId))
 
 		const popup = await openShortcodePopup(page)
-		await popup.getByRole('checkbox', { name: 'Run PHP' }).check()
+		await popup.getByRole('checkbox', { name: 'Evaluate PHP code' }).check()
 		await popup.getByRole('button', { name: 'Save Snippet' }).focus()
 		await page.keyboard.press('Enter')
 
@@ -123,7 +123,7 @@ test.describe('Snippet display settings on the edit screen', () => {
 		)
 
 		const popup = await openShortcodePopup(page)
-		await popup.getByRole('checkbox', { name: 'Run PHP' }).check()
+		await popup.getByRole('checkbox', { name: 'Evaluate PHP code' }).check()
 		await popup.getByRole('button', { name: 'Save Snippet' }).click()
 
 		await expect(popup.getByRole('alert')).toBeVisible()
@@ -135,7 +135,7 @@ test.describe('Snippet display settings on the edit screen', () => {
 		await page.getByRole('textbox', { name: 'Snippet Name' }).fill('')
 
 		const popup = await openShortcodePopup(page)
-		await popup.getByRole('checkbox', { name: 'Run PHP' }).check()
+		await popup.getByRole('checkbox', { name: 'Evaluate PHP code' }).check()
 		await popup.getByRole('button', { name: 'Save Snippet' }).click()
 
 		const warning = page.getByRole('dialog', { name: 'Snippet incomplete' })

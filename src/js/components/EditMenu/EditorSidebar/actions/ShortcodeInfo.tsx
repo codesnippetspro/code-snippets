@@ -102,8 +102,8 @@ const ModalContent = () => {
 			<ul>
 				<SnippetSettingCheckbox
 					setting="run_php"
-					label={__('Run PHP', 'code-snippets')}
-					help={__('Runs the PHP in this snippet when it is shown. When off, PHP is left out of the output.', 'code-snippets')}
+					label={__('Evaluate PHP code', 'code-snippets')}
+					help={__('Run code within <?php ?> tags.', 'code-snippets')}
 				/>
 				<li>
 					<CheckboxControl
@@ -116,14 +116,10 @@ const ModalContent = () => {
 				</li>
 				<SnippetSettingCheckbox
 					setting="process_shortcodes"
-					label={__('Process shortcodes in the output', 'code-snippets')}
-					help={__('Processes shortcodes written inside this snippet.', 'code-snippets')}
+					label={__('Evaluate additional shortcode tags', 'code-snippets')}
+					help={__('Replace [shortcodes] embedded within the snippet.', 'code-snippets')}
 				/>
 			</ul>
-
-			<p className="description">
-				{__('"Run PHP" and "Process shortcodes in the output" are saved with the snippet, not added to the shortcode.', 'code-snippets')}
-			</p>
 		</>
 	)
 }

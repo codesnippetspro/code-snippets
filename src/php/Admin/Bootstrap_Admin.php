@@ -516,9 +516,9 @@ class Bootstrap_Admin {
 
 		$lists = [
 			/* translators: %s: list of snippet names */
-			'run_php'            => __( '"Run PHP" turned on: %s', 'code-snippets' ),
+			'run_php'            => __( '"Evaluate PHP code" turned on: %s', 'code-snippets' ),
 			/* translators: %s: list of snippet names */
-			'process_shortcodes' => __( '"Process shortcodes in the output" turned on: %s', 'code-snippets' ),
+			'process_shortcodes' => __( '"Evaluate additional shortcode tags" turned on: %s', 'code-snippets' ),
 			/* translators: %s: list of snippet names */
 			'unchanged'          => __( 'Both left off: %s', 'code-snippets' ),
 		];
@@ -536,7 +536,7 @@ class Bootstrap_Admin {
 
 		if ( '' !== $items ) {
 			echo '<p>';
-			esc_html_e( '"Run PHP" and "Process shortcodes in the output" are now settings of each content snippet. Based on their code, we set them as below. Check that these snippets still show what you expect:', 'code-snippets' );
+			esc_html_e( '"Evaluate PHP code" and "Evaluate additional shortcode tags" are now settings of each content snippet. Based on their code, we set them as below. Check that these snippets still show what you expect:', 'code-snippets' );
 			echo '</p><ul class="ul-disc">', $items, '</ul>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
 
 			printf(
