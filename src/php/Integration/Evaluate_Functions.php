@@ -91,8 +91,9 @@ class Evaluate_Functions {
 	 * Retrieve the ID of the snippet addressed by this request's REST route, if any.
 	 *
 	 * Follows the order WordPress itself uses to pick the route: the rest_route query var
-	 * when present, otherwise the path below this site's REST prefix. Runs before the
-	 * rewrite rules exist, so the site's own home path is used to anchor the match.
+	 * when present, otherwise the path below this site's REST prefix, which permalinks that
+	 * keep index.php in the path place after it. Runs before the rewrite rules exist, so the
+	 * site's own home path is used to anchor the match.
 	 *
 	 * @param array<string, string> $url        Parsed request URL.
 	 * @param array<string, mixed>  $url_params Parsed query vars.
@@ -100,19 +101,17 @@ class Evaluate_Functions {
 	 * @return int Snippet ID, or 0 if the request is not for a single snippet.
 	 */
 	private function get_requested_snippet_id( array $url, array $url_params ): int {
-		$snippet_route = '/' . Snippets_REST_Controller::get_base_route();
-
 		if ( isset( $url_params['rest_route'] ) ) {
 			$route = is_string( $url_params['rest_route'] ) ? $url_params['rest_route'] : '';
+			$route_pattern = preg_quote( '/' . Snippets_REST_Controller::get_base_route(), '#' );
 		} else {
 			$home_path = rtrim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
-			$snippet_route = $home_path . Snippets_REST_Controller::get_prefixed_base_route();
 			$route = $url['path'] ?? '';
+			$route_pattern = preg_quote( $home_path, '#' ) . '(?:/index\.php)?' .
+			                 preg_quote( Snippets_REST_Controller::get_prefixed_base_route(), '#' );
 		}
 
-		$pattern = '#^' . preg_quote( $snippet_route, '#' ) . '/(\d+)/?$#';
-
-		return preg_match( $pattern, $route, $matches ) ? (int) $matches[1] : 0;
+		return preg_match( '#^' . $route_pattern . '/(\d+)/?$#', $route, $matches ) ? (int) $matches[1] : 0;
 	}
 
 	/**
@@ -145,7 +144,7 @@ class Evaluate_Functions {
 		// The route matches, so it is now worth resolving the current user.
 		$nonce = isset( $_SERVER['HTTP_X_WP_NONCE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WP_NONCE'] ) ) : '';
 
-		if ( ! $nonce || ! is_user_logged_in() || ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
+		if ( ! $nonce || ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
 			return null;
 		}
 

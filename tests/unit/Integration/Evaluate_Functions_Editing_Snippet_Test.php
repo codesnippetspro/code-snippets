@@ -196,6 +196,38 @@ class Evaluate_Functions_Editing_Snippet_Test extends UnitTestCase {
 	}
 
 	/**
+	 * Sites whose permalinks keep index.php in the path send the same request below it.
+	 *
+	 * @return void
+	 */
+	public function test_snippet_is_held_back_for_index_php_permalinks(): void {
+		$id = $this->create_active_snippet();
+		wp_set_current_user( self::$admin_id );
+
+		$this->simulate_json_request( '/index.php' . $this->snippet_route( $id ), wp_create_nonce( 'wp_rest' ) );
+
+		$this->assertFalse( $this->snippet_runs( $id ) );
+	}
+
+	/**
+	 * On a site in a subdirectory, only the route below that subdirectory holds the snippet back.
+	 *
+	 * @return void
+	 */
+	public function test_snippet_route_is_anchored_to_the_site_path(): void {
+		$id = $this->create_active_snippet();
+		update_option( 'home', 'http://example.org/sub' );
+		wp_set_current_user( self::$admin_id );
+		$nonce = wp_create_nonce( 'wp_rest' );
+
+		$this->simulate_json_request( '/sub' . $this->snippet_route( $id ), $nonce );
+		$this->assertFalse( $this->snippet_runs( $id ), 'Route below the site path' );
+
+		$this->simulate_json_request( $this->snippet_route( $id ), $nonce );
+		$this->assertTrue( $this->snippet_runs( $id ), 'Route outside the site path' );
+	}
+
+	/**
 	 * Logged-out requests to the snippet route still run the snippet.
 	 *
 	 * @return void
