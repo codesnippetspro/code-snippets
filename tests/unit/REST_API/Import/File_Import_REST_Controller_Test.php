@@ -144,6 +144,15 @@ class File_Import_REST_Controller_Test extends AdminUnitTestCase {
 	}
 
 	/**
+	 * An empty XML file is refused.
+	 *
+	 * @return void
+	 */
+	public function test_empty_xml_file_is_refused(): void {
+		$this->assertSame( 400, $this->parse_xml_export( '' )->get_status() );
+	}
+
+	/**
 	 * XML files that declare a document type are refused and other files are never read into them.
 	 *
 	 * @return void
