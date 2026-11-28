@@ -10,6 +10,7 @@ import type { CodeEditorInstance } from '../../../types/vendor/WordPressCodeEdit
 
 export interface SnippetFormContext {
 	snippet: Snippet
+	savedSnippet: Snippet
 	isWorking: boolean
 	isReadOnly: boolean
 	isDirty: boolean
@@ -91,6 +92,7 @@ export const WithSnippetFormContext: React.FC<WithSnippetFormContextProps> = ({ 
 
 	const value: SnippetFormContext = {
 		snippet,
+		savedSnippet,
 		isWorking,
 		isReadOnly,
 		isDirty,

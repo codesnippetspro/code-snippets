@@ -16,8 +16,8 @@ import { ExportButtons } from './actions/ExportButtons'
 import { SubmitButtons } from './actions/SubmitButtons'
 import { ActivationSwitch } from './controls/ActivationSwitch'
 import { LockControl } from './controls/LockControl'
-import { SnippetDisplaySettings } from './controls/SnippetDisplaySettings'
 import { PriorityInput } from './controls/PriorityInput'
+import { PublicSourceToggle } from './controls/PublicSourceToggle'
 import { RTLControl } from './controls/RTLControl'
 import { SnippetPreviewDemoLink } from './preview/SnippetPreviewDemoLink'
 import type { Dispatch, SetStateAction } from 'react'
@@ -54,11 +54,10 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({ setIsUpgradeDialog
 					<SnippetLocationInput />
 					<ShortcodeInfo />
 					<PriorityInput />
+					<PublicSourceToggle />
 				</div>
 
 				<SnippetPreviewDemoLink />
-
-				<SnippetDisplaySettings />
 
 				{!!snippet.id && (
 					<div className="row-actions visible inline-form-field">
