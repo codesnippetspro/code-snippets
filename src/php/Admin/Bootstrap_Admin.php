@@ -35,6 +35,11 @@ class Bootstrap_Admin {
 	private const DISMISSED_NOTICES_META_KEY = 'ignore_code_snippets_survey_message';
 
 	/**
+	 * Number of snippet names a notice lists before it gives a count instead.
+	 */
+	private const NOTICE_NAME_LIMIT = 5;
+
+	/**
 	 * Notice style that is rendered as the promotional banner above the plugin toolbar.
 	 *
 	 * @var string
@@ -76,6 +81,8 @@ class Bootstrap_Admin {
 		add_action( 'admin_init', array( $this, 'handle_notice_dismissal' ) );
 		add_action( 'code_snippets/admin/manage', array( $this, 'print_notices' ) );
 		add_action( 'code_snippets/admin/manage', array( $this, 'print_snippet_settings_notice' ) );
+		add_action( 'admin_notices', array( $this, 'print_snippet_settings_notice_elsewhere' ) );
+		add_action( 'network_admin_notices', array( $this, 'print_snippet_settings_notice_elsewhere' ) );
 	}
 
 	/**
@@ -494,7 +501,8 @@ class Bootstrap_Admin {
 	 */
 	public function print_snippet_settings_notice() {
 		$key = 'snippet-settings';
-		$changes = get_self_option( is_network_admin(), Upgrader::SETTINGS_NOTICE_OPTION );
+		$network = is_network_admin();
+		$changes = get_self_option( $network, Upgrader::SETTINGS_NOTICE_OPTION );
 		$dismissed = get_user_meta( get_current_user_id(), self::DISMISSED_NOTICES_META_KEY, false );
 
 		if ( ! is_array( $changes ) || ! code_snippets()->current_user_can() || in_array( $key, $dismissed, true ) ) {
@@ -504,32 +512,88 @@ class Bootstrap_Admin {
 		echo '<div class="notice notice-info code-snippets-notice code-snippets-snippet-settings-notice is-dismissible"><p>';
 
 		esc_html_e( 'A snippet\'s code is now only shown on your site when "Show this code publicly" is turned on for that snippet. It is off for all snippets: turn it on for the ones you display with the source shortcode or block.', 'code-snippets' );
-		echo '</p><p>';
+		echo '</p>';
+
+		$lists = [
+			/* translators: %s: list of snippet names */
+			'run_php'            => __( '"Run PHP" turned on: %s', 'code-snippets' ),
+			/* translators: %s: list of snippet names */
+			'process_shortcodes' => __( '"Process shortcodes in the output" turned on: %s', 'code-snippets' ),
+			/* translators: %s: list of snippet names */
+			'unchanged'          => __( 'Both left off: %s', 'code-snippets' ),
+		];
+
+		$items = '';
+
+		foreach ( $lists as $list => $text ) {
+			$ids = isset( $changes[ $list ] ) && is_array( $changes[ $list ] ) ? array_map( 'intval', $changes[ $list ] ) : [];
+			$names = $ids ? $this->get_snippet_name_list( $ids, $network ) : '';
+
+			if ( '' !== $names ) {
+				$items .= '<li>' . sprintf( esc_html( $text ), $names ) . '</li>';
+			}
+		}
+
+		if ( '' !== $items ) {
+			echo '<p>';
+			esc_html_e( '"Run PHP" and "Process shortcodes in the output" are now settings of each content snippet. Based on their code, we set them as below. Check that these snippets still show what you expect:', 'code-snippets' );
+			echo '</p><ul class="ul-disc">', $items, '</ul>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
+
+			printf(
+				'<p><a href="%s">%s</a></p>',
+				esc_url( add_query_arg( 'type', 'html', code_snippets()->get_menu_url( 'manage', $network ? 'network' : 'admin' ) ) ),
+				esc_html__( 'Review your content snippets', 'code-snippets' )
+			);
+		}
 
 		printf(
-			/* translators: 1: number of content snippets with PHP turned on, 2: number with shortcode processing turned on */
-			esc_html__( '"Run PHP" and "Process shortcodes in the output" are now settings of each content snippet. Based on their code, we turned on "Run PHP" for %1$s and "Process shortcodes in the output" for %2$s.', 'code-snippets' ),
-			esc_html(
-				sprintf(
-					/* translators: %d: number of content snippets */
-					_n( '%d content snippet', '%d content snippets', (int) $changes['run_php'], 'code-snippets' ),
-					(int) $changes['run_php']
-				)
-			),
-			esc_html(
-				sprintf(
-					/* translators: %d: number of content snippets */
-					_n( '%d content snippet', '%d content snippets', (int) $changes['process_shortcodes'], 'code-snippets' ),
-					(int) $changes['process_shortcodes']
-				)
-			)
-		);
-
-		printf(
-			'</p><a href="%s" class="notice-dismiss"><span class="screen-reader-text">%s</span></a></div>',
+			'<a href="%s" class="notice-dismiss"><span class="screen-reader-text">%s</span></a></div>',
 			esc_url( $this->get_notice_dismiss_url( $key ) ),
 			esc_html__( 'Dismiss', 'code-snippets' )
 		);
+	}
+
+	/**
+	 * Print the notice about the per-snippet settings on the Dashboard and Plugins screens as well.
+	 *
+	 * @return void
+	 */
+	public function print_snippet_settings_notice_elsewhere() {
+		$screen = get_current_screen();
+
+		if ( $screen && in_array( $screen->base, [ 'dashboard', 'plugins' ], true ) ) {
+			$this->print_snippet_settings_notice();
+		}
+	}
+
+	/**
+	 * Build a short list of linked snippet names: the first few, then how many more there are.
+	 *
+	 * @param int[] $ids     Snippet IDs.
+	 * @param bool  $network Whether the snippets are network-wide.
+	 *
+	 * @return string Escaped markup, or an empty string when none of the snippets exist any more.
+	 */
+	private function get_snippet_name_list( array $ids, bool $network ): string {
+		$snippets = get_snippets( $ids, $network );
+		$links = [];
+
+		foreach ( array_slice( $snippets, 0, self::NOTICE_NAME_LIMIT ) as $snippet ) {
+			$links[] = sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( add_query_arg( 'id', $snippet->id, code_snippets()->get_menu_url( 'edit', $network ? 'network' : 'admin' ) ) ),
+				esc_html( $snippet->display_name )
+			);
+		}
+
+		$more = count( $snippets ) - count( $links );
+
+		if ( 0 < $more ) {
+			/* translators: %d: number of further snippets */
+			$links[] = esc_html( sprintf( _n( '%d more', '%d more', $more, 'code-snippets' ), $more ) );
+		}
+
+		return implode( ', ', $links );
 	}
 
 	/**

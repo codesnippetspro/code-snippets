@@ -139,8 +139,11 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 
 		$changes = get_option( Upgrader::SETTINGS_NOTICE_OPTION );
 		$this->assertGreaterThanOrEqual( 5, $changes['snippets'] );
-		$this->assertGreaterThanOrEqual( 2, $changes['run_php'] );
-		$this->assertGreaterThanOrEqual( 1, $changes['process_shortcodes'] );
+		$this->assertContains( $ids['PHP content'], $changes['run_php'] );
+		$this->assertContains( $ids['Short echo'], $changes['run_php'] );
+		$this->assertContains( $ids['Shortcode content'], $changes['process_shortcodes'] );
+		$this->assertContains( $ids['Plain content'], $changes['unchanged'] );
+		$this->assertNotContains( $ids['Functions'], array_merge( $changes['run_php'], $changes['process_shortcodes'], $changes['unchanged'] ) );
 	}
 
 	/**
@@ -214,13 +217,32 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 	 * @return void
 	 */
 	public function test_notice_is_shown_to_snippet_managers_until_dismissed(): void {
+		$php_ids = array_values(
+			$this->create_old_snippets(
+				array_fill_keys(
+					[ 'PHP one', 'PHP two', 'PHP three', 'PHP four', 'PHP five', 'PHP six', 'PHP seven' ],
+					[
+						'scope' => 'content',
+						'code'  => '<?php echo 1; ?>',
+					]
+				)
+			)
+		);
+		$other_ids = $this->create_old_snippets(
+			[
+				'Gallery content' => [ 'scope' => 'content' ],
+				'Plain content'   => [ 'scope' => 'content' ],
+			]
+		);
+
 		set_current_screen( 'dashboard' );
 		update_option(
 			Upgrader::SETTINGS_NOTICE_OPTION,
 			[
-				'snippets'           => 3,
-				'run_php'            => 1,
-				'process_shortcodes' => 2,
+				'snippets'           => 9,
+				'run_php'            => $php_ids,
+				'process_shortcodes' => [ $other_ids['Gallery content'] ],
+				'unchanged'          => [ $other_ids['Plain content'] ],
 			]
 		);
 		$admin = new Bootstrap_Admin();
@@ -234,8 +256,13 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 		wp_set_current_user( self::$admin_id );
 		$notice = $render();
 		$this->assertStringContainsString( 'Show this code publicly', $notice );
-		$this->assertStringContainsString( '1 content snippet', $notice );
-		$this->assertStringContainsString( '2 content snippets', $notice );
+		$this->assertStringContainsString( 'PHP five', $notice );
+		$this->assertStringNotContainsString( 'PHP six', $notice, 'Long lists are cut short' );
+		$this->assertStringContainsString( '2 more', $notice );
+		$this->assertStringContainsString( 'Gallery content', $notice );
+		$this->assertStringContainsString( 'Both left off', $notice );
+		$this->assertStringContainsString( 'Plain content', $notice );
+		$this->assertStringContainsString( 'type=html', $notice );
 
 		add_user_meta( self::$admin_id, 'ignore_code_snippets_survey_message', 'snippet-settings' );
 		$this->assertSame( '', $render(), 'Dismissed' );
@@ -243,6 +270,41 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
 		$this->assertSame( '', $render(), 'Editor' );
 	}
+
+	/**
+	 * The notice also shows on the Dashboard and Plugins screens, and nowhere else outside the plugin's screens.
+	 *
+	 * @return void
+	 */
+	public function test_notice_shows_on_the_dashboard_and_plugins_screens(): void {
+		update_option(
+			Upgrader::SETTINGS_NOTICE_OPTION,
+			[
+				'snippets'           => 1,
+				'run_php'            => [],
+				'process_shortcodes' => [],
+				'unchanged'          => [],
+			]
+		);
+		wp_set_current_user( self::$admin_id );
+		$admin = new Bootstrap_Admin();
+
+		$screens = [
+			'dashboard' => true,
+			'plugins'   => true,
+			'edit-post' => false,
+		];
+
+		foreach ( $screens as $screen => $shown ) {
+			set_current_screen( $screen );
+			ob_start();
+			$admin->print_snippet_settings_notice_elsewhere();
+			$notice = (string) ob_get_clean();
+
+			$this->assertSame( $shown, str_contains( $notice, 'Show this code publicly' ), $screen );
+		}
+	}
+
 
 	/**
 	 * A set-up that stops part-way is repeated in full on the next request.

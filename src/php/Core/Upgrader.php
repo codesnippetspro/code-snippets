@@ -115,8 +115,9 @@ class Upgrader {
 
 		$changes = [
 			'snippets'           => 0,
-			'run_php'            => 0,
-			'process_shortcodes' => 0,
+			'run_php'            => [],
+			'process_shortcodes' => [],
+			'unchanged'          => [],
 		];
 
 		foreach ( get_snippets( [], $network ) as $snippet ) {
@@ -140,8 +141,15 @@ class Upgrader {
 				}
 			}
 
-			$changes['run_php'] += (int) $settings['run_php'];
-			$changes['process_shortcodes'] += (int) $settings['process_shortcodes'];
+			foreach ( [ 'run_php', 'process_shortcodes' ] as $setting ) {
+				if ( $settings[ $setting ] ) {
+					$changes[ $setting ][] = $snippet->id;
+				}
+			}
+
+			if ( ! $settings['run_php'] && ! $settings['process_shortcodes'] ) {
+				$changes['unchanged'][] = $snippet->id;
+			}
 		}
 
 		foreach ( SNIPPET_SETTING_OPTIONS as $setting => $option ) {
