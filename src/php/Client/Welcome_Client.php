@@ -3,7 +3,6 @@
 namespace Code_Snippets\Client;
 
 use DateTimeImmutable;
-use Exception;
 use WP_Filesystem_Direct;
 use const Code_Snippets\PLUGIN_FILE;
 
@@ -43,6 +42,17 @@ class Welcome_Client {
 	protected const CACHE_KEY = 'code_snippets_welcome_data';
 
 	/**
+	 * Seconds to wait for the remote welcome document.
+	 *
+	 * This is fetched while an admin screen is rendering, and nothing on the
+	 * screen depends on it, so it gives up sooner than a request the reader is
+	 * actually waiting on.
+	 *
+	 * @var int
+	 */
+	protected const REQUEST_TIMEOUT = 3;
+
+	/**
 	 * Data fetched from the remote API.
 	 *
 	 * @var array{
@@ -74,6 +84,16 @@ class Welcome_Client {
 	}
 
 	/**
+	 * Retrieve the welcome page data that is already cached, without fetching it.
+	 *
+	 * @return array<string, mixed> Cached data, or an empty array when nothing is cached.
+	 */
+	public static function get_cached_data(): array {
+		$stored_data = get_transient( self::CACHE_KEY );
+		return is_array( $stored_data ) ? $stored_data : [];
+	}
+
+	/**
 	 * Purge the welcome data cache.
 	 *
 	 * @return void
@@ -95,6 +115,18 @@ class Welcome_Client {
 	}
 
 	/**
+	 * Safely retrieve a string from an array, returning an empty string if it is missing or not a string.
+	 *
+	 * @param array<string, mixed> $items Associative array containing the string.
+	 * @param string               $key   Array key.
+	 *
+	 * @return string
+	 */
+	private static function safe_get_string( array $items, string $key ): string {
+		return isset( $items[ $key ] ) && is_string( $items[ $key ] ) ? $items[ $key ] : '';
+	}
+
+	/**
 	 * Parse DateTime value from a string without triggering an error.
 	 *
 	 * @param string $datetime String representation of DateTime value.
@@ -102,11 +134,13 @@ class Welcome_Client {
 	 * @return DateTimeImmutable|null
 	 */
 	private static function safe_parse_datetime( string $datetime ): ?DateTimeImmutable {
-		try {
-			return new DateTimeImmutable( $datetime );
-		} catch ( Exception $e ) {
+		if ( '' === $datetime ) {
 			return null;
 		}
+
+		$parsed = date_create_immutable( $datetime );
+
+		return $parsed ? $parsed : null;
 	}
 
 	/**
@@ -117,11 +151,16 @@ class Welcome_Client {
 	 * @return array
 	 */
 	private function parse_hero_item( array $remote ): array {
-		return [
-			'name'       => $remote[0]['name'] ?? '',
-			'follow_url' => $remote[0]['follow_url'] ?? '',
-			'image_url'  => $remote[0]['image_url'] ?? '',
-		];
+		return array_map(
+			static function ( array $item ): array {
+				return [
+					'name'       => $item['name'] ?? '',
+					'follow_url' => $item['follow_url'] ?? '',
+					'image_url'  => $item['image_url'] ?? '',
+				];
+			},
+			$remote
+		);
 	}
 
 	/**
@@ -133,15 +172,18 @@ class Welcome_Client {
 	 */
 	private function parse_banner( array $remote ): array {
 		return [
-			'key'               => sanitize_key( $remote['key'] ) ?? '',
-			'start_datetime'    => self::safe_parse_datetime( $remote['start_datetime'] ),
-			'end_datetime'      => self::safe_parse_datetime( $remote['end_datetime'] ),
-			'text_free'         => $remote['text_free'] ?? '',
-			'action_url_free'   => $remote['action_url_free'] ?? '',
-			'action_label_free' => $remote['action_label_free'] ?? '',
-			'text_pro'          => $remote['text_pro'] ?? '',
-			'action_url_pro'    => $remote['action_url_pro'] ?? '',
-			'action_label_pro'  => $remote['action_label_pro'] ?? '',
+			'key'               => sanitize_key( self::safe_get_string( $remote, 'key' ) ),
+			'label'             => self::safe_get_string( $remote, 'label' ),
+			'start_datetime'    => self::safe_parse_datetime( self::safe_get_string( $remote, 'start_datetime' ) ),
+			'end_datetime'      => self::safe_parse_datetime( self::safe_get_string( $remote, 'end_datetime' ) ),
+			'text_free'         => self::safe_get_string( $remote, 'text_free' ),
+			'headline_free'     => self::safe_get_string( $remote, 'headline_free' ),
+			'secondary_free'    => self::safe_get_string( $remote, 'secondary_free' ),
+			'action_url_free'   => self::safe_get_string( $remote, 'action_url_free' ),
+			'action_label_free' => self::safe_get_string( $remote, 'action_label_free' ),
+			'text_pro'          => self::safe_get_string( $remote, 'text_pro' ),
+			'action_url_pro'    => self::safe_get_string( $remote, 'action_url_pro' ),
+			'action_label_pro'  => self::safe_get_string( $remote, 'action_label_pro' ),
 		];
 	}
 
@@ -153,11 +195,12 @@ class Welcome_Client {
 	 * @return array[] Parsed feature data.
 	 */
 	private function parse_features( array $remote ): array {
-		$limit = max( self::ITEM_LIMIT, count( $remote ) );
 		$features = [];
 
-		for ( $i = 0; $i < $limit; $i++ ) {
-			$feature = $remote[ $i ];
+		foreach ( $remote as $feature ) {
+			if ( ! is_array( $feature ) ) {
+				continue;
+			}
 
 			$features[] = [
 				'title'       => $feature['title'] ?? '',
@@ -179,11 +222,12 @@ class Welcome_Client {
 	 * @return array[] Parsed partner data.
 	 */
 	private function parse_partners( array $remote ): array {
-		$limit = max( self::ITEM_LIMIT, count( $remote ) );
 		$partners = [];
 
-		for ( $i = 0; $i < $limit; $i++ ) {
-			$partner = $remote[ $i ];
+		foreach ( $remote as $partner ) {
+			if ( ! is_array( $partner ) ) {
+				continue;
+			}
 
 			$partners[] = [
 				'title'      => $partner['title'] ?? '',
@@ -201,7 +245,10 @@ class Welcome_Client {
 	 * @return void
 	 */
 	protected function fetch_remote_welcome_data() {
-		$remote_welcome_data = wp_remote_get( self::WELCOME_JSON_URL );
+		$remote_welcome_data = wp_remote_get(
+			self::WELCOME_JSON_URL,
+			[ 'timeout' => self::REQUEST_TIMEOUT ]
+		);
 
 		if ( is_wp_error( $remote_welcome_data ) ) {
 			return;
@@ -220,19 +267,27 @@ class Welcome_Client {
 	}
 
 	/**
-	 * Build the full list of latest changes for caching.
+	 * Build the full list of changelog for caching.
 	 *
 	 * @return void
 	 */
 	protected function build_changelog_data() {
+		$this->welcome_data['changelog'] = self::read_changelog();
+	}
+
+	/**
+	 * Read the latest releases from the plugin's changelog file.
+	 *
+	 * The file ships with the plugin, so this never makes a remote request.
+	 *
+	 * @return array<int, array{version: string, date: string, entries: array<string, array<string, string[]>>}>
+	 */
+	public static function read_changelog(): array {
 		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
 		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
 		$filesystem = new WP_Filesystem_Direct( null );
 
 		$changelog_filename = 'CHANGELOG.md';
-		$changelog = [];
-
-		$section_titles = [ 'Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security', 'Other' ];
 		$changelog_dir = plugin_dir_path( PLUGIN_FILE );
 
 		while ( plugin_dir_path( $changelog_dir ) !== $changelog_dir && ! $filesystem->exists( $changelog_dir . $changelog_filename ) ) {
@@ -240,10 +295,25 @@ class Welcome_Client {
 		}
 
 		if ( ! $filesystem->exists( $changelog_dir . $changelog_filename ) ) {
-			return;
+			return [];
 		}
 
 		$changelog_contents = $filesystem->get_contents( $changelog_dir . $changelog_filename );
+		return self::parse_changelog_contents( $changelog_contents );
+	}
+
+
+	/**
+	 * Parse the contents of a changelog file into an array of releases.
+	 *
+	 * @param string $changelog_contents Raw contents of the changelog file.
+	 *
+	 * @return array<int, array{version: string, date: string, entries: array<string, array<string, string[]>>}>
+	 */
+	public static function parse_changelog_contents( string $changelog_contents ): array {
+		$changelog = [];
+		$section_titles = [ 'Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security', 'Other' ];
+
 		$changelog_releases = explode( "\n## ", $changelog_contents );
 
 		foreach ( array_slice( $changelog_releases, 1, self::MAX_CHANGELOG_ENTRIES ) as $changelog_release ) {
@@ -282,12 +352,8 @@ class Welcome_Client {
 			$version = trim( trim( $header_parts[0] ), '[]' );
 			$date = trim( trim( $header_parts[1] ?? '' ), '()' );
 
-			try {
-				$datetime = new DateTimeImmutable( $date );
-				$parsed_date = $datetime->format( get_option( 'date_format' ) );
-			} catch ( Exception $e ) {
-				$parsed_date = $date;
-			}
+			$datetime = self::safe_parse_datetime( $date );
+			$parsed_date = $datetime ? $datetime->format( get_option( 'date_format' ) ) : $date;
 
 			$changelog[] = [
 				'version' => $version,
@@ -301,7 +367,7 @@ class Welcome_Client {
 			];
 		}
 
-		$this->welcome_data['changelog'] = $changelog;
+		return $changelog;
 	}
 
 	/**
@@ -311,12 +377,15 @@ class Welcome_Client {
 	 *      key: string,
 	 *      start_datetime: ?DateTimeImmutable,
 	 *      end_datetime: ?DateTimeImmutable,
+	 *      label: string,
 	 *      text_free: string,
+	 *      headline_free: string,
+	 *      secondary_free: string,
 	 *      action_url_free: string,
 	 *      action_label_free: string,
 	 *      text_pro: string,
 	 *      action_url_pro: string,
-	 *      action_label_pro: string                                                                                                                           tet
+	 *      action_label_pro: string
 	 *  }
 	 */
 	public function get_banner(): array {
@@ -333,7 +402,17 @@ class Welcome_Client {
 	 * }
 	 */
 	public function get_hero_item(): array {
-		return $this->welcome_data['hero-item'] ?? [];
+		return $this->get_hero_items()[0] ?? [];
+	}
+
+	/**
+	 * Retrieve the list of news items, including previously cached single items.
+	 *
+	 * @return array<array{name: string, follow_url: string, image_url: string}>
+	 */
+	public function get_hero_items(): array {
+		$items = $this->welcome_data['hero-item'] ?? [];
+		return isset( $items['name'] ) ? [ $items ] : $items;
 	}
 
 	/**

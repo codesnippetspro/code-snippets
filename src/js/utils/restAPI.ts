@@ -21,7 +21,8 @@ export const REST_BASES = {
 	},
 	cloud: {
 		snippets: normalizeUrl(window.CODE_SNIPPETS?.restAPI.cloud.snippets),
-	}
+	},
+	search: normalizeUrl(window.CODE_SNIPPETS?.restAPI.search)
 }
 
 /** Verbs that hosts and firewalls commonly reject outright. */
@@ -107,6 +108,36 @@ export const applyRestNonce = (config: InternalAxiosRequestConfig): InternalAxio
 	return config
 }
 
+/**
+ * Give every read a unique address.
+ *
+ * Page caches and proxies key a stored response on its URL, and some replay it
+ * whatever the response headers say. The screens re-read the same route after
+ * each change, so a replayed response shows state from before the change.
+ */
+export const applyCacheBuster = (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
+	if ('get' === config.method?.toLowerCase()) {
+		config.params = { ...<Record<string, unknown> | undefined>config.params, _: Date.now() }
+	}
+
+	return config
+}
+
+/**
+ * Carry safe mode through to the REST API when the page was opened in it.
+ *
+ * Safe mode is requested per request. Without the flag, a call from a screen
+ * opened in safe mode runs every snippet, including the one that made safe
+ * mode necessary, and fails the same way the rest of the site does.
+ */
+export const applySafeMode = (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
+	if (window.CODE_SNIPPETS?.safeModeRequested) {
+		config.params = { ...<Record<string, unknown> | undefined>config.params, 'snippets-safe-mode': 1 }
+	}
+
+	return config
+}
+
 export const REST_API_AXIOS_CONFIG: AxiosRequestConfig = {
 	headers: {
 		'Access-Control': window.CODE_SNIPPETS?.restAPI.cloud.token
@@ -130,24 +161,6 @@ export const addQueryArg = ({ url, name, value }: QueryArg): string => {
 	const parsed = new URL(url, window.location.origin)
 	parsed.searchParams.set(name, value)
 	return parsed.toString()
-}
-
-/**
- * Carry the per-page safe mode flag on to REST requests.
- *
- * The server cannot add the flag to the localized REST URLs, as with pretty
- * permalinks it would bury the route in the query string. Without it, the
- * request that deactivates or deletes a broken snippet would still run that
- * snippet, and fail with it.
- */
-export const applySafeMode = (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
-	const safeMode = new URLSearchParams(window.location.search).get('snippets-safe-mode')
-
-	if (safeMode && config.url) {
-		config.url = addQueryArg({ url: config.url, name: 'snippets-safe-mode', value: safeMode })
-	}
-
-	return config
 }
 
 /**

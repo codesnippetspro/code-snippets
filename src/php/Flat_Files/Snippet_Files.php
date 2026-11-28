@@ -7,6 +7,7 @@ use Code_Snippets\Flat_Files\Interfaces\Filesystem_Adapter;
 use Code_Snippets\Flat_Files\Interfaces\Snippet_Config_Repository;
 use Code_Snippets\Flat_Files\Interfaces\Snippet_Type_Handler;
 use Code_Snippets\Model\Snippet;
+use function Code_Snippets\clean_active_snippets_cache;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\get_snippet;
 use function wp_hash;
@@ -25,6 +26,11 @@ class Snippet_Files {
 	 * Flag file name that indicates flat files are enabled.
 	 */
 	private const ENABLED_FLAG_FILE = 'flat-files-enabled.flag';
+
+	/**
+	 * Option storing the directory name used for each snippets table.
+	 */
+	public const DIR_NAMES_OPTION = 'code_snippets_flat_files_dirs';
 
 	/**
 	 * Instance of handler registry.
@@ -124,10 +130,62 @@ class Snippet_Files {
 
 			add_action( 'updated_option', [ $this, 'sync_active_shared_network_snippets' ], 10, 3 );
 			add_action( 'add_option', [ $this, 'sync_active_shared_network_snippets_add' ], 10, 2 );
+
+			add_action( 'plugins_loaded', [ $this, 'maybe_recreate_flat_files' ], 0 );
 		}
 
 		add_filter( 'code_snippets_settings_fields', [ $this, 'add_settings_fields' ] );
 		add_action( 'code_snippets/settings_updated', [ $this, 'create_all_flat_files' ] );
+	}
+
+	/**
+	 * Recreate the snippet files before snippets run, if the files for this site cannot be relied on.
+	 *
+	 * That is the case when this site's directory is missing, or when its name has not been stored yet,
+	 * as the files may then have been written under a name derived from earlier salts. The name is
+	 * stored once the files have been recreated.
+	 *
+	 * @return void
+	 */
+	public function maybe_recreate_flat_files(): void {
+		// WP-CLI can run as a different user from the web server, which could leave
+		// files the site is unable to update afterwards.
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			return;
+		}
+
+		$db = code_snippets()->db;
+		$stored = self::get_stored_dir_names( $db->table );
+		$base_dir = self::get_base_dir( self::get_hashed_table_name( $db->table ) );
+
+		if ( isset( $stored[ $db->table ] ) && $this->fs->is_dir( $base_dir ) ) {
+			return;
+		}
+
+		$tables = is_multisite() ? [ $db->table, $db->ms_table ] : [ $db->table ];
+
+		foreach ( $tables as $table ) {
+			clean_active_snippets_cache( $table, Snippet::get_all_scopes() );
+		}
+
+		foreach ( $db->fetch_active_snippets( Snippet::get_all_scopes() ) as $row ) {
+			$this->handle_snippet( get_snippet( $row['id'], $db->ms_table === $row['table'] ), $row['table'] );
+		}
+
+		if ( is_multisite() ) {
+			$active_shared_network_snippets = get_option( 'active_shared_network_snippets' );
+
+			if ( false !== $active_shared_network_snippets ) {
+				$this->create_active_shared_network_snippets_file( $active_shared_network_snippets );
+			}
+		}
+
+		$this->maybe_create_directory( $base_dir );
+
+		foreach ( $tables as $table ) {
+			self::store_dir_name( $table );
+			clean_active_snippets_cache( $table );
+		}
 	}
 
 	/**
@@ -155,17 +213,28 @@ class Snippet_Files {
 	 * @return void
 	 */
 	private function write_snippet( Snippet $snippet, string $table, Snippet_Type_Handler $handler ): void {
-		$hashed_table = self::get_hashed_table_name( $table );
-		$base_dir = self::get_base_dir( $hashed_table, $handler->get_dir_name() );
+		$base_dir = $this->write_code_file( $snippet, $table, $handler );
+		$this->config_repo->update( $base_dir, $snippet );
+	}
+
+	/**
+	 * Write the code file for a snippet.
+	 *
+	 * @param Snippet              $snippet Snippet to write.
+	 * @param string               $table   Snippet database table name.
+	 * @param Snippet_Type_Handler $handler Snippet type handler.
+	 *
+	 * @return string Directory the file was written to.
+	 */
+	private function write_code_file( Snippet $snippet, string $table, Snippet_Type_Handler $handler ): string {
+		$base_dir = self::get_base_dir( self::get_hashed_table_name( $table ), $handler->get_dir_name() );
 		$this->maybe_create_directory( $base_dir );
 
 		$file_path = $this->get_snippet_file_path( $base_dir, $snippet->id, $handler->get_file_extension() );
 
-		$contents = $handler->wrap_code( $snippet->code );
+		$this->fs->put_contents( $file_path, $handler->wrap_code( $snippet->code ), FS_CHMOD_FILE );
 
-		$this->fs->put_contents( $file_path, $contents, FS_CHMOD_FILE );
-
-		$this->config_repo->update( $base_dir, $snippet );
+		return $base_dir;
 	}
 
 	/**
@@ -397,15 +466,74 @@ class Snippet_Files {
 	}
 
 	/**
-	 * Hash a table name.
+	 * Get the name of the directory holding the snippet files of a table.
 	 *
-	 * @param string $table Table name to hash.
+	 * The name is derived from the site's salts until it is stored, which happens once
+	 * the snippet files have been recreated under it, so changing the salts later does
+	 * not move the directory.
 	 *
-	 * @return string Hashed table name.
+	 * @param string $table Table name.
+	 *
+	 * @return string Directory name.
 	 */
 	public static function get_hashed_table_name( string $table ): string {
+		$dir_names = self::get_stored_dir_names( $table );
+
+		if ( isset( $dir_names[ $table ] ) ) {
+			return (string) $dir_names[ $table ];
+		}
+
 		// wp_hash() is pluggable and may not be available during early bootstrap.
 		return function_exists( 'wp_hash' ) ? wp_hash( $table ) : md5( $table );
+	}
+
+	/**
+	 * Retrieve the stored directory names that would hold the name for a table.
+	 *
+	 * @param string $table Table name.
+	 *
+	 * @return array<string, string> Directory names, keyed by table name.
+	 */
+	private static function get_stored_dir_names( string $table ): array {
+		$dir_names = self::is_network_table( $table )
+			? get_site_option( self::DIR_NAMES_OPTION )
+			: get_option( self::DIR_NAMES_OPTION );
+
+		return is_array( $dir_names ) ? $dir_names : [];
+	}
+
+	/**
+	 * Store the directory name currently used for a table, if none is stored yet.
+	 *
+	 * @param string $table Table name.
+	 *
+	 * @return void
+	 */
+	private static function store_dir_name( string $table ): void {
+		$dir_names = self::get_stored_dir_names( $table );
+
+		if ( isset( $dir_names[ $table ] ) ) {
+			return;
+		}
+
+		$dir_names[ $table ] = self::get_hashed_table_name( $table );
+
+		if ( self::is_network_table( $table ) ) {
+			update_site_option( self::DIR_NAMES_OPTION, $dir_names );
+		} else {
+			update_option( self::DIR_NAMES_OPTION, $dir_names );
+		}
+	}
+
+	/**
+	 * Determine whether a table holds network snippets shared across a multisite network.
+	 *
+	 * @param string $table Table name.
+	 *
+	 * @return bool
+	 */
+	private static function is_network_table( string $table ): bool {
+		return is_multisite() && code_snippets()->db->ms_table === $table;
 	}
 
 	/**
@@ -440,7 +568,7 @@ class Snippet_Files {
 					'table'        => $db->table,
 					'network'      => false,
 					'priority'     => intval( $snippet['priority'] ),
-					'condition_id' => intval( $snippet['condition_id'] ),
+					'condition_id' => intval( $snippet['condition_id'] ?? 0 ),
 				];
 			}
 		}
@@ -481,7 +609,7 @@ class Snippet_Files {
 						'table'        => $db->ms_table,
 						'network'      => true,
 						'priority'     => intval( $snippet['priority'] ),
-						'condition_id' => intval( $snippet['condition_id'] ),
+						'condition_id' => intval( $snippet['condition_id'] ?? 0 ),
 					];
 				}
 
@@ -639,19 +767,16 @@ class Snippet_Files {
 	/**
 	 * Create snippet code files and config indexes for all active snippets.
 	 *
+	 * Each index is rebuilt from the database rather than merged into, as snippets
+	 * can be deactivated or deleted while file-based execution is switched off.
+	 *
 	 * @return void
 	 */
 	private function create_snippet_flat_files(): void {
 		$db = code_snippets()->db;
+		$indexes = [];
 
-		$scopes = Snippet::get_all_scopes();
-
-		$data = $db->fetch_active_snippets( $scopes );
-
-		foreach ( $data as $snippet ) {
-			$snippet_obj = get_snippet( $snippet['id'], $db->ms_table === $snippet['table'] );
-			$this->handle_snippet( $snippet_obj, $snippet['table'] );
-		}
+		$this->collect_active_snippets( $indexes );
 
 		if ( is_multisite() ) {
 			$sites = get_sites( [ 'fields' => 'ids' ] );
@@ -659,17 +784,55 @@ class Snippet_Files {
 				switch_to_blog( $site_id );
 				$db->set_table_vars();
 
-				$site_data = $db->fetch_active_snippets( $scopes );
-				foreach ( $site_data as $snippet ) {
-					$table_name = $snippet['table'];
-					$snippet_obj = get_snippet( $snippet['id'], false );
-					$this->handle_snippet( $snippet_obj, $table_name );
-				}
+				$this->collect_active_snippets( $indexes );
 
 				restore_current_blog();
 			}
 
 			$db->set_table_vars();
+		}
+
+		foreach ( $indexes as $table => $table_indexes ) {
+			foreach ( $table_indexes as $base_dir => $snippets ) {
+				if ( $snippets || $this->fs->is_dir( $base_dir ) ) {
+					$this->config_repo->save( $base_dir, $snippets );
+				}
+			}
+
+			clean_active_snippets_cache( $table );
+		}
+	}
+
+	/**
+	 * Write code files for the active snippets of the current site, and collect their index entries.
+	 *
+	 * @param array<string, array<string, array<int, array<string, mixed>>>> $indexes Index entries, keyed by table and directory.
+	 *
+	 * @return void
+	 */
+	private function collect_active_snippets( array &$indexes ): void {
+		$db = code_snippets()->db;
+		$tables = is_multisite() ? [ $db->table, $db->ms_table ] : [ $db->table ];
+
+		foreach ( $tables as $table ) {
+			clean_active_snippets_cache( $table, Snippet::get_all_scopes() );
+
+			foreach ( $this->handler_registry->get_handlers() as $handler ) {
+				$base_dir = self::get_base_dir( self::get_hashed_table_name( $table ), $handler->get_dir_name() );
+				$indexes[ $table ][ $base_dir ] = $indexes[ $table ][ $base_dir ] ?? [];
+			}
+		}
+
+		foreach ( $db->fetch_active_snippets( Snippet::get_all_scopes() ) as $row ) {
+			$snippet = get_snippet( $row['id'], $db->ms_table === $row['table'] );
+			$handler = $this->handler_registry->get_handler( $snippet->type );
+
+			if ( 0 === $snippet->id || ! $handler ) {
+				continue;
+			}
+
+			$base_dir = $this->write_code_file( $snippet, $row['table'], $handler );
+			$indexes[ $row['table'] ][ $base_dir ][ $snippet->id ] = $snippet->get_fields();
 		}
 	}
 

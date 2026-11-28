@@ -9,8 +9,12 @@ import { AiAgentIcon } from './icons/AiAgentIcon'
 import { BlueprintIcon } from './icons/BlueprintIcon'
 import { CommunityIcon } from './icons/CommunityIcon'
 import { LibraryIcon } from './icons/LibraryIcon'
+import { SearchIcon } from './icons/SearchIcon'
 import { SettingsIcon } from './icons/SettingsIcon'
 import { SnippetsIcon } from './icons/SnippetsIcon'
+import { UnifiedSnippetsIcon } from './icons/UnifiedSnippetsIcon'
+import { PromoBanner } from './PromoBanner'
+import { UniversalSearch } from './UniversalSearch/UniversalSearch'
 import { UpsellDialog } from './UpsellDialog'
 import type { SVGProps } from 'react'
 
@@ -70,7 +74,7 @@ const UpperNavItems = () =>
 			<UpperNavItem
 				name="welcome"
 				url={window.CODE_SNIPPETS.urls.welcome}
-				label={__("What's New", 'code-snippets')}
+				label={__('New', 'code-snippets')}
 			/>)}
 
 		<UpperNavItem
@@ -115,6 +119,8 @@ const UpperNav: React.FC = () => {
 				<div>{__('Code Snippets', 'code-snippets')}</div>
 			</div>
 
+			<UniversalSearch />
+
 			<nav aria-label={__('Main links', 'code-snippets')}>
 				<ul>
 					<UpperNavItems />
@@ -150,7 +156,7 @@ interface SubpageItemProps {
 
 const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
 	const { demo, isPro } = SUBPAGE_ENTRIES[subpage]
-	const isNew = 'announce' === demo && !hasSeenDemo(subpage)
+	const isNew = 'announce' === demo && shouldShowUpsell() && !hasSeenDemo(subpage)
 
 	return (
 		<li>
@@ -188,18 +194,19 @@ const LowerNav = () =>
 	<div className="code-snippets-toolbar-lower">
 		<nav aria-label={__('Main features', 'code-snippets')}>
 			<ul>
+				{/* Search is reached from the search bar, so its tab only appears while it is open. */}
+				{'search' === activeSubpage && (
+					<SubpageItem
+						subpage="search"
+						label={__('Search', 'code-snippets')}
+						Icon={SearchIcon}
+					/>)}
+
 				<SubpageItem
 					subpage="snippets"
 					label={__('Snippets', 'code-snippets')}
 					Icon={SnippetsIcon}
 				/>
-
-				{isLicensed() && (
-					<SubpageItem
-						subpage="blueprints"
-						label={__('Blueprints', 'code-snippets')}
-						Icon={BlueprintIcon}
-					/>)}
 
 				<SubpageItem
 					subpage="cloud-community"
@@ -213,17 +220,22 @@ const LowerNav = () =>
 					Icon={LibraryIcon}
 				/>
 
-				{!isLicensed() && (
-					<SubpageItem
-						subpage="blueprints"
-						label={__('Blueprints', 'code-snippets')}
-						Icon={BlueprintIcon}
-					/>)}
+				<SubpageItem
+					subpage="blueprints"
+					label={__('Blueprints', 'code-snippets')}
+					Icon={BlueprintIcon}
+				/>
 
 				<SubpageItem
 					subpage="ai-agent"
 					label={__('AI Agent', 'code-snippets')}
 					Icon={AiAgentIcon}
+				/>
+
+				<SubpageItem
+					subpage="unified-snippets"
+					label={__('Unified Snippets', 'code-snippets')}
+					Icon={UnifiedSnippetsIcon}
 				/>
 
 				<SettingsItem />
@@ -233,6 +245,7 @@ const LowerNav = () =>
 
 export const Toolbar = () =>
 	<div className="code-snippets-toolbar">
+		<PromoBanner />
 		<UpperNav />
 		<LowerNav />
 	</div>
