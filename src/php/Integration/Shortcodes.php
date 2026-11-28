@@ -132,7 +132,7 @@ class Shortcodes {
 					'a'      => [ 'href' => [] ],
 				]
 			),
-			esc_html__( 'This message will not appear in the published post.', 'code-snippets' )
+			esc_html__( 'Only people who can manage snippets see this message.', 'code-snippets' )
 		);
 	}
 
