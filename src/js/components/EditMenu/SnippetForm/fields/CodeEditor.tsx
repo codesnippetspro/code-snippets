@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef } from 'react'
 import { __, sprintf } from '@wordpress/i18n'
 import { useSubmitSnippet } from '../../../../hooks/useSubmitSnippet'
 import { handleUnknownError } from '../../../../utils/errors'
+import { getCodeEditorSettings } from '../../../../utils/editor'
 import { isMacOS } from '../../../../utils/screen'
 import { getSnippetType } from '../../../../utils/snippets/snippets'
 import { stripWrapperTags } from '../../../../utils/snippets/tags'
@@ -102,7 +103,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({ isExpanded, setIsExpande
 	useEffect(() => {
 		setCodeEditorInstance(editorInstance => {
 			if (textareaRef.current && !editorInstance && window.wp.codeEditor) {
-				editorInstance = window.wp.codeEditor.initialize(textareaRef.current)
+				editorInstance = window.wp.codeEditor.initialize(textareaRef.current, getCodeEditorSettings(window.wp.codeEditor))
 
 				// CodeMirror hides the labelled textarea and types into an unlabelled one
 				// of its own, so the name has to be put on that input directly.
