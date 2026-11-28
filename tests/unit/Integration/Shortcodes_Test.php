@@ -6,8 +6,12 @@ use Code_Snippets\Model\Snippet;
 use Code_Snippets\UnitTestCase;
 use ReflectionMethod;
 use WP_UnitTest_Factory;
+use function Code_Snippets\clean_snippets_cache;
+use function Code_Snippets\code_snippets;
+use function Code_Snippets\get_snippet;
 use function Code_Snippets\save_snippet;
 use function Code_Snippets\trash_snippet;
+use function Code_Snippets\update_snippet_fields;
 
 /**
  * Tests for the snippet shortcodes: the snippet's own settings decide what they show.
@@ -423,5 +427,53 @@ class Shortcodes_Test extends UnitTestCase {
 				]
 			)
 		);
+	}
+
+	/**
+	 * A snippet that ends up under the ID of a public snippet without going through the plugin, as after restoring
+	 * only the snippets table, does not have its code shown.
+	 *
+	 * @return void
+	 */
+	public function test_public_setting_applies_only_to_the_code_it_was_given_for(): void {
+		global $wpdb;
+
+		$snippet = $this->create_snippet( [ 'public_source' => true ] );
+		$text = "[code_snippet_source id=$snippet->id]";
+		$this->assertStringContainsString( self::MARKER, $this->render( $text ), 'Shown while the code is the same' );
+
+		$table = code_snippets()->db->table;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Stands in for a change made to the table alone.
+		$wpdb->update( $table, [ 'code' => '// OTHER-SNIPPET-CODE' ], [ 'id' => $snippet->id ] );
+		clean_snippets_cache( $table );
+
+		$this->assertFalse( get_snippet( $snippet->id )->public_source );
+		$this->assertSame( '', $this->render( $text ), 'Visitor' );
+		$note = $this->render( $text, self::$admin_id );
+		$this->assertStringContainsString( 'Show this code publicly', $note );
+		$this->assertStringNotContainsString( 'OTHER-SNIPPET-CODE', $note );
+	}
+
+	/**
+	 * Editing a public snippet through the plugin keeps its code public.
+	 *
+	 * @return void
+	 */
+	public function test_editing_a_public_snippet_keeps_it_public(): void {
+		$snippet = $this->create_snippet( [ 'public_source' => true ] );
+		$text = "[code_snippet_source id=$snippet->id]";
+
+		wp_set_current_user( self::$admin_id );
+		$snippet->code = '// EDITED-CODE';
+		save_snippet( $snippet );
+		$this->assertStringContainsString( 'EDITED-CODE', $this->render( $text ), 'After saving' );
+
+		wp_set_current_user( self::$admin_id );
+		update_snippet_fields( $snippet->id, [ 'code' => '// FIELD-EDITED-CODE' ] );
+		$this->assertStringContainsString( 'FIELD-EDITED-CODE', $this->render( $text ), 'After a field update' );
+
+		wp_set_current_user( self::$admin_id );
+		update_snippet_fields( $snippet->id, [ 'name' => 'Renamed' ] );
+		$this->assertStringContainsString( 'FIELD-EDITED-CODE', $this->render( $text ), 'After a rename' );
 	}
 }

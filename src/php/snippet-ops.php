@@ -91,6 +91,74 @@ function load_snippet_settings( Snippet $snippet ): void {
 	foreach ( array_keys( SNIPPET_SETTING_OPTIONS ) as $setting ) {
 		$snippet->$setting = $snippet->id > 0 && get_snippet_setting( $snippet->id, $setting, $snippet->network );
 	}
+
+	if ( $snippet->public_source ) {
+		$stored = get_self_option( validate_network_param( $snippet->network ), SNIPPET_SETTING_OPTIONS['public_source'], [] );
+		$fingerprint = $stored[ $snippet->id ] ?? null;
+		$snippet->public_source = is_string( $fingerprint ) && hash_equals( $fingerprint, get_snippet_code_fingerprint( $snippet->code ) );
+	}
+}
+
+/**
+ * Build the fingerprint kept with "Show this code publicly", so the setting applies only to the code it was given for.
+ *
+ * The settings are stored apart from the snippets table, keyed by ID. When that table is replaced on its own, for
+ * example by restoring only the table, another snippet can end up with the ID; its code then stays hidden.
+ *
+ * @param string $code Snippet code.
+ *
+ * @return string
+ */
+function get_snippet_code_fingerprint( string $code ): string {
+	return substr( md5( $code ), 0, 12 );
+}
+
+/**
+ * Find the snippets whose "Show this code publicly" setting no longer matches their code, so it counts as off.
+ *
+ * Only the snippets in that setting's list are checked.
+ *
+ * @param bool|null $network Whether to check network-wide (true) or site-wide (false) snippets.
+ *
+ * @return Snippet[]
+ */
+function get_snippets_with_paused_public_source( ?bool $network = null ): array {
+	$network = validate_network_param( $network );
+	$stored = get_self_option( $network, SNIPPET_SETTING_OPTIONS['public_source'], [] );
+
+	if ( ! is_array( $stored ) || ! $stored ) {
+		return [];
+	}
+
+	$snippets = get_snippets( array_map( 'intval', array_keys( $stored ) ), $network );
+
+	return array_values(
+		array_filter(
+			$snippets,
+			static function ( Snippet $snippet ): bool {
+				return ! $snippet->public_source;
+			}
+		)
+	);
+}
+
+/**
+ * Settle paused "Show this code publicly" settings once a snippet manager has looked at the snippets.
+ *
+ * @param int[]     $ids     IDs of the snippets the manager was shown; others are left alone.
+ * @param bool      $confirm Whether to turn the setting on for each snippet's current code, or off.
+ * @param bool|null $network Whether the snippets are network-wide (true) or site-wide (false).
+ *
+ * @return void
+ */
+function settle_paused_public_source( array $ids, bool $confirm, ?bool $network = null ): void {
+	foreach ( get_snippets_with_paused_public_source( $network ) as $snippet ) {
+		if ( in_array( $snippet->id, $ids, true ) ) {
+			$settings = $snippet->get_settings();
+			$settings['public_source'] = $confirm;
+			store_snippet_settings( $snippet->id, $settings, $snippet->network, $snippet->code );
+		}
+	}
 }
 
 /**
@@ -101,10 +169,11 @@ function load_snippet_settings( Snippet $snippet ): void {
  * @param int                      $snippet_id Snippet ID.
  * @param array<string, bool>|null $values     Setting values to store, or null to clear every setting.
  * @param bool|null                $network    Whether the snippet is network-wide (true) or site-wide (false).
+ * @param string                   $code       Snippet code the settings are given for.
  *
  * @return void
  */
-function store_snippet_settings( int $snippet_id, ?array $values, ?bool $network = null ): void {
+function store_snippet_settings( int $snippet_id, ?array $values, ?bool $network = null, string $code = '' ): void {
 	$network = validate_network_param( $network );
 
 	foreach ( SNIPPET_SETTING_OPTIONS as $setting => $option ) {
@@ -112,7 +181,7 @@ function store_snippet_settings( int $snippet_id, ?array $values, ?bool $network
 		$stored = is_array( $stored ) ? $stored : [];
 
 		if ( ! empty( $values[ $setting ] ) ) {
-			$stored[ $snippet_id ] = true;
+			$stored[ $snippet_id ] = 'public_source' === $setting ? get_snippet_code_fingerprint( $code ) : true;
 		} else {
 			unset( $stored[ $snippet_id ] );
 		}
@@ -1240,7 +1309,7 @@ function save_snippet( $snippet ): ?Snippet {
 		}
 
 		$snippet->id = $wpdb->insert_id;
-		store_snippet_settings( $snippet->id, $snippet->get_settings(), $snippet->network );
+		store_snippet_settings( $snippet->id, $snippet->get_settings(), $snippet->network, $snippet->code );
 		$updated = get_snippet( $snippet->id, $snippet->network );
 		$updated->shared_network = $snippet->shared_network;
 		$updated->code_error = $snippet->code_error;
@@ -1272,7 +1341,7 @@ function save_snippet( $snippet ): ?Snippet {
 		}
 
 		set_snippet_locked( $snippet->id, $snippet->locked, $snippet->network );
-		store_snippet_settings( $snippet->id, $snippet->get_settings(), $snippet->network );
+		store_snippet_settings( $snippet->id, $snippet->get_settings(), $snippet->network, $snippet->code );
 
 		// The row has changed, so the cached list no longer describes it. It is
 		// dropped before the snippet is read back, because everything below —
@@ -1502,6 +1571,7 @@ function update_snippet_fields( int $snippet_id, array $fields, ?bool $network =
 	$clean_fields = array();
 	$locked_value = null;
 	$settings = null;
+	$current = get_snippet( $snippet_id, $network );
 
 	foreach ( $fields as $field => $value ) {
 		// Handle locked separately (stored in wp_options).
@@ -1514,7 +1584,7 @@ function update_snippet_fields( int $snippet_id, array $fields, ?bool $network =
 
 		// The per-snippet settings are stored in wp_options as well.
 		if ( isset( SNIPPET_SETTING_OPTIONS[ $field ] ) ) {
-			$settings = $settings ?? get_snippet( $snippet_id, $network )->get_settings();
+			$settings = $settings ?? $current->get_settings();
 
 			if ( $snippet->set_field( $field, $value ) ) {
 				$settings[ $field ] = $snippet->$field;
@@ -1539,8 +1609,9 @@ function update_snippet_fields( int $snippet_id, array $fields, ?bool $network =
 		set_snippet_locked( $snippet->id, $locked_value, $network );
 	}
 
-	if ( null !== $settings ) {
-		store_snippet_settings( $snippet->id, $settings, $network );
+	// New code needs a new fingerprint for the settings it keeps.
+	if ( null !== $settings || isset( $clean_fields['code'] ) ) {
+		store_snippet_settings( $snippet->id, $settings ?? $current->get_settings(), $network, $clean_fields['code'] ?? $current->code );
 	}
 
 	clean_snippets_cache( $table );

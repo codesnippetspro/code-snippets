@@ -18,6 +18,8 @@ use DateTimeZone;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\get_snippet_use_list;
 use function Code_Snippets\get_snippets;
+use function Code_Snippets\get_snippets_with_paused_public_source;
+use function Code_Snippets\settle_paused_public_source;
 use function Code_Snippets\Settings\are_settings_unified;
 use function Code_Snippets\Utils\get_self_option;
 use const Code_Snippets\CONTENT_USE_OPTION;
@@ -48,6 +50,11 @@ class Bootstrap_Admin {
 	 * Style handle carrying the colours of the notice about hidden code.
 	 */
 	private const HIDDEN_SOURCE_NOTICE_STYLE = 'code-snippets-hidden-source-notice';
+
+	/**
+	 * Action and nonce name of the form that settles paused display settings.
+	 */
+	public const PAUSED_SETTINGS_ACTION = 'code_snippets_paused_settings';
 
 	/**
 	 * Notice style that is rendered as the promotional banner above the plugin toolbar.
@@ -94,6 +101,10 @@ class Bootstrap_Admin {
 		add_action( 'admin_notices', array( $this, 'print_snippet_settings_notice_elsewhere' ) );
 		add_action( 'network_admin_notices', array( $this, 'print_snippet_settings_notice_elsewhere' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_hidden_source_notice_style' ) );
+		add_action( 'code_snippets/admin/manage', array( $this, 'print_paused_settings_notice' ) );
+		add_action( 'admin_notices', array( $this, 'print_paused_settings_notice_elsewhere' ) );
+		add_action( 'network_admin_notices', array( $this, 'print_paused_settings_notice_elsewhere' ) );
+		add_action( 'admin_post_' . self::PAUSED_SETTINGS_ACTION, array( $this, 'handle_paused_settings' ) );
 	}
 
 	/**
@@ -728,6 +739,17 @@ class Bootstrap_Admin {
 	}
 
 	/**
+	 * Print the notice about paused display settings on the Dashboard and Plugins screens as well.
+	 *
+	 * @return void
+	 */
+	public function print_paused_settings_notice_elsewhere() {
+		if ( self::is_dashboard_or_plugins_screen() ) {
+			$this->print_paused_settings_notice();
+		}
+	}
+
+	/**
 	 * Determine whether the current user manages the site or network snippets.
 	 *
 	 * @param bool $network Whether network snippets are meant.
@@ -795,6 +817,69 @@ class Bootstrap_Admin {
 		}
 
 		return implode( ', ', $links );
+	}
+
+	/**
+	 * Tell snippet managers which snippets have "Show this code publicly" paused, with a way to settle them.
+	 *
+	 * @return void
+	 */
+	public function print_paused_settings_notice() {
+		$network = is_network_admin();
+		$paused = self::user_can_manage( $network ) ? get_snippets_with_paused_public_source( $network ) : [];
+
+		if ( ! $paused ) {
+			return;
+		}
+
+		echo '<div class="notice notice-warning code-snippets-notice code-snippets-paused-settings-notice"><p>';
+		esc_html_e( 'These snippets were changed outside Code Snippets, so "Show this code publicly" is paused for them until you confirm it. Check that each one is a snippet you want to show before you confirm.', 'code-snippets' );
+		echo '</p><ul class="ul-disc">';
+
+		foreach ( $paused as $snippet ) {
+			printf(
+				'<li><a href="%s">%s</a></li>',
+				esc_url( add_query_arg( 'id', $snippet->id, code_snippets()->get_menu_url( 'edit', $network ? 'network' : 'admin' ) ) ),
+				esc_html( $snippet->display_name )
+			);
+		}
+
+		printf( '</ul><form method="post" action="%s"><p>', esc_url( admin_url( 'admin-post.php' ) ) );
+		wp_nonce_field( self::PAUSED_SETTINGS_ACTION );
+		printf( '<input type="hidden" name="action" value="%s">', esc_attr( self::PAUSED_SETTINGS_ACTION ) );
+		printf( '<input type="hidden" name="network" value="%d">', (int) $network );
+
+		foreach ( $paused as $snippet ) {
+			printf( '<input type="hidden" name="snippet_ids[]" value="%d">', (int) $snippet->id );
+		}
+
+		printf(
+			'<button type="submit" name="decision" value="confirm" class="button button-primary">%s</button> <button type="submit" name="decision" value="off" class="button">%s</button></p></form></div>',
+			esc_html__( 'Confirm and show their code', 'code-snippets' ),
+			esc_html__( 'Turn "Show this code publicly" off', 'code-snippets' )
+		);
+	}
+
+	/**
+	 * Settle the paused display settings a snippet manager confirmed or turned off.
+	 *
+	 * @return void
+	 */
+	public function handle_paused_settings() {
+		check_admin_referer( self::PAUSED_SETTINGS_ACTION );
+		$network = is_multisite() && ! empty( $_POST['network'] );
+
+		if ( ! self::user_can_manage( $network ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to change these snippets.', 'code-snippets' ), '', [ 'response' => 403 ] );
+		}
+
+		$ids = array_map( 'absint', (array) wp_unslash( $_POST['snippet_ids'] ?? [] ) );
+		$confirm = isset( $_POST['decision'] ) && 'confirm' === sanitize_key( wp_unslash( $_POST['decision'] ) );
+		settle_paused_public_source( $ids, $confirm, $network );
+
+		$referer = wp_get_referer();
+		wp_safe_redirect( $referer ? $referer : code_snippets()->get_menu_url( 'manage', $network ? 'network' : 'admin' ) );
+		exit;
 	}
 
 	/**
