@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 import { CheckboxControl } from '@wordpress/components'
 import { __ } from '@wordpress/i18n'
 import { useSnippetForm } from '../../SnippetForm/WithSnippetFormContext'
@@ -29,9 +29,12 @@ const DisplaySettingControl: React.FC<DisplaySettingControlProps> = ({ setting, 
 
 export const SnippetDisplaySettings: React.FC = () => {
 	const { snippet } = useSnippetForm()
+	const headingId = useId()
 
 	return (
-		<div className="snippet-display-settings">
+		<div className="snippet-display-settings" role="group" aria-labelledby={headingId}>
+			<strong id={headingId} className="snippet-display-settings-heading">{__('Display', 'code-snippets')}</strong>
+
 			<DisplaySettingControl
 				setting="public_source"
 				label={__('Show this code publicly', 'code-snippets')}

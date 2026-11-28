@@ -503,12 +503,12 @@ class Bootstrap_Admin {
 
 		echo '<div class="notice notice-info code-snippets-notice code-snippets-snippet-settings-notice is-dismissible"><p>';
 
-		esc_html_e( 'Snippet code is now hidden on your site unless "Show this code publicly" is turned on in that snippet\'s settings. It is off for every snippet, so turn it on for each snippet whose code you display with the source shortcode or block.', 'code-snippets' );
+		esc_html_e( 'A snippet\'s code is now only shown on your site when "Show this code publicly" is turned on for that snippet. It is off for all snippets: turn it on for the ones you display with the source shortcode or block.', 'code-snippets' );
 		echo '</p><p>';
 
 		printf(
 			/* translators: 1: number of content snippets with PHP turned on, 2: number with shortcode processing turned on */
-			esc_html__( '"Run PHP" and "Process shortcodes in the output" are now settings of each content snippet, not shortcode options. From their code, "Run PHP" was turned on for %1$s and "Process shortcodes in the output" for %2$s.', 'code-snippets' ),
+			esc_html__( '"Run PHP" and "Process shortcodes in the output" are now settings of each content snippet. Based on their code, we turned on "Run PHP" for %1$s and "Process shortcodes in the output" for %2$s.', 'code-snippets' ),
 			esc_html(
 				sprintf(
 					/* translators: %d: number of content snippets */
