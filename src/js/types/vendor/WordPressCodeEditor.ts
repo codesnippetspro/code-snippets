@@ -24,5 +24,5 @@ export interface CodeEditorSettings {
 
 export interface WordPressCodeEditor {
 	initialize: (textarea: Element, options?: Partial<CodeEditorSettings>) => CodeEditorInstance
-	defaultSettings: CodeEditorSettings
+	defaultSettings: Partial<CodeEditorSettings>
 }
