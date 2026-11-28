@@ -69,6 +69,7 @@ export const cloneSnippetObject = (snippet: Snippet): Snippet =>
 		...snippet,
 		id: 0,
 		active: false,
+		public_source: false,
 		// translators: %s: snippet title.
 		name: sprintf(__('%s [CLONE]', 'code-snippets'), snippet.name)
 	})

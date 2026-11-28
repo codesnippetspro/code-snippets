@@ -39,6 +39,9 @@ const getSnippetDraftState = (snippet: Snippet) => ({
 	priority: snippet.priority,
 	active: snippet.active,
 	locked: snippet.locked,
+	publicSource: snippet.public_source,
+	runPhp: snippet.run_php,
+	processShortcodes: snippet.process_shortcodes,
 	network: snippet.network,
 	sharedNetwork: snippet.shared_network,
 	conditionId: snippet.conditionId
