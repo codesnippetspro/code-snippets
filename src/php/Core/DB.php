@@ -209,10 +209,15 @@ class DB {
 			add_filter( 'wp_should_upgrade_global_tables', $allow_creation );
 		}
 
-		dbDelta( $sql );
+		try {
+			dbDelta( $sql );
+		} finally {
+			if ( $is_new_table ) {
+				remove_filter( 'wp_should_upgrade_global_tables', $allow_creation );
+			}
+		}
 
 		if ( $is_new_table ) {
-			remove_filter( 'wp_should_upgrade_global_tables', $allow_creation );
 			self::table_exists( $table_name, true );
 		}
 

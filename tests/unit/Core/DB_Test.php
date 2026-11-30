@@ -4,6 +4,8 @@ namespace Code_Snippets\Core;
 
 use Code_Snippets\Model\Snippet;
 use Code_Snippets\UnitTestCase;
+use RuntimeException;
+use WP_UnitTest_Factory;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\get_snippet;
 use function Code_Snippets\save_snippet;
@@ -31,11 +33,51 @@ class DB_Test extends UnitTestCase {
 	private array $stored_versions = [];
 
 	/**
-	 * Unprefixed name of a network table a test registered before it existed.
+	 * Subsite that requests are made from in the network table tests.
+	 *
+	 * @var int
+	 */
+	private static int $subsite_id = 0;
+
+	/**
+	 * Unprefixed name of the network table a test registered with WordPress.
 	 *
 	 * @var string
 	 */
-	private string $new_network_table = '';
+	private string $network_table = '';
+
+	/**
+	 * Create the subsite shared by the network table tests.
+	 *
+	 * @param WP_UnitTest_Factory $factory Factory object.
+	 *
+	 * @return void
+	 */
+	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
+		if ( is_multisite() ) {
+			self::$subsite_id = $factory->blog->create();
+		}
+	}
+
+	/**
+	 * Remove the shared subsite.
+	 *
+	 * @return void
+	 */
+	public static function wpTearDownAfterClass() {
+		global $wpdb;
+
+		if ( ! self::$subsite_id ) {
+			return;
+		}
+
+		// Plugins hooked to site deletion can still read the site's options after its tables are dropped.
+		$suppressed = $wpdb->suppress_errors();
+		wp_delete_site( self::$subsite_id );
+		$wpdb->suppress_errors( $suppressed );
+
+		self::$subsite_id = 0;
+	}
 
 	/**
 	 * Remove the replacement table.
@@ -52,15 +94,55 @@ class DB_Test extends UnitTestCase {
 
 		$this->shadowed = [];
 
-		if ( $this->new_network_table ) {
-			$wpdb->query( "DROP TEMPORARY TABLE IF EXISTS `{$wpdb->base_prefix}$this->new_network_table`" );
-			$wpdb->ms_global_tables = array_values( array_diff( $wpdb->ms_global_tables, [ $this->new_network_table ] ) );
-			$this->new_network_table = '';
-		}
-
 		remove_all_filters( 'query' );
 		parent::tear_down();
+		$this->remove_network_table();
 		$this->restore_versions();
+	}
+
+	/**
+	 * Register a network table that does not exist yet, the same way as the real one.
+	 *
+	 * Tables are created and dropped for real while the test runs, so that SHOW TABLES sees them.
+	 *
+	 * @return string Prefixed table name.
+	 */
+	private function register_network_table(): string {
+		global $wpdb;
+
+		remove_filter( 'query', [ $this, '_create_temporary_tables' ] );
+		remove_filter( 'query', [ $this, '_drop_temporary_tables' ] );
+
+		$this->network_table      = 'ms_snippets_fixture';
+		$wpdb->ms_global_tables[] = $this->network_table;
+		$table                    = $wpdb->base_prefix . $this->network_table;
+
+		$wpdb->query( "DROP TABLE IF EXISTS `$table`" );
+		DB::table_exists( $table, true );
+
+		return $table;
+	}
+
+	/**
+	 * Drop and unregister the network table a test registered.
+	 *
+	 * Runs after the test's transaction is rolled back, as dropping a table commits whatever is still open.
+	 *
+	 * @return void
+	 */
+	private function remove_network_table(): void {
+		global $wpdb;
+
+		if ( ! $this->network_table ) {
+			return;
+		}
+
+		$table = $wpdb->base_prefix . $this->network_table;
+		$wpdb->query( "DROP TABLE IF EXISTS `$table`" );
+		DB::table_exists( $table, true );
+
+		$wpdb->ms_global_tables = array_values( array_diff( $wpdb->ms_global_tables, [ $this->network_table ] ) );
+		$this->network_table    = '';
 	}
 
 	/**
@@ -292,17 +374,13 @@ class DB_Test extends UnitTestCase {
 			$this->markTestSkipped( 'The network table only exists on multisite installs.' );
 		}
 
-		// A network table that does not exist yet, registered with WordPress the same way as the real one.
-		$this->new_network_table  = 'ms_snippets_new';
-		$wpdb->ms_global_tables[] = $this->new_network_table;
-
 		$db           = clone code_snippets()->db;
-		$db->ms_table = $wpdb->base_prefix . $this->new_network_table;
-		$subsite      = self::factory()->blog->create();
+		$db->ms_table = $this->register_network_table();
 
+		$this->stored_versions = [ 'network' => get_site_option( 'code_snippets_version' ) ];
 		delete_site_option( 'code_snippets_version' );
 
-		switch_to_blog( $subsite );
+		switch_to_blog( self::$subsite_id );
 		$suppressed = $wpdb->suppress_errors();
 		( new Upgrader( PLUGIN_VERSION, $db ) )->run();
 		$columns = $this->columns( $db->ms_table );
@@ -312,6 +390,43 @@ class DB_Test extends UnitTestCase {
 		$this->assertContains( 'updated_by', $columns, 'Network table created' );
 		$this->assertSame( PLUGIN_VERSION, get_site_option( 'code_snippets_version' ) );
 		$this->assertFalse( get_site_transient( Upgrader::TABLE_UPGRADE_WAIT ), 'No wait before the next request' );
+	}
+
+	/**
+	 * A failure part way through creating the network table from a subsite still restores the main-site rule.
+	 *
+	 * @return void
+	 */
+	public function test_interrupted_creation_restores_the_global_table_rule(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'The network table only exists on multisite installs.' );
+		}
+
+		$table     = $this->register_network_table();
+		$interrupt = static function ( string $query ) use ( $table ): string {
+			if ( false !== strpos( $query, "CREATE TABLE $table" ) ) {
+				throw new RuntimeException( 'Interrupted' );
+			}
+
+			return $query;
+		};
+
+		add_filter( 'query', $interrupt );
+		switch_to_blog( self::$subsite_id );
+
+		try {
+			DB::create_table( $table );
+			$interrupted = false;
+		} catch ( RuntimeException $exception ) {
+			$interrupted = true;
+		}
+
+		$should_upgrade = wp_should_upgrade_global_tables();
+		restore_current_blog();
+		remove_filter( 'query', $interrupt );
+
+		$this->assertTrue( $interrupted, 'Creation interrupted' );
+		$this->assertFalse( $should_upgrade, 'Network tables left to the main site again' );
 	}
 
 	/**
