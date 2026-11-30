@@ -393,6 +393,78 @@ class DB_Test extends UnitTestCase {
 	}
 
 	/**
+	 * A network table that exists but lacks a column is left for a request on the main site to upgrade.
+	 *
+	 * @return void
+	 */
+	public function test_existing_network_table_is_not_changed_from_a_subsite(): void {
+		global $wpdb;
+
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'The network table only exists on multisite installs.' );
+		}
+
+		$table = $this->register_network_table();
+		$this->assertTrue( DB::create_table( $table ) );
+		$wpdb->query( "ALTER TABLE `$table` DROP COLUMN updated_by" );
+
+		switch_to_blog( self::$subsite_id );
+		$upgraded = DB::create_table( $table );
+		restore_current_blog();
+
+		$this->assertFalse( $upgraded );
+		$this->assertNotContains( 'updated_by', $this->columns( $table ) );
+	}
+
+	/**
+	 * A network table removed since its existence was last checked is created again from a subsite.
+	 *
+	 * @return void
+	 */
+	public function test_network_table_removed_since_last_check_is_created_from_a_subsite(): void {
+		global $wpdb;
+
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'The network table only exists on multisite installs.' );
+		}
+
+		$table = $this->register_network_table();
+		$this->assertTrue( DB::create_table( $table ) );
+		$wpdb->query( "DROP TABLE `$table`" );
+
+		switch_to_blog( self::$subsite_id );
+		$created = DB::create_table( $table );
+		restore_current_blog();
+
+		$this->assertTrue( $created );
+		$this->assertContains( 'updated_by', $this->columns( $table ) );
+	}
+
+	/**
+	 * Creating the network table from a subsite undoes only its own change to the main-site rule for network tables.
+	 *
+	 * @return void
+	 */
+	public function test_creating_from_a_subsite_restores_the_global_table_rule(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'The network table only exists on multisite installs.' );
+		}
+
+		$table = $this->register_network_table();
+		$other = static fn( $should_upgrade ) => $should_upgrade;
+		add_filter( 'wp_should_upgrade_global_tables', $other );
+
+		switch_to_blog( self::$subsite_id );
+		$created        = DB::create_table( $table );
+		$should_upgrade = wp_should_upgrade_global_tables();
+		restore_current_blog();
+
+		$this->assertTrue( $created );
+		$this->assertFalse( $should_upgrade, 'Network tables left to the main site again' );
+		$this->assertSame( 10, has_filter( 'wp_should_upgrade_global_tables', $other ), 'Other callback kept' );
+	}
+
+	/**
 	 * A failure part way through creating the network table from a subsite still restores the main-site rule.
 	 *
 	 * @return void
@@ -427,6 +499,25 @@ class DB_Test extends UnitTestCase {
 
 		$this->assertTrue( $interrupted, 'Creation interrupted' );
 		$this->assertFalse( $should_upgrade, 'Network tables left to the main site again' );
+	}
+
+	/**
+	 * A network table created from a subsite is known to exist for the rest of the request.
+	 *
+	 * @return void
+	 */
+	public function test_network_table_created_from_a_subsite_is_known_to_exist(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'The network table only exists on multisite installs.' );
+		}
+
+		$table = $this->register_network_table();
+
+		switch_to_blog( self::$subsite_id );
+		$this->assertTrue( DB::create_table( $table ) );
+		restore_current_blog();
+
+		$this->assertTrue( DB::table_exists( $table ) );
 	}
 
 	/**
