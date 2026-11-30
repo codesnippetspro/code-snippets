@@ -135,6 +135,43 @@ class Evaluate_Functions_Safe_Mode_Test extends UnitTestCase {
 	}
 
 	/**
+	 * REST API URLs are left unchanged when safe mode is requested.
+	 *
+	 * Safe mode filters admin URLs only. The route, or index.php with plain
+	 * permalinks, is appended to the home URL, so a query var added to site URLs
+	 * would end up in front of it and break every REST request.
+	 *
+	 * @dataProvider data_permalink_structures
+	 *
+	 * @param string $structure Permalink structure.
+	 *
+	 * @return void
+	 */
+	public function test_rest_urls_are_unchanged_in_safe_mode( string $structure ): void {
+		$_REQUEST['snippets-safe-mode'] = '1';
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
+		$this->set_permalink_structure( $structure );
+		$expected = rest_url( 'code-snippets/v1/snippets/5' );
+
+		new Evaluate_Functions( code_snippets()->db );
+
+		$this->assertSame( $expected, rest_url( 'code-snippets/v1/snippets/5' ) );
+	}
+
+	/**
+	 * Permalink structures, covering each way rest_url() builds a URL.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public function data_permalink_structures(): array {
+		return [
+			'plain permalinks'  => [ '' ],
+			'pretty permalinks' => [ '/%postname%/' ],
+			'index permalinks'  => [ '/index.php/%postname%/' ],
+		];
+	}
+
+	/**
 	 * The URL callback tolerates a non-string from an earlier callback.
 	 *
 	 * @return void
