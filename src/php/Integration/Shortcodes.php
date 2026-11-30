@@ -34,6 +34,15 @@ class Shortcodes {
 	public const CONTENT_SHORTCODE = 'code_snippet';
 
 	/**
+	 * File index of the content snippets for each snippets table, read once per request.
+	 *
+	 * It is kept out of the object cache so that a persistent cache never serves an index the files no longer hold.
+	 *
+	 * @var array<string, array<int, mixed>>
+	 */
+	private array $content_file_index = [];
+
+	/**
 	 * Class constructor
 	 */
 	public function __construct() {
@@ -386,23 +395,49 @@ class Shortcodes {
 		}
 
 		$validated_network = validate_network_param( $network );
-		$table_name = Snippet_Files::get_hashed_table_name( code_snippets()->db->get_table_name( $validated_network ) );
-		$handler = code_snippets()->snippet_handler_registry->get_handler( 'html' );
-		$config_filepath = Snippet_Files::get_base_dir( $table_name, $handler->get_dir_name() ) . '/index.php';
+		$snippet_data = $this->get_content_file_index( $validated_network )[ $id ] ?? null;
 
-		if ( file_exists( $config_filepath ) ) {
-			$config = require_once $config_filepath;
-			$snippet_data = $config[ $id ] ?? null;
-
-			if ( $snippet_data ) {
-				$snippet = new Snippet( $snippet_data );
-				$snippet->network = $validated_network;
-				load_snippet_settings( $snippet );
-				return apply_filters( 'code_snippets/get_snippet', $snippet, $id, $network );
-			}
+		if ( is_array( $snippet_data ) ) {
+			$snippet = new Snippet( $snippet_data );
+			$snippet->network = $validated_network;
+			load_snippet_settings( $snippet );
+			return apply_filters( 'code_snippets/get_snippet', $snippet, $id, $network );
 		}
 
 		return get_snippet( $id, $network );
+	}
+
+	/**
+	 * Read the file index of the content snippets, once per request for each snippets table.
+	 *
+	 * Every shortcode on a page then takes its snippet from the same copy of the files.
+	 *
+	 * @param bool $network Whether to read the network-wide (true) or site-wide (false) index.
+	 *
+	 * @return array<int, mixed> Snippet fields by snippet ID, as the index holds them.
+	 */
+	private function get_content_file_index( bool $network ): array {
+		$table_name = code_snippets()->db->get_table_name( $network );
+
+		if ( ! isset( $this->content_file_index[ $table_name ] ) ) {
+			$handler = code_snippets()->snippet_handler_registry->get_handler( 'html' );
+			$index_path = Snippet_Files::get_base_dir( Snippet_Files::get_hashed_table_name( $table_name ), $handler->get_dir_name() ) . '/index.php';
+			$index = file_exists( $index_path ) ? require $index_path : [];
+			$this->content_file_index[ $table_name ] = is_array( $index ) ? $index : [];
+		}
+
+		return $this->content_file_index[ $table_name ];
+	}
+
+	/**
+	 * Drop the copy of a table's content file index kept for this request, after the files were written again.
+	 *
+	 * @param string $table_name Snippets table name.
+	 *
+	 * @return void
+	 */
+	public function forget_content_file_index( string $table_name ) {
+		unset( $this->content_file_index[ $table_name ] );
 	}
 
 	/**

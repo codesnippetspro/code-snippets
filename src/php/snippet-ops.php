@@ -460,6 +460,11 @@ function clean_active_snippets_cache( string $table_name, $scopes = false ) {
 	foreach ( $scope_groups as $scopes ) {
 		wp_cache_delete( sprintf( 'active_snippets_%s_%s', sanitize_key( join( '_', $scopes ) ), $table_name ), CACHE_GROUP );
 	}
+
+	// The content shortcodes read the same files through their own copy of the index.
+	if ( isset( code_snippets()->shortcodes ) ) {
+		code_snippets()->shortcodes->forget_content_file_index( $table_name );
+	}
 }
 
 /**
