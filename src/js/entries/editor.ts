@@ -1,4 +1,11 @@
+// WordPress bundles CodeMirror without the fold addons, so nothing renders the
+// fold arrows or collapses a block until they are loaded here.
 import { defineMode, getMode, registerHelper } from 'codemirror'
+import 'codemirror/addon/fold/brace-fold.js'
+import 'codemirror/addon/fold/comment-fold.js'
+import 'codemirror/addon/fold/foldcode.js'
+import 'codemirror/addon/fold/foldgutter.js'
+import 'codemirror/addon/fold/xml-fold.js'
 import { Linter } from '../utils/Linter'
 import type { EditorConfiguration, ModeSpec } from 'codemirror'
 
