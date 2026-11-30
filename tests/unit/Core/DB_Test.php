@@ -31,6 +31,13 @@ class DB_Test extends UnitTestCase {
 	private array $stored_versions = [];
 
 	/**
+	 * Unprefixed name of a network table a test registered before it existed.
+	 *
+	 * @var string
+	 */
+	private string $new_network_table = '';
+
+	/**
 	 * Remove the replacement table.
 	 *
 	 * @return void
@@ -44,6 +51,12 @@ class DB_Test extends UnitTestCase {
 		}
 
 		$this->shadowed = [];
+
+		if ( $this->new_network_table ) {
+			$wpdb->query( "DROP TEMPORARY TABLE IF EXISTS `{$wpdb->base_prefix}$this->new_network_table`" );
+			$wpdb->ms_global_tables = array_values( array_diff( $wpdb->ms_global_tables, [ $this->new_network_table ] ) );
+			$this->new_network_table = '';
+		}
 
 		remove_all_filters( 'query' );
 		parent::tear_down();
@@ -265,6 +278,40 @@ class DB_Test extends UnitTestCase {
 		if ( is_multisite() ) {
 			$this->assertSame( PLUGIN_VERSION, get_site_option( 'code_snippets_version' ) );
 		}
+	}
+
+	/**
+	 * On a new network whose first request is for a subsite, the network table is created by that request.
+	 *
+	 * @return void
+	 */
+	public function test_network_table_is_created_by_a_subsite_request(): void {
+		global $wpdb;
+
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'The network table only exists on multisite installs.' );
+		}
+
+		// A network table that does not exist yet, registered with WordPress the same way as the real one.
+		$this->new_network_table  = 'ms_snippets_new';
+		$wpdb->ms_global_tables[] = $this->new_network_table;
+
+		$db           = clone code_snippets()->db;
+		$db->ms_table = $wpdb->base_prefix . $this->new_network_table;
+		$subsite      = self::factory()->blog->create();
+
+		delete_site_option( 'code_snippets_version' );
+
+		switch_to_blog( $subsite );
+		$suppressed = $wpdb->suppress_errors();
+		( new Upgrader( PLUGIN_VERSION, $db ) )->run();
+		$columns = $this->columns( $db->ms_table );
+		$wpdb->suppress_errors( $suppressed );
+		restore_current_blog();
+
+		$this->assertContains( 'updated_by', $columns, 'Network table created' );
+		$this->assertSame( PLUGIN_VERSION, get_site_option( 'code_snippets_version' ) );
+		$this->assertFalse( get_site_transient( Upgrader::TABLE_UPGRADE_WAIT ), 'No wait before the next request' );
 	}
 
 	/**
