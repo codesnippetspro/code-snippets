@@ -120,8 +120,125 @@ function store_snippet_settings( int $snippet_id, ?array $values, ?bool $network
 		update_self_option( $network, $option, $stored );
 	}
 
+	if ( null === $values || ! empty( $values['public_source'] ) ) {
+		forget_hidden_source_request( $snippet_id, $network );
+	}
+
 	// Cached snippet objects carry the settings they were loaded with.
 	clean_snippets_cache( code_snippets()->db->get_table_name( $network ) );
+}
+
+/**
+ * Option listing the snippets whose code a page tried to show while "Show this code publicly" was off.
+ *
+ * It holds the snippet IDs in the order they were first listed, and how many IDs were ever added, so that a dismissed
+ * notice about the list comes back only when a new snippet joins it.
+ */
+const HIDDEN_SOURCE_OPTION = 'code_snippets_hidden_source';
+
+/**
+ * Number of snippets the list of hidden code keeps.
+ */
+const HIDDEN_SOURCE_LIMIT = 100;
+
+/**
+ * Read the list of snippets whose code a page tried to show while it was hidden.
+ *
+ * @param bool|null $network Whether to read the network-wide (true) or site-wide (false) list.
+ *
+ * @return array{ids: int[], added: int}
+ */
+function get_hidden_source_requests( ?bool $network = null ): array {
+	$stored = get_self_option( validate_network_param( $network ), HIDDEN_SOURCE_OPTION, [] );
+	$stored = is_array( $stored ) ? $stored : [];
+	$ids = isset( $stored['ids'] ) && is_array( $stored['ids'] ) ? array_map( 'intval', $stored['ids'] ) : [];
+	$ids = array_filter(
+		$ids,
+		static function ( int $id ): bool {
+			return $id > 0;
+		}
+	);
+	$ids = array_slice( array_values( array_unique( $ids ) ), 0, HIDDEN_SOURCE_LIMIT );
+
+	return [
+		'ids'   => $ids,
+		'added' => max( count( $ids ), isset( $stored['added'] ) ? (int) $stored['added'] : 0 ),
+	];
+}
+
+/**
+ * Remember that a page tried to show a snippet's code while "Show this code publicly" was off.
+ *
+ * Writes only when the snippet is not listed yet, still exists and the list has room, so showing the same page again
+ * costs a read. Two pages adding different snippets at the same moment can leave one of them out; it is added the next
+ * time its page is shown.
+ *
+ * @param Snippet $snippet Snippet whose code was hidden.
+ *
+ * @return void
+ */
+function record_hidden_source_request( Snippet $snippet ): void {
+	if ( $snippet->id <= 0 || $snippet->public_source || $snippet->trashed ) {
+		return;
+	}
+
+	$network = validate_network_param( $snippet->network );
+	$list = get_hidden_source_requests( $network );
+
+	if ( in_array( $snippet->id, $list['ids'], true ) || count( $list['ids'] ) >= HIDDEN_SOURCE_LIMIT ) {
+		return;
+	}
+
+	if ( ! snippet_row_exists( $snippet->id, $network ) ) {
+		return;
+	}
+
+	$list['ids'][] = $snippet->id;
+	++$list['added'];
+	update_self_option( $network, HIDDEN_SOURCE_OPTION, $list );
+}
+
+/**
+ * Determine whether the snippets table has a row for a snippet, without relying on cached snippet objects.
+ *
+ * A snippet can be loaded from a flat file or a cache after its row was removed, for example when the table was
+ * changed outside the plugin.
+ *
+ * @param int  $snippet_id Snippet ID.
+ * @param bool $network    Whether to look in the network-wide (true) or site-wide (false) table.
+ *
+ * @return bool
+ */
+function snippet_row_exists( int $snippet_id, bool $network ): bool {
+	global $wpdb;
+	$table_name = code_snippets()->db->get_table_name( $network );
+
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The plugin's own table, named from $wpdb->prefix; the ID is prepared.
+	$count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $table_name WHERE id = %d", $snippet_id ) );
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.NoCaching
+
+	return (int) $count > 0;
+}
+
+/**
+ * Take a snippet off the list of hidden code, once its code may be shown or the snippet is gone.
+ *
+ * @param int       $snippet_id Snippet ID.
+ * @param bool|null $network    Whether the snippet is network-wide (true) or site-wide (false).
+ *
+ * @return void
+ */
+function forget_hidden_source_request( int $snippet_id, ?bool $network = null ): void {
+	$network = validate_network_param( $network );
+	$list = get_hidden_source_requests( $network );
+	$ids = array_values( array_diff( $list['ids'], [ $snippet_id ] ) );
+
+	if ( count( $ids ) !== count( $list['ids'] ) ) {
+		$list['ids'] = $ids;
+		update_self_option( $network, HIDDEN_SOURCE_OPTION, $list );
+	}
 }
 
 /**
@@ -855,6 +972,7 @@ function trash_snippet( int $id, ?bool $network = null ): bool {
 	$wpdb->update( $table, [ 'active' => '-1' ], [ 'id' => $id ], [ '%d' ] );
 	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 
+	forget_hidden_source_request( $id, $network );
 	clean_snippets_cache( $table );
 	do_action( 'code_snippets/trash_snippet', $snippet, $network );
 

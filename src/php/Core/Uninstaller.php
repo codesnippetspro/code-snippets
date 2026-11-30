@@ -36,6 +36,7 @@ class Uninstaller {
 		'code_snippets_public_source',
 		'code_snippets_run_php',
 		'code_snippets_process_shortcodes',
+		'code_snippets_hidden_source',
 		Upgrader::SETTINGS_MIGRATED_OPTION,
 		Upgrader::SETTINGS_NOTICE_OPTION,
 	];
