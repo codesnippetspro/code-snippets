@@ -121,8 +121,12 @@ function store_snippet_settings( int $snippet_id, ?array $values, ?bool $network
 	}
 
 	if ( null === $values || ! empty( $values['public_source'] ) ) {
-		forget_hidden_source_request( $snippet_id, $network );
+		remove_from_snippet_use_list( HIDDEN_SOURCE_OPTION, $snippet_id, $network );
 	}
+
+	// Saving a snippet's settings replaces what the update set for it, so the update notice no longer names it.
+	remove_from_snippet_use_list( CONTENT_USE_OPTION, $snippet_id, $network );
+	forget_settings_update_snippet( $snippet_id, $network );
 
 	// Cached snippet objects carry the settings they were loaded with.
 	clean_snippets_cache( code_snippets()->db->get_table_name( $network ) );
@@ -130,26 +134,37 @@ function store_snippet_settings( int $snippet_id, ?array $values, ?bool $network
 
 /**
  * Option listing the snippets whose code a page tried to show while "Show this code publicly" was off.
- *
- * It holds the snippet IDs in the order they were first listed, and how many IDs were ever added, so that a dismissed
- * notice about the list comes back only when a new snippet joins it.
  */
 const HIDDEN_SOURCE_OPTION = 'code_snippets_hidden_source';
 
 /**
- * Number of snippets the list of hidden code keeps.
+ * Option listing the content snippets named by the update notice that a page has shown since the update.
  */
-const HIDDEN_SOURCE_LIMIT = 100;
+const CONTENT_USE_OPTION = 'code_snippets_content_use';
 
 /**
- * Read the list of snippets whose code a page tried to show while it was hidden.
+ * Number of snippets each list of snippet use keeps.
+ */
+const SNIPPET_USE_LIMIT = 100;
+
+/**
+ * Lists in the update notice option that name content snippets.
+ */
+const SETTINGS_UPDATE_LISTS = [ 'run_php', 'process_shortcodes', 'unchanged' ];
+
+/**
+ * Read a list of snippets that pages used.
  *
+ * Each list holds the snippet IDs in the order they were first listed, and how many IDs were ever added, so that a
+ * dismissed notice about the list comes back only when a new snippet joins it.
+ *
+ * @param string    $option  HIDDEN_SOURCE_OPTION or CONTENT_USE_OPTION.
  * @param bool|null $network Whether to read the network-wide (true) or site-wide (false) list.
  *
  * @return array{ids: int[], added: int}
  */
-function get_hidden_source_requests( ?bool $network = null ): array {
-	$stored = get_self_option( validate_network_param( $network ), HIDDEN_SOURCE_OPTION, [] );
+function get_snippet_use_list( string $option, ?bool $network = null ): array {
+	$stored = get_self_option( validate_network_param( $network ), $option, [] );
 	$stored = is_array( $stored ) ? $stored : [];
 	$ids = isset( $stored['ids'] ) && is_array( $stored['ids'] ) ? array_map( 'intval', $stored['ids'] ) : [];
 	$ids = array_filter(
@@ -158,7 +173,7 @@ function get_hidden_source_requests( ?bool $network = null ): array {
 			return $id > 0;
 		}
 	);
-	$ids = array_slice( array_values( array_unique( $ids ) ), 0, HIDDEN_SOURCE_LIMIT );
+	$ids = array_slice( array_values( array_unique( $ids ) ), 0, SNIPPET_USE_LIMIT );
 
 	return [
 		'ids'   => $ids,
@@ -167,25 +182,22 @@ function get_hidden_source_requests( ?bool $network = null ): array {
 }
 
 /**
- * Remember that a page tried to show a snippet's code while "Show this code publicly" was off.
+ * Add a snippet to a list of snippets that pages used.
  *
  * Writes only when the snippet is not listed yet, still exists and the list has room, so showing the same page again
  * costs a read. Two pages adding different snippets at the same moment can leave one of them out; it is added the next
  * time its page is shown.
  *
- * @param Snippet $snippet Snippet whose code was hidden.
+ * @param string  $option  HIDDEN_SOURCE_OPTION or CONTENT_USE_OPTION.
+ * @param Snippet $snippet Snippet a page used.
  *
  * @return void
  */
-function record_hidden_source_request( Snippet $snippet ): void {
-	if ( $snippet->id <= 0 || $snippet->public_source || $snippet->trashed ) {
-		return;
-	}
-
+function add_to_snippet_use_list( string $option, Snippet $snippet ): void {
 	$network = validate_network_param( $snippet->network );
-	$list = get_hidden_source_requests( $network );
+	$list = get_snippet_use_list( $option, $network );
 
-	if ( in_array( $snippet->id, $list['ids'], true ) || count( $list['ids'] ) >= HIDDEN_SOURCE_LIMIT ) {
+	if ( in_array( $snippet->id, $list['ids'], true ) || count( $list['ids'] ) >= SNIPPET_USE_LIMIT ) {
 		return;
 	}
 
@@ -195,7 +207,111 @@ function record_hidden_source_request( Snippet $snippet ): void {
 
 	$list['ids'][] = $snippet->id;
 	++$list['added'];
-	update_self_option( $network, HIDDEN_SOURCE_OPTION, $list );
+	update_self_option( $network, $option, $list );
+}
+
+/**
+ * Take a snippet off a list of snippets that pages used.
+ *
+ * @param string    $option     HIDDEN_SOURCE_OPTION or CONTENT_USE_OPTION.
+ * @param int       $snippet_id Snippet ID.
+ * @param bool|null $network    Whether the snippet is network-wide (true) or site-wide (false).
+ *
+ * @return void
+ */
+function remove_from_snippet_use_list( string $option, int $snippet_id, ?bool $network = null ): void {
+	$network = validate_network_param( $network );
+	$list = get_snippet_use_list( $option, $network );
+	$ids = array_values( array_diff( $list['ids'], [ $snippet_id ] ) );
+
+	if ( count( $ids ) !== count( $list['ids'] ) ) {
+		$list['ids'] = $ids;
+		update_self_option( $network, $option, $list );
+	}
+}
+
+/**
+ * Remember that a page tried to show a snippet's code while "Show this code publicly" was off.
+ *
+ * @param Snippet $snippet Snippet whose code was hidden.
+ *
+ * @return void
+ */
+function record_hidden_source_request( Snippet $snippet ): void {
+	if ( $snippet->id > 0 && ! $snippet->public_source && ! $snippet->trashed ) {
+		add_to_snippet_use_list( HIDDEN_SOURCE_OPTION, $snippet );
+	}
+}
+
+/**
+ * Remember that a page showed a content snippet whose settings the update set up.
+ *
+ * @param Snippet $snippet Content snippet a page showed.
+ *
+ * @return void
+ */
+function record_content_use( Snippet $snippet ): void {
+	if ( $snippet->id <= 0 || $snippet->trashed || 'content' !== $snippet->scope ) {
+		return;
+	}
+
+	if ( in_array( $snippet->id, get_settings_update_snippet_ids( validate_network_param( $snippet->network ) ), true ) ) {
+		add_to_snippet_use_list( CONTENT_USE_OPTION, $snippet );
+	}
+}
+
+/**
+ * Read the IDs of the content snippets whose settings the update set up and still names in its notice.
+ *
+ * @param bool $network Whether to read the network-wide (true) or site-wide (false) notice.
+ *
+ * @return int[]
+ */
+function get_settings_update_snippet_ids( bool $network ): array {
+	$changes = get_self_option( $network, Core\Upgrader::SETTINGS_NOTICE_OPTION );
+	$ids = [];
+
+	foreach ( SETTINGS_UPDATE_LISTS as $list ) {
+		if ( is_array( $changes ) && isset( $changes[ $list ] ) && is_array( $changes[ $list ] ) ) {
+			$ids = array_merge( $ids, array_map( 'intval', $changes[ $list ] ) );
+		}
+	}
+
+	return $ids;
+}
+
+/**
+ * Stop naming a snippet in the update notice.
+ *
+ * @param int  $snippet_id Snippet ID.
+ * @param bool $network    Whether the snippet is network-wide (true) or site-wide (false).
+ *
+ * @return void
+ */
+function forget_settings_update_snippet( int $snippet_id, bool $network ): void {
+	$changes = get_self_option( $network, Core\Upgrader::SETTINGS_NOTICE_OPTION );
+
+	if ( ! is_array( $changes ) ) {
+		return;
+	}
+
+	$changed = false;
+
+	foreach ( SETTINGS_UPDATE_LISTS as $list ) {
+		if ( isset( $changes[ $list ] ) && is_array( $changes[ $list ] ) ) {
+			$ids = array_map( 'intval', $changes[ $list ] );
+			$kept = array_values( array_diff( $ids, [ $snippet_id ] ) );
+
+			if ( count( $kept ) !== count( $ids ) ) {
+				$changes[ $list ] = $kept;
+				$changed = true;
+			}
+		}
+	}
+
+	if ( $changed ) {
+		update_self_option( $network, Core\Upgrader::SETTINGS_NOTICE_OPTION, $changes );
+	}
 }
 
 /**
@@ -220,25 +336,6 @@ function snippet_row_exists( int $snippet_id, bool $network ): bool {
 	// phpcs:enable WordPress.DB.DirectDatabaseQuery.NoCaching
 
 	return (int) $count > 0;
-}
-
-/**
- * Take a snippet off the list of hidden code, once its code may be shown or the snippet is gone.
- *
- * @param int       $snippet_id Snippet ID.
- * @param bool|null $network    Whether the snippet is network-wide (true) or site-wide (false).
- *
- * @return void
- */
-function forget_hidden_source_request( int $snippet_id, ?bool $network = null ): void {
-	$network = validate_network_param( $network );
-	$list = get_hidden_source_requests( $network );
-	$ids = array_values( array_diff( $list['ids'], [ $snippet_id ] ) );
-
-	if ( count( $ids ) !== count( $list['ids'] ) ) {
-		$list['ids'] = $ids;
-		update_self_option( $network, HIDDEN_SOURCE_OPTION, $list );
-	}
 }
 
 /**
@@ -972,7 +1069,8 @@ function trash_snippet( int $id, ?bool $network = null ): bool {
 	$wpdb->update( $table, [ 'active' => '-1' ], [ 'id' => $id ], [ '%d' ] );
 	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 
-	forget_hidden_source_request( $id, $network );
+	remove_from_snippet_use_list( HIDDEN_SOURCE_OPTION, $id, $network );
+	remove_from_snippet_use_list( CONTENT_USE_OPTION, $id, $network );
 	clean_snippets_cache( $table );
 	do_action( 'code_snippets/trash_snippet', $snippet, $network );
 

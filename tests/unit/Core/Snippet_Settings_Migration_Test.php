@@ -9,6 +9,7 @@ use WP_UnitTest_Factory;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\get_snippet;
 use function Code_Snippets\save_snippet;
+use const Code_Snippets\CONTENT_USE_OPTION;
 use const Code_Snippets\PLUGIN_VERSION;
 
 /**
@@ -227,7 +228,8 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 	}
 
 	/**
-	 * The notice explains the change to snippet managers until they dismiss it.
+	 * Once pages show the content snippets, the notice explains how their settings were set up to snippet managers,
+	 * until they dismiss it.
 	 *
 	 * @return void
 	 */
@@ -260,6 +262,13 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 				'unchanged'          => [ $other_ids['Plain content'] ],
 			]
 		);
+		update_option(
+			CONTENT_USE_OPTION,
+			[
+				'ids'   => array_merge( $php_ids, array_values( $other_ids ) ),
+				'added' => 9,
+			]
+		);
 		$admin = $this->admin();
 
 		$render = static function () use ( $admin ): string {
@@ -270,7 +279,7 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 
 		wp_set_current_user( self::$admin_id );
 		$notice = $render();
-		$this->assertStringContainsString( 'Show this code publicly', $notice );
+		$this->assertStringContainsString( 'are now set per content snippet', $notice );
 		$this->assertStringContainsString( 'PHP five', $notice );
 		$this->assertStringNotContainsString( 'PHP six', $notice, 'Long lists are cut short' );
 		$this->assertStringContainsString( '2 more', $notice );
@@ -279,7 +288,7 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 		$this->assertStringContainsString( 'Plain content', $notice );
 		$this->assertStringContainsString( 'type=html', $notice );
 
-		add_user_meta( self::$admin_id, 'ignore_code_snippets_survey_message', 'snippet-settings' );
+		add_user_meta( self::$admin_id, 'ignore_code_snippets_survey_message', 'content-use-' . get_current_blog_id() . '-9' );
 		$this->assertSame( '', $render(), 'Dismissed' );
 
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
@@ -292,15 +301,24 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 	 * @return void
 	 */
 	public function test_notice_shows_on_the_dashboard_and_plugins_screens(): void {
-		update_option(
-			Upgrader::SETTINGS_NOTICE_OPTION,
-			[
-				'snippets'           => 1,
-				'run_php'            => [],
-				'process_shortcodes' => [],
-				'unchanged'          => [],
-			]
-		);
+		$notice_for = static function ( int $id ): array {
+			return [
+				[
+					'snippets'           => 1,
+					'run_php'            => [ $id ],
+					'process_shortcodes' => [],
+					'unchanged'          => [],
+				],
+				[
+					'ids'   => [ $id ],
+					'added' => 1,
+				],
+			];
+		};
+
+		[ $changes, $use ] = $notice_for( $this->create_old_snippets( [ 'Shown content' => [ 'scope' => 'content' ] ] )['Shown content'] );
+		update_option( Upgrader::SETTINGS_NOTICE_OPTION, $changes );
+		update_option( CONTENT_USE_OPTION, $use );
 		wp_set_current_user( self::$admin_id );
 		$admin = $this->admin();
 
@@ -311,7 +329,9 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 		];
 
 		if ( is_multisite() ) {
-			update_site_option( Upgrader::SETTINGS_NOTICE_OPTION, get_option( Upgrader::SETTINGS_NOTICE_OPTION ) );
+			[ $changes, $use ] = $notice_for( $this->create_old_snippets( [ 'Network content' => [ 'scope' => 'content' ] ], true )['Network content'] );
+			update_site_option( Upgrader::SETTINGS_NOTICE_OPTION, $changes );
+			update_site_option( CONTENT_USE_OPTION, $use );
 			$screens['dashboard-network'] = true;
 			$screens['plugins-network'] = true;
 		}
@@ -322,7 +342,7 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 			$admin->print_snippet_settings_notice_elsewhere();
 			$notice = (string) ob_get_clean();
 
-			$this->assertSame( $shown, str_contains( $notice, 'Show this code publicly' ), $screen );
+			$this->assertSame( $shown, str_contains( $notice, 'are now set per content snippet' ), $screen );
 		}
 	}
 

@@ -3,6 +3,7 @@
 namespace Code_Snippets\Snippets;
 
 use Code_Snippets\Admin\Bootstrap_Admin;
+use Code_Snippets\Admin\Menus\Manage\Manage_Menu;
 use Code_Snippets\Core\Uninstaller;
 use Code_Snippets\Core\Upgrader;
 use Code_Snippets\Model\Snippet;
@@ -11,16 +12,17 @@ use WP_REST_Request;
 use WP_UnitTest_Factory;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\delete_snippet;
-use function Code_Snippets\get_hidden_source_requests;
+use function Code_Snippets\get_snippet_use_list;
 use function Code_Snippets\get_snippets;
 use function Code_Snippets\record_hidden_source_request;
 use function Code_Snippets\save_snippet;
 use function Code_Snippets\trash_snippet;
-use const Code_Snippets\HIDDEN_SOURCE_LIMIT;
+use const Code_Snippets\CONTENT_USE_OPTION;
 use const Code_Snippets\HIDDEN_SOURCE_OPTION;
+use const Code_Snippets\SNIPPET_USE_LIMIT;
 
 /**
- * Tests for the list of snippets whose code pages tried to show while it was hidden, and the notice that names them.
+ * Tests for the list of snippets whose code pages tried to show while it was hidden, and the notices about it.
  *
  * @group snippet-settings
  */
@@ -57,16 +59,17 @@ class Hidden_Source_List_Test extends UnitTestCase {
 	}
 
 	/**
-	 * Start every test without a list and without an update notice.
+	 * Start every test without lists and without an update notice.
 	 *
 	 * @return void
 	 */
 	public function set_up() {
 		parent::set_up();
-		delete_option( HIDDEN_SOURCE_OPTION );
-		delete_site_option( HIDDEN_SOURCE_OPTION );
-		delete_option( Upgrader::SETTINGS_NOTICE_OPTION );
-		delete_site_option( Upgrader::SETTINGS_NOTICE_OPTION );
+
+		foreach ( [ HIDDEN_SOURCE_OPTION, CONTENT_USE_OPTION, Upgrader::SETTINGS_NOTICE_OPTION ] as $option ) {
+			delete_option( $option );
+			delete_site_option( $option );
+		}
 	}
 
 	/**
@@ -106,10 +109,21 @@ class Hidden_Source_List_Test extends UnitTestCase {
 	}
 
 	/**
-	 * Print the update notice on the Dashboard as the given user.
+	 * Build the admin screens' notices with the plugin's own controllers, as the plugin does.
+	 *
+	 * @return Bootstrap_Admin
+	 */
+	private function admin(): Bootstrap_Admin {
+		$controllers = property_exists( code_snippets(), 'cloud_auth' ) ? [ code_snippets()->cloud_auth ] : [];
+
+		return new Bootstrap_Admin( ...$controllers );
+	}
+
+	/**
+	 * Print the update notices on the Dashboard as the given user.
 	 *
 	 * @param int    $user_id User ID.
-	 * @param string $screen  Admin screen to print it on.
+	 * @param string $screen  Admin screen to print them on.
 	 *
 	 * @return string Notice markup.
 	 */
@@ -117,11 +131,8 @@ class Hidden_Source_List_Test extends UnitTestCase {
 		wp_set_current_user( $user_id );
 		set_current_screen( $screen );
 
-		// The admin screens take the plugin's own cloud connection controller where the plugin has one.
-		$controllers = property_exists( code_snippets(), 'cloud_auth' ) ? [ code_snippets()->cloud_auth ] : [];
-
 		ob_start();
-		( new Bootstrap_Admin( ...$controllers ) )->print_snippet_settings_notice_elsewhere();
+		$this->admin()->print_snippet_settings_notice_elsewhere();
 
 		return (string) ob_get_clean();
 	}
@@ -200,7 +211,7 @@ class Hidden_Source_List_Test extends UnitTestCase {
 				'ids'   => [ $kept->id ],
 				'added' => 4,
 			],
-			get_hidden_source_requests( false )
+			get_snippet_use_list( HIDDEN_SOURCE_OPTION, false )
 		);
 	}
 
@@ -213,8 +224,8 @@ class Hidden_Source_List_Test extends UnitTestCase {
 		update_option(
 			HIDDEN_SOURCE_OPTION,
 			[
-				'ids'   => range( 100001, 100000 + HIDDEN_SOURCE_LIMIT ),
-				'added' => HIDDEN_SOURCE_LIMIT,
+				'ids'   => range( 100001, 100000 + SNIPPET_USE_LIMIT ),
+				'added' => SNIPPET_USE_LIMIT,
 			]
 		);
 		$snippet = $this->create_snippet();
@@ -229,10 +240,10 @@ class Hidden_Source_List_Test extends UnitTestCase {
 				'added' => 'lots',
 			]
 		);
-		$requests = get_hidden_source_requests( false );
+		$requests = get_snippet_use_list( HIDDEN_SOURCE_OPTION, false );
 
-		$this->assertSame( range( 5, 4 + HIDDEN_SOURCE_LIMIT ), $requests['ids'] );
-		$this->assertSame( HIDDEN_SOURCE_LIMIT, $requests['added'] );
+		$this->assertSame( range( 5, 4 + SNIPPET_USE_LIMIT ), $requests['ids'] );
+		$this->assertSame( SNIPPET_USE_LIMIT, $requests['added'] );
 	}
 
 	/**
@@ -250,7 +261,7 @@ class Hidden_Source_List_Test extends UnitTestCase {
 
 		$notice = $this->render_notice( self::$admin_id );
 
-		$this->assertStringContainsString( 'Pages on your site tried to show the code of these snippets', $notice );
+		$this->assertStringContainsString( 'your pages tried to show the code of these snippets, and it is now hidden', $notice );
 		$this->assertStringContainsString( "id={$ids['Five']}\">Hidden Five</a>", $notice );
 		$this->assertStringNotContainsString( 'Hidden Six', $notice, 'Long lists are cut short' );
 		$this->assertStringContainsString( '2 more', $notice );
@@ -261,70 +272,116 @@ class Hidden_Source_List_Test extends UnitTestCase {
 	}
 
 	/**
-	 * The update text shows first; the list joins the same notice, and after a dismissal it comes back alone when
-	 * another snippet joins the list.
+	 * Hidden code brings the warning notice with the explanation and, below it, the danger notice naming the snippets.
+	 * Each notice has its own dismissal, and only the danger notice comes back when another snippet joins its list.
 	 *
 	 * @return void
 	 */
-	public function test_one_notice_holds_the_update_text_and_the_list(): void {
+	public function test_hidden_code_shows_a_warning_and_a_danger_notice(): void {
 		update_option(
 			Upgrader::SETTINGS_NOTICE_OPTION,
 			[
-				'snippets'           => 0,
+				'snippets'           => 1,
 				'run_php'            => [],
 				'process_shortcodes' => [],
 				'unchanged'          => [],
 			]
 		);
-		$update_text = 'A snippet&#039;s code is now only shown';
-		$list_text = 'Pages on your site tried to show the code';
-
-		$notice = $this->render_notice( self::$admin_id );
-		$this->assertStringContainsString( $update_text, $notice );
-		$this->assertStringNotContainsString( $list_text, $notice );
-		$this->assertSame( 1, substr_count( $notice, 'notice-dismiss' ) );
+		$this->assertSame( '', $this->render_notice( self::$admin_id ), 'Nothing until a page uses a snippet' );
 
 		$first = $this->create_snippet( [ 'name' => 'First hidden' ] );
 		$this->render_as_visitor( "id=$first->id" );
 		$notice = $this->render_notice( self::$admin_id );
 
-		$this->assertSame( 1, substr_count( $notice, 'class="notice ' ), 'One notice' );
-		$this->assertLessThan( strpos( $notice, $list_text ), strpos( $notice, $update_text ), 'List under the update text' );
-		$this->assertStringContainsString( 'First hidden', $notice );
+		$warning = strpos( $notice, 'class="notice notice-warning ' );
+		$danger = strpos( $notice, 'class="notice notice-error notice-alt ' );
+		$this->assertIsInt( $warning );
+		$this->assertIsInt( $danger );
+		$this->assertLessThan( $danger, $warning, 'Danger notice below the warning notice' );
+		$this->assertSame( 2, substr_count( $notice, 'class="notice ' ) );
 
-		$key = 'hidden-source-' . get_current_blog_id() . '-1';
-		$this->assertStringContainsString( "ignore_code_snippets_survey_message=$key", $notice );
-		add_user_meta( self::$admin_id, 'ignore_code_snippets_survey_message', $key );
-		$this->assertSame( '', $this->render_notice( self::$admin_id ), 'Dismissed' );
+		$warning_notice = substr( $notice, 0, $danger );
+		$danger_notice = substr( $notice, $danger );
+		$this->assertStringContainsString( '<p><strong>Important changes in Code Snippets: snippets shown with shortcodes or blocks</strong></p>', $warning_notice );
+		$this->assertStringContainsString( 'is on.<br>It starts off for every snippet.<br>Turn it on for the ones you show with the source shortcode or block.', $warning_notice );
+		$this->assertStringNotContainsString( 'are now set per content snippet', $notice, 'No content snippet shown' );
+		$this->assertStringContainsString( '<strong>Code Snippets:</strong> your pages tried to show the code', $danger_notice );
+		$this->assertStringContainsString( 'First hidden', $danger_notice );
+		$this->assertStringContainsString( '.<br>Turn on &quot;Show this code publicly&quot; for the ones you want to show.', $danger_notice );
 
-		$first_again = $this->render_as_visitor( "id=$first->id" );
-		$this->assertSame( '', $first_again );
+		$danger_key = 'hidden-source-' . get_current_blog_id() . '-1';
+		$warning_key = 'content-use-' . get_current_blog_id() . '-0';
+		$this->assertStringContainsString( "ignore_code_snippets_survey_message=$warning_key", $warning_notice );
+		$this->assertStringContainsString( "ignore_code_snippets_survey_message=$danger_key", $danger_notice );
+
+		add_user_meta( self::$admin_id, 'ignore_code_snippets_survey_message', $danger_key );
+		$notice = $this->render_notice( self::$admin_id );
+		$this->assertStringContainsString( 'It starts off for every snippet.', $notice, 'Warning notice stays' );
+		$this->assertStringNotContainsString( 'notice-error', $notice, 'Danger notice dismissed' );
+
+		add_user_meta( self::$admin_id, 'ignore_code_snippets_survey_message', $warning_key );
+		$this->assertSame( '', $this->render_notice( self::$admin_id ), 'Both dismissed' );
+
+		$this->render_as_visitor( "id=$first->id" );
 		$this->assertSame( '', $this->render_notice( self::$admin_id ), 'Listed snippet shown again: still dismissed' );
 
 		$second = $this->create_snippet( [ 'name' => 'Second hidden' ] );
 		$this->render_as_visitor( "id=$second->id" );
 		$notice = $this->render_notice( self::$admin_id );
 
-		$this->assertStringNotContainsString( $update_text, $notice, 'The list comes back alone' );
+		$this->assertStringNotContainsString( 'notice-warning', $notice, 'Warning notice stays dismissed' );
+		$this->assertStringContainsString( 'notice-error', $notice, 'Danger notice comes back' );
+		$this->assertStringContainsString( 'First hidden', $notice );
 		$this->assertStringContainsString( 'Second hidden', $notice );
 	}
 
 	/**
-	 * After the update text alone was dismissed, the list still shows when pages try to show hidden code.
+	 * The danger notice's colours load through the admin screens' style hook on the Snippets, Dashboard and Plugins
+	 * screens while it prints, and nowhere else.
 	 *
 	 * @return void
 	 */
-	public function test_list_shows_after_the_update_text_was_dismissed(): void {
-		update_option( Upgrader::SETTINGS_NOTICE_OPTION, [ 'snippets' => 0 ] );
-		add_user_meta( self::$admin_id, 'ignore_code_snippets_survey_message', 'snippet-settings' );
-		$this->assertSame( '', $this->render_notice( self::$admin_id ) );
+	public function test_danger_notice_style_loads_only_with_the_notice(): void {
+		$handle = 'code-snippets-hidden-source-notice';
 
-		$snippet = $this->create_snippet( [ 'name' => 'Hidden later' ] );
+		// The admin screens' hooks are only added in the admin area.
+		set_current_screen( 'dashboard' );
+		$admin = $this->admin();
+		$admin->menus['manage'] = new Manage_Menu();
+		$manage_hook = $admin->menus['manage']->get_hooknames()[0];
+
+		$printed_style = static function ( int $user_id, string $screen, string $hook ) use ( $handle ): string {
+			wp_set_current_user( $user_id );
+			set_current_screen( $screen );
+			wp_dequeue_style( $handle );
+			wp_deregister_style( $handle );
+			do_action( 'admin_enqueue_scripts', $hook );
+
+			return wp_style_is( $handle, 'enqueued' ) ? (string) wp_styles()->print_inline_style( $handle, false ) : '';
+		};
+
+		$this->assertSame( '', $printed_style( self::$admin_id, 'dashboard', 'index.php' ), 'Nothing listed' );
+
+		$snippet = $this->create_snippet();
 		$this->render_as_visitor( "id=$snippet->id" );
-		$notice = $this->render_notice( self::$admin_id );
 
-		$this->assertStringContainsString( 'Hidden later', $notice );
-		$this->assertStringNotContainsString( 'is now only shown', $notice );
+		$screens = [
+			$manage_hook => $manage_hook,
+			'dashboard'  => 'index.php',
+			'plugins'    => 'plugins.php',
+		];
+
+		foreach ( $screens as $screen => $hook ) {
+			$style = $printed_style( self::$admin_id, $screen, $hook );
+			$this->assertStringContainsString( '.code-snippets-hidden-source-notice p { color: #b32d2e; }', $style, $screen );
+			$this->assertStringContainsString( 'div.notice.code-snippets-hidden-source-notice .code-snippets-hidden-source-list a { color: #b32d2e; font-weight: 600; }', $style, $screen );
+		}
+
+		$this->assertSame( '', $printed_style( self::$admin_id, 'edit-post', 'post.php' ), 'Other screens' );
+		$this->assertSame( '', $printed_style( self::$editor_id, 'dashboard', 'index.php' ), 'Editor' );
+
+		add_user_meta( self::$admin_id, 'ignore_code_snippets_survey_message', 'hidden-source-' . get_current_blog_id() . '-1' );
+		$this->assertSame( '', $printed_style( self::$admin_id, 'dashboard', 'index.php' ), 'Dismissed' );
 	}
 
 	/**
@@ -345,8 +402,8 @@ class Hidden_Source_List_Test extends UnitTestCase {
 		);
 		$this->render_as_visitor( "id=$network->id network=true" );
 
-		$this->assertSame( [ $network->id ], get_hidden_source_requests( true )['ids'] );
-		$this->assertSame( [], get_hidden_source_requests( false )['ids'] );
+		$this->assertSame( [ $network->id ], get_snippet_use_list( HIDDEN_SOURCE_OPTION, true )['ids'] );
+		$this->assertSame( [], get_snippet_use_list( HIDDEN_SOURCE_OPTION, false )['ids'] );
 
 		$site_admin = self::factory()->user->create( [ 'role' => 'administrator' ] );
 		$this->assertStringNotContainsString( 'Network hidden', $this->render_notice( $site_admin ) );
@@ -366,8 +423,8 @@ class Hidden_Source_List_Test extends UnitTestCase {
 		wp_set_current_user( self::$admin_id );
 		trash_snippet( $network->id, true );
 
-		$this->assertSame( [], get_hidden_source_requests( true )['ids'], 'Network list cleared' );
-		$this->assertSame( [ $network->id ], get_hidden_source_requests( false )['ids'], 'Site list with the same ID untouched' );
+		$this->assertSame( [], get_snippet_use_list( HIDDEN_SOURCE_OPTION, true )['ids'], 'Network list cleared' );
+		$this->assertSame( [ $network->id ], get_snippet_use_list( HIDDEN_SOURCE_OPTION, false )['ids'], 'Site list with the same ID untouched' );
 	}
 
 	/**
@@ -413,7 +470,7 @@ class Hidden_Source_List_Test extends UnitTestCase {
 
 		$hidden = $this->create_snippet();
 		record_hidden_source_request( $hidden );
-		$this->assertSame( [ $hidden->id ], get_hidden_source_requests( false )['ids'] );
+		$this->assertSame( [ $hidden->id ], get_snippet_use_list( HIDDEN_SOURCE_OPTION, false )['ids'] );
 	}
 
 	/**
@@ -439,6 +496,15 @@ class Hidden_Source_List_Test extends UnitTestCase {
 			]
 		);
 		$this->assertSame( '', $this->render_notice( self::$admin_id ), 'Only a missing snippet listed' );
+
+		update_option(
+			HIDDEN_SOURCE_OPTION,
+			[
+				'ids'   => [ $public->id ],
+				'added' => 2,
+			]
+		);
+		$this->assertSame( '', $this->render_notice( self::$admin_id ), 'Only a public snippet listed' );
 
 		// Kept in the list as if housekeeping had been missed.
 		update_option(
@@ -469,7 +535,7 @@ class Hidden_Source_List_Test extends UnitTestCase {
 	 */
 	public function test_damaged_stored_values_are_ignored(): void {
 		update_option( HIDDEN_SOURCE_OPTION, (object) [ 'ids' => [ 1 ] ] );
-		$this->assertSame( [], get_hidden_source_requests( false )['ids'], 'Object' );
+		$this->assertSame( [], get_snippet_use_list( HIDDEN_SOURCE_OPTION, false )['ids'], 'Object' );
 
 		update_option(
 			HIDDEN_SOURCE_OPTION,
@@ -478,32 +544,6 @@ class Hidden_Source_List_Test extends UnitTestCase {
 				'added' => 1,
 			]
 		);
-		$this->assertSame( [], get_hidden_source_requests( false )['ids'], 'IDs not a list' );
-
-		update_option( Upgrader::SETTINGS_NOTICE_OPTION, 'yes' );
-		$this->assertSame( '', $this->render_notice( self::$admin_id ), 'Update notice value not a list' );
-	}
-
-	/**
-	 * The update text's lists leave out snippets that no longer exist.
-	 *
-	 * @return void
-	 */
-	public function test_update_lists_leave_out_missing_snippets(): void {
-		update_option(
-			Upgrader::SETTINGS_NOTICE_OPTION,
-			[
-				'snippets'           => 1,
-				'run_php'            => [ 999999 ],
-				'process_shortcodes' => [],
-				'unchanged'          => [],
-			]
-		);
-
-		$notice = $this->render_notice( self::$admin_id );
-
-		$this->assertStringContainsString( 'is now only shown', $notice );
-		$this->assertStringNotContainsString( 'Snippet #0', $notice );
-		$this->assertStringNotContainsString( 'id=0', $notice );
+		$this->assertSame( [], get_snippet_use_list( HIDDEN_SOURCE_OPTION, false )['ids'], 'IDs not a list' );
 	}
 }

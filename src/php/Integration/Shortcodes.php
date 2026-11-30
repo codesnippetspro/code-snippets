@@ -10,6 +10,7 @@ use Code_Snippets\Utils\Code_Highlighter;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\get_snippet;
 use function Code_Snippets\load_snippet_settings;
+use function Code_Snippets\record_content_use;
 use function Code_Snippets\record_hidden_source_request;
 use function Code_Snippets\split_snippet_code;
 use function Code_Snippets\Settings\get_setting;
@@ -453,6 +454,7 @@ class Shortcodes {
 			return $atts['debug'] ? $this->manager_note( $snippet, $text ) : '';
 		}
 
+		record_content_use( $snippet );
 		$content = $this->evaluate_shortcode_content( $snippet, $original_atts );
 
 		if ( $atts['format'] ) {
