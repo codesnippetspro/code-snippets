@@ -46,6 +46,17 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 	}
 
 	/**
+	 * Build the admin screens' notices with the plugin's own controllers, as the plugin does.
+	 *
+	 * @return Bootstrap_Admin
+	 */
+	private function admin(): Bootstrap_Admin {
+		$controllers = property_exists( code_snippets(), 'cloud_auth' ) ? [ code_snippets()->cloud_auth ] : [];
+
+		return new Bootstrap_Admin( ...$controllers );
+	}
+
+	/**
 	 * Save snippets as they were stored before the per-snippet settings existed.
 	 *
 	 * @param array<string, array<string, mixed>> $snippets Snippet fields by name.
@@ -249,7 +260,7 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 				'unchanged'          => [ $other_ids['Plain content'] ],
 			]
 		);
-		$admin = new Bootstrap_Admin();
+		$admin = $this->admin();
 
 		$render = static function () use ( $admin ): string {
 			ob_start();
@@ -291,7 +302,7 @@ class Snippet_Settings_Migration_Test extends UnitTestCase {
 			]
 		);
 		wp_set_current_user( self::$admin_id );
-		$admin = new Bootstrap_Admin();
+		$admin = $this->admin();
 
 		$screens = [
 			'dashboard' => true,
