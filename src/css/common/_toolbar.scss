@@ -424,6 +424,10 @@
 	gap: 1em;
 	min-inline-size: 512px;
 
+	@media (width <= 600px) {
+		min-inline-size: auto;
+	}
+
 	h1 {
 		font-size: 28px;
 		margin-block: 0;
