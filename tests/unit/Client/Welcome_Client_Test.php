@@ -17,7 +17,7 @@ class Welcome_Client_Test extends UnitTestCase {
 	 * All remote news items remain available to the welcome screen.
 	 *
 	 * @return void
-	 * @throws ReflectionException
+	 * @throws ReflectionException If the reflected class or member does not exist.
 	 */
 	public function test_preserves_all_hero_items() {
 		$items = [
@@ -57,7 +57,7 @@ class Welcome_Client_Test extends UnitTestCase {
 	 *
 	 * @return void
 	 *
-	 * @throws ReflectionException
+	 * @throws ReflectionException If the reflected class or property does not exist.
 	 */
 	public function test_reads_legacy_cached_hero_item() {
 		$item = [
