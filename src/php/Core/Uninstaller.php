@@ -130,9 +130,11 @@ class Uninstaller {
 
 		// Remove saved options.
 		delete_site_option( 'code_snippets_version' );
+		delete_site_option( 'code_snippets_settings' );
 		delete_site_option( 'recently_active_snippets' );
 		delete_site_option( 'recently_activated_snippets' );
 		delete_site_option( Snippet_Files::DIR_NAMES_OPTION );
+		delete_site_transient( Upgrader::TABLE_UPGRADE_WAIT );
 	}
 
 	/**

@@ -25,6 +25,8 @@ class Uninstaller_Test extends UnitTestCase {
 		delete_option( Snippet_View_REST_Controller::OPTION_NAME );
 		delete_option( Stats_View_Rest_Controller::OPTION_NAME );
 		delete_option( 'code_snippets_settings' );
+		delete_site_option( 'code_snippets_settings' );
+		delete_site_transient( Upgrader::TABLE_UPGRADE_WAIT );
 
 		parent::tear_down();
 	}
@@ -108,5 +110,53 @@ class Uninstaller_Test extends UnitTestCase {
 		$this->assertFalse( get_transient( $cache_key ) );
 		$this->assertFalse( get_transient( 'code_snippets_version_switch_progress' ) );
 		$this->assertFalse( get_transient( 'code_snippets_version_switch_error' ) );
+	}
+
+	/**
+	 * Complete uninstall on a network removes the network settings and the wait before a table upgrade is retried.
+	 *
+	 * @return void
+	 */
+	public function test_complete_uninstall_removes_network_options(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Network options only exist on multisite installs.' );
+		}
+
+		update_site_option(
+			'code_snippets_settings',
+			[
+				'general' => [ 'complete_uninstall' => true ],
+			]
+		);
+
+		set_site_transient( Upgrader::TABLE_UPGRADE_WAIT, true, 300 );
+
+		( new Uninstaller() )->uninstall_plugin();
+
+		$this->assertFalse( get_site_option( 'code_snippets_settings' ) );
+		$this->assertFalse( get_site_transient( Upgrader::TABLE_UPGRADE_WAIT ) );
+	}
+
+	/**
+	 * Uninstalling from a network without complete uninstall leaves the network options in place.
+	 *
+	 * @return void
+	 */
+	public function test_network_options_are_kept_without_complete_uninstall(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Network options only exist on multisite installs.' );
+		}
+
+		$settings = [
+			'general' => [ 'complete_uninstall' => false ],
+		];
+
+		update_site_option( 'code_snippets_settings', $settings );
+		set_site_transient( Upgrader::TABLE_UPGRADE_WAIT, true, 300 );
+
+		( new Uninstaller() )->uninstall_plugin();
+
+		$this->assertSame( $settings, get_site_option( 'code_snippets_settings' ) );
+		$this->assertTrue( (bool) get_site_transient( Upgrader::TABLE_UPGRADE_WAIT ) );
 	}
 }

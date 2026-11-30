@@ -198,7 +198,28 @@ class DB {
 			) $charset_collate;";
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		dbDelta( $sql );
+
+		// dbDelta() changes network-wide tables only from the main site, but a missing one can be created from any site.
+		$is_new_table = is_multisite() && ! self::table_exists( $table_name, true );
+		$allow_creation = static function (): bool {
+			return true;
+		};
+
+		if ( $is_new_table ) {
+			add_filter( 'wp_should_upgrade_global_tables', $allow_creation );
+		}
+
+		try {
+			dbDelta( $sql );
+		} finally {
+			if ( $is_new_table ) {
+				remove_filter( 'wp_should_upgrade_global_tables', $allow_creation );
+			}
+		}
+
+		if ( $is_new_table ) {
+			self::table_exists( $table_name, true );
+		}
 
 		$success = empty( $wpdb->last_error ) && self::has_current_columns( $table_name );
 
