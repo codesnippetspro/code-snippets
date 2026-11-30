@@ -57,6 +57,27 @@ class Plugins_Import_REST_Controller_Test extends AdminUnitTestCase {
 	}
 
 	/**
+	 * The importer list reports which of the source plugins are active.
+	 *
+	 * @return void
+	 */
+	public function test_importer_list_reports_active_source_plugins(): void {
+		update_option( 'active_plugins', [ 'insert-headers-and-footers/ihaf.php' ] );
+
+		$response = rest_do_request( new WP_REST_Request( 'GET', '/code-snippets/v1/import/plugins' ) );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame(
+			[
+				'insert-headers-and-footers' => true,
+				'header-footer-code-manager' => false,
+				'insert-php-code-snippet'    => false,
+			],
+			wp_list_pluck( $response->get_data(), 'is_active' )
+		);
+	}
+
+	/**
 	 * A site administrator can import into the site table.
 	 *
 	 * @return void

@@ -58,6 +58,11 @@ class Plugins_Import_REST_Controller extends REST_Controller {
 	 * @return WP_REST_Response List of importers with their name, title, and active status.
 	 */
 	public function get_importer_details(): WP_REST_Response {
+		// Before WordPress 6.8, a REST request does not load the admin plugin API, which is_plugin_active() needs.
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
 		return rest_ensure_response(
 			array_map(
 				function ( $importer ) {
