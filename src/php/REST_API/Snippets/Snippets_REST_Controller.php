@@ -53,7 +53,7 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 
 		$network_args = array_intersect_key(
 			$this->get_endpoint_args_for_item_schema(),
-			[ 'network' ]
+			[ 'network' => true ]
 		);
 
 		// Allow standard collection parameters (page, per_page, etc.) on the collection route.
@@ -353,7 +353,7 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 	 * @return WP_REST_Response Response object on success.
 	 */
 	public function get_items( $request ): WP_REST_Response {
-		$network = $request->get_param( 'network' );
+		$network = $this->is_network_scoped_request( $request );
 		$all_snippets = $this->get_network_items( get_snippets( [], $network ), $network );
 
 		$status = sanitize_key( (string) $request->get_param( 'status' ) );
@@ -484,7 +484,7 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 	 */
 	public function get_item( $request ) {
 		$snippet_id = $request->get_param( 'id' );
-		$item = get_snippet( $snippet_id, $request->get_param( 'network' ) );
+		$item = get_snippet( $snippet_id, $this->is_network_scoped_request( $request ) );
 
 		if ( ! $item->id && 0 !== $snippet_id && '0' !== $snippet_id ) {
 			return new WP_Error(
@@ -530,7 +530,7 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 	 */
 	public function update_item( $request ) {
 		$snippet_id = absint( $request->get_param( 'id' ) );
-		$snippet = $snippet_id ? get_snippet( $snippet_id, $request->get_param( 'network' ) ) : null;
+		$snippet = $snippet_id ? get_snippet( $snippet_id, $this->is_network_scoped_request( $request ) ) : null;
 
 		if ( ! $snippet_id || ! $snippet || ! $snippet->id ) {
 			return new WP_Error(
@@ -628,7 +628,7 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 		$id = $request->get_param( 'id' );
 
 		$snippet = $id && is_numeric( $id )
-			? get_snippet( $id, $request->get_param( 'network' ) )
+			? get_snippet( $id, $this->is_network_scoped_request( $request ) )
 			: null;
 
 		if ( ! $snippet || ! $snippet->id ) {
@@ -788,10 +788,13 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 		}
 
 		foreach ( $item->get_allowed_fields() as $field ) {
-			if ( $request->has_param( $field ) ) {
+			if ( 'network' !== $field && $request->has_param( $field ) ) {
 				$item->set_field( $field, $request->get_param( $field ) );
 			}
 		}
+
+		// The scope is read the same way as in the permission checks.
+		$item->set_field( 'network', $this->is_network_scoped_request( $request ) );
 
 		return $item;
 	}
