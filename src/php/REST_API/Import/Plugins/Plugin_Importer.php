@@ -120,11 +120,20 @@ abstract class Plugin_Importer {
 	abstract protected function transform_field_value( string $target_field, $value, array $snippet_data );
 
 	/**
+	 * Get the main file of the source plugin, relative to the plugins directory.
+	 *
+	 * @return string
+	 */
+	abstract public static function get_plugin_file(): string;
+
+	/**
 	 * Check if the source plugin is active.
 	 *
 	 * @return bool
 	 */
-	abstract public static function is_active(): bool;
+	public static function is_active(): bool {
+		return is_plugin_active( static::get_plugin_file() );
+	}
 
 	/**
 	 * Transform raw snippet data into Snippet objects.

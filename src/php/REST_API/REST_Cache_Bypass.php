@@ -95,6 +95,6 @@ class REST_Cache_Bypass {
 		}
 
 		// LiteSpeed Cache decides from its own control API, and caches REST responses by default.
-		do_action( 'litespeed_control_set_nocache', 'Code Snippets REST API response' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache's own hook.
+		do_action( 'litespeed_control_set_nocache', 'Code Snippets REST API response' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- A cache plugin's own hook.
 	}
 }
