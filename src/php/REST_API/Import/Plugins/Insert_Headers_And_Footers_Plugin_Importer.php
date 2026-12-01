@@ -51,12 +51,12 @@ class Insert_Headers_And_Footers_Plugin_Importer extends Plugin_Importer {
 	}
 
 	/**
-	 * Check if the 'Insert Headers and Footers' plugin is active.
+	 * Get the main file of the 'Insert Headers and Footers' plugin, relative to the plugins directory.
 	 *
-	 * @return bool
+	 * @return string
 	 */
-	public static function is_active(): bool {
-		return is_plugin_active( 'insert-headers-and-footers/ihaf.php' );
+	public static function get_plugin_file(): string {
+		return 'insert-headers-and-footers/ihaf.php';
 	}
 
 	/**

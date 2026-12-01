@@ -39,12 +39,12 @@ class Header_Footer_Code_Manager_Plugin_Importer extends Plugin_Importer {
 	}
 
 	/**
-	 * Check if the 'Header Footer Code Manager' plugin is active.
+	 * Get the main file of the 'Header Footer Code Manager' plugin, relative to the plugins directory.
 	 *
-	 * @return bool
+	 * @return string
 	 */
-	public static function is_active(): bool {
-		return is_plugin_active( 'header-footer-code-manager/99robots-header-footer-code-manager.php' );
+	public static function get_plugin_file(): string {
+		return 'header-footer-code-manager/99robots-header-footer-code-manager.php';
 	}
 
 	/**

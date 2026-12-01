@@ -42,12 +42,12 @@ class Insert_PHP_Code_Snippet_Plugin_Importer extends Plugin_Importer {
 	}
 
 	/**
-	 * Check if the 'Insert PHP Code Snippet' plugin is active.
+	 * Get the main file of the 'Insert PHP Code Snippet' plugin, relative to the plugins directory.
 	 *
-	 * @return bool
+	 * @return string
 	 */
-	public static function is_active(): bool {
-		return is_plugin_active( 'insert-php-code-snippet/insert-php-code-snippet.php' );
+	public static function get_plugin_file(): string {
+		return 'insert-php-code-snippet/insert-php-code-snippet.php';
 	}
 
 	/**
