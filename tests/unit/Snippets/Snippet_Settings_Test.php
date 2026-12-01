@@ -371,6 +371,15 @@ class Snippet_Settings_Test extends UnitTestCase {
 			public static function is_active(): bool {
 				return true;
 			}
+
+			/**
+			 * Main file of the source plugin.
+			 *
+			 * @return string
+			 */
+			public static function get_plugin_file(): string {
+				return 'fixture/fixture.php';
+			}
 		};
 
 		$snippet = $importer->create_snippet(
