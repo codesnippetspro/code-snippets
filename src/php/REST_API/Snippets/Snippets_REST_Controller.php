@@ -22,6 +22,7 @@ use function Code_Snippets\get_snippet;
 use function Code_Snippets\get_snippets;
 use function Code_Snippets\restore_snippet;
 use function Code_Snippets\save_snippet;
+use function Code_Snippets\set_content_settings_from_code;
 use function Code_Snippets\trash_snippet;
 
 /**
@@ -510,6 +511,16 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 
 		// An ID in the body names no snippet to create; saving it would overwrite that snippet.
 		$snippet->id = 0;
+
+		// A new snippet's content settings follow its code, unless the request sets them.
+		$given = array_filter(
+			[
+				'run_php'            => $request->has_param( 'run_php' ),
+				'process_shortcodes' => $request->has_param( 'process_shortcodes' ),
+			]
+		);
+		set_content_settings_from_code( $snippet, $given );
+
 		$result = save_snippet( $snippet );
 
 		return $result
@@ -896,6 +907,18 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 				],
 				'locked'           => [
 					'description' => esc_html__( 'Whether the snippet is locked from modification or deletion.', 'code-snippets' ),
+					'type'        => 'boolean',
+				],
+				'public_source'    => [
+					'description' => esc_html__( 'Whether the snippet\'s code may be shown publicly through the source shortcode.', 'code-snippets' ),
+					'type'        => 'boolean',
+				],
+				'run_php'          => [
+					'description' => esc_html__( 'Whether PHP code in a content snippet is run.', 'code-snippets' ),
+					'type'        => 'boolean',
+				],
+				'process_shortcodes' => [
+					'description' => esc_html__( 'Whether shortcodes in a content snippet\'s output are processed.', 'code-snippets' ),
 					'type'        => 'boolean',
 				],
 				'priority'         => [

@@ -18,6 +18,7 @@ import { WithSnippetFormContext, useSnippetForm } from './WithSnippetFormContext
 import { SnippetTypeInput } from './fields/SnippetTypeInput'
 import { TagsEditor } from './fields/TagsEditor'
 import { CodeEditor } from './fields/CodeEditor'
+import { ContentPhpHint } from './fields/ContentPhpHint'
 import { DescriptionEditor } from './fields/DescriptionEditor'
 import { NameInput } from './fields/NameInput'
 import { Notices } from './page/Notices'
@@ -245,6 +246,7 @@ const EditFormWrap: React.FC = () => {
 					</div>
 
 					<CodeEditor {...{ isExpanded, setIsExpanded }} />
+					<ContentPhpHint />
 					<ConditionsEditor />
 				</div>
 

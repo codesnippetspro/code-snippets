@@ -183,3 +183,7 @@
 	}
 }
 
+// The shortcode options can be taller than the window; the footer then stays in view with its usual spacing.
+.code-snippets-shortcode-modal .modal-footer {
+	position: sticky;
+}

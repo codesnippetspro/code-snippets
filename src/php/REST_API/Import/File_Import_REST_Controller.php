@@ -10,6 +10,7 @@ use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
+use function Code_Snippets\apply_incoming_snippet_settings;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\get_snippets;
 use function Code_Snippets\save_snippet;
@@ -268,6 +269,8 @@ class File_Import_REST_Controller extends REST_Controller {
 				'shared_network',
 				'modified',
 				'cloud_id',
+				'run_php',
+				'process_shortcodes',
 			];
 
 			foreach ( $import_fields as $field ) {
@@ -276,6 +279,7 @@ class File_Import_REST_Controller extends REST_Controller {
 				}
 			}
 
+			apply_incoming_snippet_settings( $snippet, is_array( $snippet_data ) ? $snippet_data : [] );
 			$snippets[] = $snippet;
 		}
 

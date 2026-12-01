@@ -22,6 +22,9 @@ const listedSnippet = (fields: Partial<SnippetSchema> & Pick<SnippetSchema, 'nam
 	revision: '1',
 	cloud_id: 0,
 	is_cloud_owner: false,
+	public_source: false,
+	run_php: false,
+	process_shortcodes: false,
 	...fields
 })
 
