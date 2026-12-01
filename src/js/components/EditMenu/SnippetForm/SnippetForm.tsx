@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../../common/ConfirmDialog'
 import { ScreenMetaSlot } from '../../common/ScreenMetaSlot'
 import { Toolbar } from '../../common/Toolbar'
 import { UpsellBanner } from '../../common/UpsellBanner'
+import { UpsellSnippetSecurity } from '../../common/UpsellSnippetSecurity'
 import { UpsellDialog } from '../../common/UpsellDialog'
 import { EditorSidebar } from '../EditorSidebar'
 import { WithSnippetFormContext, useSnippetForm } from './WithSnippetFormContext'
@@ -217,6 +218,7 @@ const EditFormWrap: React.FC = () => {
 					<UpsellBanner />
 					<DescriptionEditor />
 					<TagsEditor />
+					<UpsellSnippetSecurity />
 				</div>
 
 				<EditorSidebar setIsUpgradeDialogOpen={setIsUpgradeDialogOpen} />
