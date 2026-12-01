@@ -41,15 +41,16 @@ class Plugins_Import_REST_Controller_Test extends AdminUnitTestCase {
 	}
 
 	/**
-	 * Get the plugin importers the controller offers.
+	 * Get the plugin importers offered by the controller the plugin registered for the importer list.
 	 *
 	 * @return Plugins\Plugin_Importer[] Importers by name.
 	 */
 	private function importers(): array {
+		$controller = rest_get_server()->get_routes()['/code-snippets/v1/import/plugins'][0]['callback'][0];
 		$list = new ReflectionProperty( Plugins_Import_REST_Controller::class, 'plugin_importers' );
 		$list->setAccessible( true );
 
-		return $list->getValue( new Plugins_Import_REST_Controller() );
+		return $list->getValue( $controller );
 	}
 
 	/**
