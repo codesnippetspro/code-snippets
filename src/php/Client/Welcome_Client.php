@@ -151,16 +151,21 @@ class Welcome_Client {
 	 * @return array
 	 */
 	private function parse_hero_item( array $remote ): array {
-		return array_map(
-			static function ( array $item ): array {
-				return [
-					'name'       => $item['name'] ?? '',
-					'follow_url' => $item['follow_url'] ?? '',
-					'image_url'  => $item['image_url'] ?? '',
-				];
-			},
-			$remote
-		);
+		$items = [];
+
+		foreach ( $remote as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+
+			$items[] = [
+				'name'       => $item['name'] ?? '',
+				'follow_url' => $item['follow_url'] ?? '',
+				'image_url'  => $item['image_url'] ?? '',
+			];
+		}
+
+		return $items;
 	}
 
 	/**

@@ -150,6 +150,36 @@ class Welcome_Client_Test extends UnitTestCase {
 	}
 
 	/**
+	 * A news list from the feed with an entry that is not a list keeps only the readable entries.
+	 *
+	 * @return void
+	 */
+	public function test_damaged_news_entries_from_the_feed_are_skipped(): void {
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$feed = [ 'hero-item' => [ 'damaged', [ 'name' => 'Kept' ] ] ];
+
+		$respond = static function () use ( $feed ) {
+			return [
+				'headers'  => [],
+				'body'     => wp_json_encode( $feed ),
+				'response' => [
+					'code'    => 200,
+					'message' => 'OK',
+				],
+				'cookies'  => [],
+			];
+		};
+
+		add_filter( 'pre_http_request', $respond );
+		$client = new Welcome_Client();
+		remove_filter( 'pre_http_request', $respond );
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$this->assertSame( [ 'Kept' ], array_column( $client->get_hero_items(), 'name' ) );
+	}
+
+	/**
 	 * Stored welcome data with a banner that is not a list is read as having no banner.
 	 *
 	 * @return void
