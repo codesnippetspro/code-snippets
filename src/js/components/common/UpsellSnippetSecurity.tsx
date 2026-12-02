@@ -30,7 +30,7 @@ export const UpsellSnippetSecurity = () => {
 				),
 				{ strong: <strong /> }
 			)}</p>
-			<ExternalLink className="button" href="https://codesnippets.pro/pricing/">
+			<ExternalLink className="button" href="https://codesnippets.pro/pricing/" rel="noopener noreferrer">
 				{__('Get Started', 'code-snippets')}
 			</ExternalLink>
 			<Button small link onClick={() => setIsDismissed(true)} aria-label={__('Dismiss security scan upsell', 'code-snippets')}>
