@@ -61,21 +61,23 @@ const ActivationSwitch: React.FC<ColumnProps> = ({ snippet }) => {
 		: snippet.active ? __('Deactivate', 'code-snippets') : __('Activate', 'code-snippets')
 
 	return (
-		<input
-			id={`snippet-${snippet.id}-switch`}
-			type="checkbox"
-			role="switch"
-			checked={snippet.active}
-			aria-checked={snippet.active}
-			className="switch"
-			title={actionText}
-			aria-label={actionText}
-			onChange={() => {
-				(snippet.active ? deactivate(snippet) : activate(snippet))
-					.then(refreshSnippetsList)
-					.catch(handleUnknownError)
-			}}
-		/>
+		<label className="snippet-activation-target">
+			<input
+				id={`snippet-${snippet.id}-switch`}
+				type="checkbox"
+				role="switch"
+				checked={snippet.active}
+				aria-checked={snippet.active}
+				className="switch"
+				title={actionText}
+				aria-label={actionText}
+				onChange={() => {
+					(snippet.active ? deactivate(snippet) : activate(snippet))
+						.then(refreshSnippetsList)
+						.catch(handleUnknownError)
+				}}
+			/>
+		</label>
 	)
 }
 
@@ -208,6 +210,7 @@ const baseTableColumns: ListTableColumn<Snippet>[] = [
 	{
 		id: 'activate',
 		title: <span className="screen-reader-text">{__('Activate', 'code-snippets')}</span>,
+		isSummaryColumn: true,
 		render: snippet => <ActivateColumn snippet={snippet} />
 	},
 	{
@@ -220,6 +223,7 @@ const baseTableColumns: ListTableColumn<Snippet>[] = [
 		id: 'name',
 		title: __('Name', 'code-snippets'),
 		isPrimary: true,
+		isSummaryColumn: true,
 		sortedValue: snippet => getSnippetDisplayName(snippet).toLowerCase(),
 		render: snippet => <NameColumn snippet={snippet} />
 	},
