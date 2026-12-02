@@ -39,6 +39,27 @@
 	}
 }
 
+.code-snippets-security-heading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-block: 25px 15px;
+}
+
+.snippet-form .code-snippets-security-heading h2 {
+	margin: 0;
+}
+
+.code-snippets-security-upsell {
+	> svg {
+		color: var(--cs-color-success-text);
+	}
+
+	> a.button {
+		margin-inline-start: auto;
+	}
+}
+
 .code-snippets-upsell-dialog,
 .wrap .code-snippets-upsell-page {
 	h1 {
