@@ -4,7 +4,7 @@ Donate link: https://codesnippets.pro
 Tags: code, snippets, php, functions, multisite
 License: GPL-2.0-or-later
 License URI: license.txt
-Stable tag: 4.1.1
+Stable tag: 4.2.0
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
