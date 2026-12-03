@@ -182,6 +182,9 @@ Users with permission to update plugins can open **Snippets > Settings > Advance
 
 == Upgrade Notice ==
 
+= 4.2 =
+Security release. Snippet code shown with the source shortcode or block is now hidden until you turn on "Show this code publicly" for that snippet. Check any notices in the Dashboard.
+
 = 4.1.1 =
 Restores welcome banners with a new promotional banner design, fixes file-based execution, settings caching and changelog date issues, and improves validation on the Import screen.
 

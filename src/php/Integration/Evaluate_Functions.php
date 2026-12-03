@@ -5,6 +5,7 @@ namespace Code_Snippets\Integration;
 use Code_Snippets\Core\DB;
 use Code_Snippets\Flat_Files\Snippet_Files;
 use Code_Snippets\REST_API\Snippets\Snippets_REST_Controller;
+use WP_User;
 use function Code_Snippets\clean_active_snippets_cache;
 use function Code_Snippets\clean_snippets_cache;
 use function Code_Snippets\code_snippets;
@@ -88,33 +89,106 @@ class Evaluate_Functions {
 	}
 
 	/**
+	 * Retrieve the ID of the snippet addressed by this request's REST route, if any.
+	 *
+	 * Follows the order WordPress itself uses to pick the route: the rest_route query var
+	 * when present, otherwise the path below this site's REST prefix, which permalinks that
+	 * keep index.php in the path place after it. Runs before the rewrite rules exist, so the
+	 * site's own home path is used to anchor the match.
+	 *
+	 * @param array<string, string> $url        Parsed request URL.
+	 * @param array<string, mixed>  $url_params Parsed query vars.
+	 *
+	 * @return int Snippet ID, or 0 if the request is not for a single snippet.
+	 */
+	private function get_requested_snippet_id( array $url, array $url_params ): int {
+		if ( isset( $url_params['rest_route'] ) ) {
+			$route = is_string( $url_params['rest_route'] ) ? $url_params['rest_route'] : '';
+			$route_pattern = preg_quote( '/' . Snippets_REST_Controller::get_base_route(), '#' );
+		} else {
+			$home_path = rtrim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+			$route = $url['path'] ?? '';
+			$route_pattern = preg_quote( $home_path, '#' ) . '(?:/index\.php)?' .
+			                 preg_quote( Snippets_REST_Controller::get_prefixed_base_route(), '#' );
+		}
+
+		return preg_match( '#^' . $route_pattern . '/(\d+)/?$#', $route, $matches ) ? (int) $matches[1] : 0;
+	}
+
+	/**
+	 * Identify the user making a REST request, as the REST API will once it runs.
+	 *
+	 * Login cookies only count together with a valid REST nonce, as the REST API requires.
+	 * Application passwords are checked here directly, as WordPress only accepts them once it
+	 * has marked the request as a REST request, which happens after snippets are evaluated.
+	 *
+	 * @return int User ID, or 0 if the request is not authenticated.
+	 */
+	private function get_rest_user_id(): int {
+		$nonce = isset( $_SERVER['HTTP_X_WP_NONCE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_WP_NONCE'] ) ) : '';
+		$user_id = $nonce && wp_verify_nonce( $nonce, 'wp_rest' ) ? get_current_user_id() : 0;
+
+		// Application passwords exist from WordPress 5.6.
+		if ( $user_id || ! isset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] ) ||
+		     ! function_exists( 'wp_authenticate_application_password' ) ) {
+			return $user_id;
+		}
+
+		$is_api_request = static function () {
+			return true;
+		};
+
+		add_filter( 'application_password_is_api_request', $is_api_request );
+
+		try {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- credentials are passed to WordPress unchanged, as its own REST authentication does.
+			$user = wp_authenticate_application_password( null, $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] );
+		} finally {
+			remove_filter( 'application_password_is_api_request', $is_api_request );
+		}
+
+		return $user instanceof WP_User ? $user->ID : 0;
+	}
+
+	/**
 	 * Retrieve details about the currently edited snippet, if any.
+	 *
+	 * A snippet only counts as being edited when the request is an authenticated REST call
+	 * to that snippet's own route, made by a user who can manage snippets in that table.
 	 *
 	 * @return ?array{id: int, table: string}
 	 */
 	private function get_currently_editing_snippet(): ?array {
-		if ( wp_is_json_request() && ! empty( $_SERVER['REQUEST_URI'] ) ) {
-			$url = wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) );
-
-			if ( isset( $url['path'] ) && false !== strpos( $url['path'], Snippets_REST_Controller::get_prefixed_base_route() ) ) {
-				$path_parts = explode( '/', $url['path'] );
-				$edit_id = intval( end( $path_parts ) );
-
-				if ( ! empty( $url['query'] ) ) {
-					wp_parse_str( $url['query'], $path_params );
-					$edit_table = isset( $path_params['network'] ) && rest_sanitize_boolean( $path_params['network'] )
-						? $this->db->ms_table
-						: $this->db->table;
-				}
-
-				return [
-					'id'    => $edit_id,
-					'table' => $edit_table ?? $this->db->table,
-				];
-			}
+		if ( ! wp_is_json_request() || empty( $_SERVER['REQUEST_URI'] ) ) {
+			return null;
 		}
 
-		return null;
+		$url = wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) );
+		$url = is_array( $url ) ? $url : [];
+		$url_params = [];
+
+		if ( ! empty( $url['query'] ) ) {
+			wp_parse_str( $url['query'], $url_params );
+		}
+
+		$edit_id = $this->get_requested_snippet_id( $url, $url_params );
+
+		if ( ! $edit_id ) {
+			return null;
+		}
+
+		// The route matches, so it is now worth resolving the user making the request.
+		$user_id = $this->get_rest_user_id();
+		$network = isset( $url_params['network'] ) && rest_sanitize_boolean( $url_params['network'] );
+
+		if ( ! $user_id || ! code_snippets()->user_can_manage_snippets( $user_id, $network ) ) {
+			return null;
+		}
+
+		return [
+			'id'    => $edit_id,
+			'table' => $network ? $this->db->ms_table : $this->db->table,
+		];
 	}
 
 	/**

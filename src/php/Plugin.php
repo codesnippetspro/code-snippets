@@ -152,7 +152,6 @@ class Plugin {
 			new Feedback_Error_Capture( new Feedback_Panel() );
 		}
 
-		new Shortcodes();
 		new MCE_Plugin();
 		new Upgrader( PLUGIN_VERSION, $this->db );
 		new Admin_Bar();

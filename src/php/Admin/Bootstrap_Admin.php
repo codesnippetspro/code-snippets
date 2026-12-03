@@ -10,13 +10,22 @@ use Code_Snippets\Admin\Menus\Manage\Manage_Menu;
 use Code_Snippets\Admin\Menus\Settings_Menu;
 use Code_Snippets\Admin\Menus\Welcome_Menu;
 use Code_Snippets\Client\Welcome_Client;
+use Code_Snippets\Core\Upgrader;
+use Code_Snippets\Model\Snippet;
 use Code_Snippets\Utils\System_Info;
 use DateTimeImmutable;
 use DateTimeZone;
 use function Code_Snippets\code_snippets;
+use function Code_Snippets\get_snippet_use_list;
 use function Code_Snippets\get_snippets;
+use function Code_Snippets\get_snippets_with_paused_public_source;
+use function Code_Snippets\settle_paused_public_source;
 use function Code_Snippets\Settings\are_settings_unified;
+use function Code_Snippets\Utils\get_self_option;
+use const Code_Snippets\CONTENT_USE_OPTION;
+use const Code_Snippets\HIDDEN_SOURCE_OPTION;
 use const Code_Snippets\PLUGIN_FILE;
+use const Code_Snippets\PLUGIN_VERSION;
 
 /**
  * Functions which should only be run in the admin area.
@@ -31,6 +40,21 @@ class Bootstrap_Admin {
 	 * @var string
 	 */
 	private const DISMISSED_NOTICES_META_KEY = 'ignore_code_snippets_survey_message';
+
+	/**
+	 * Number of snippet names a notice lists before it gives a count instead.
+	 */
+	private const NOTICE_NAME_LIMIT = 5;
+
+	/**
+	 * Style handle carrying the colours of the notice about hidden code.
+	 */
+	private const HIDDEN_SOURCE_NOTICE_STYLE = 'code-snippets-hidden-source-notice';
+
+	/**
+	 * Action and nonce name of the form that settles paused display settings.
+	 */
+	public const PAUSED_SETTINGS_ACTION = 'code_snippets_paused_settings';
 
 	/**
 	 * Notice style that is rendered as the promotional banner above the plugin toolbar.
@@ -73,6 +97,14 @@ class Bootstrap_Admin {
 		add_filter( 'debug_information', array( $this, 'debug_information' ) );
 		add_action( 'admin_init', array( $this, 'handle_notice_dismissal' ) );
 		add_action( 'code_snippets/admin/manage', array( $this, 'print_notices' ) );
+		add_action( 'code_snippets/admin/manage', array( $this, 'print_snippet_settings_notice' ) );
+		add_action( 'admin_notices', array( $this, 'print_snippet_settings_notice_elsewhere' ) );
+		add_action( 'network_admin_notices', array( $this, 'print_snippet_settings_notice_elsewhere' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_hidden_source_notice_style' ) );
+		add_action( 'code_snippets/admin/manage', array( $this, 'print_paused_settings_notice' ) );
+		add_action( 'admin_notices', array( $this, 'print_paused_settings_notice_elsewhere' ) );
+		add_action( 'network_admin_notices', array( $this, 'print_paused_settings_notice_elsewhere' ) );
+		add_action( 'admin_post_' . self::PAUSED_SETTINGS_ACTION, array( $this, 'handle_paused_settings' ) );
 	}
 
 	/**
@@ -482,6 +514,372 @@ class Bootstrap_Admin {
 			'dismissUrl'  => esc_url_raw( $this->get_notice_dismiss_url( $notice['key'] ) ),
 			'dismissArgs' => $this->get_notice_dismiss_args( $notice['key'] ),
 		];
+	}
+
+	/**
+	 * Tell snippet managers about the changes that affect snippets their pages use.
+	 *
+	 * Nothing shows until pages use such snippets. The warning notice explains the changes; the danger notice below it
+	 * names the snippets whose code pages tried to show while it was hidden. Each notice has its own dismissal, and comes
+	 * back only when another snippet joins its list.
+	 *
+	 * @return void
+	 */
+	public function print_snippet_settings_notice() {
+		$network = is_network_admin();
+
+		if ( ! self::user_can_manage( $network ) ) {
+			return;
+		}
+
+		$hidden = $this->get_still_hidden_snippets( $network );
+
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+		echo $this->get_settings_update_notice( $hidden, $network ), $this->get_hidden_source_notice( $hidden, $network );
+	}
+
+	/**
+	 * Load the colours of the notice about hidden code on the screens where that notice prints.
+	 *
+	 * @param string $hook Hook name of the current admin screen.
+	 *
+	 * @return void
+	 */
+	public function enqueue_hidden_source_notice_style( string $hook ) {
+		$network = is_network_admin();
+		$manage_hooks = isset( $this->menus['manage'] ) ? $this->menus['manage']->get_hooknames() : [];
+
+		if ( ! in_array( $hook, $manage_hooks, true ) && ! self::is_dashboard_or_plugins_screen() ) {
+			return;
+		}
+
+		if ( ! self::user_can_manage( $network ) || '' === $this->get_hidden_source_notice( $this->get_still_hidden_snippets( $network ), $network ) ) {
+			return;
+		}
+
+		wp_register_style( self::HIDDEN_SOURCE_NOTICE_STYLE, false, [], PLUGIN_VERSION );
+		wp_enqueue_style( self::HIDDEN_SOURCE_NOTICE_STYLE );
+		// WordPress colours links in notices with `div.notice a`, so the names need a more specific selector.
+		wp_add_inline_style(
+			self::HIDDEN_SOURCE_NOTICE_STYLE,
+			'.code-snippets-hidden-source-notice p { color: #b32d2e; }' .
+			' div.notice.code-snippets-hidden-source-notice .code-snippets-hidden-source-list a { color: #b32d2e; font-weight: 600; }'
+		);
+	}
+
+	/**
+	 * Build the start of the key under which a user's dismissal of one of these notices is kept.
+	 *
+	 * @param string $notice  Notice name.
+	 * @param bool   $network Whether the network-wide snippets are meant.
+	 *
+	 * @return string
+	 */
+	private static function get_use_notice_key( string $notice, bool $network ): string {
+		return sprintf( '%s-%s-', $notice, $network ? 'network-' . get_current_network_id() : get_current_blog_id() );
+	}
+
+	/**
+	 * Determine whether the current user dismissed a notice.
+	 *
+	 * @param string $key Notice key.
+	 *
+	 * @return bool
+	 */
+	private static function is_notice_dismissed( string $key ): bool {
+		return in_array( $key, get_user_meta( get_current_user_id(), self::DISMISSED_NOTICES_META_KEY, false ), true );
+	}
+
+	/**
+	 * Load the listed snippets whose code is still hidden.
+	 *
+	 * @param bool $network Whether the network-wide snippets are meant.
+	 *
+	 * @return Snippet[]
+	 */
+	private function get_still_hidden_snippets( bool $network ): array {
+		$ids = get_snippet_use_list( HIDDEN_SOURCE_OPTION, $network )['ids'];
+
+		return array_filter(
+			$ids ? get_snippets( $ids, $network ) : [],
+			static function ( Snippet $snippet ): bool {
+				return $snippet->id > 0 && ! $snippet->public_source && ! $snippet->trashed;
+			}
+		);
+	}
+
+	/**
+	 * Build the warning notice: what changed for snippets that pages use.
+	 *
+	 * @param Snippet[] $hidden  Listed snippets whose code is still hidden.
+	 * @param bool      $network Whether the network-wide snippets are meant.
+	 *
+	 * @return string Escaped markup, or an empty string when the notice has nothing to tell or was dismissed.
+	 */
+	private function get_settings_update_notice( array $hidden, bool $network ): string {
+		$key = self::get_use_notice_key( 'content-use', $network ) . get_snippet_use_list( CONTENT_USE_OPTION, $network )['added'];
+
+		if ( self::is_notice_dismissed( $key ) ) {
+			return '';
+		}
+
+		$lead = $hidden ? sprintf(
+			'<p>%s<br>%s<br>%s</p>',
+			esc_html__( 'Snippet code is now only shown on your site when "Show this code publicly" is on.', 'code-snippets' ),
+			esc_html__( 'It starts off for every snippet.', 'code-snippets' ),
+			esc_html__( 'Turn it on for the ones you show with the source shortcode or block.', 'code-snippets' )
+		) : '';
+		$update = $this->get_settings_update_text( $network );
+
+		if ( '' === $lead && '' === $update ) {
+			return '';
+		}
+
+		return sprintf(
+			'<div class="notice notice-warning code-snippets-notice code-snippets-snippet-settings-notice is-dismissible"><p><strong>%s</strong></p>%s%s<a href="%s" class="notice-dismiss"><span class="screen-reader-text">%s</span></a></div>',
+			esc_html__( 'Important changes in Code Snippets: snippets shown with shortcodes or blocks', 'code-snippets' ),
+			$lead,
+			$update,
+			esc_url( $this->get_notice_dismiss_url( $key ) ),
+			esc_html__( 'Dismiss', 'code-snippets' )
+		);
+	}
+
+	/**
+	 * Build the part of the warning notice that explains how the update set the settings of the content snippets pages
+	 * have shown since.
+	 *
+	 * @param bool $network Whether the network-wide snippets are meant.
+	 *
+	 * @return string Escaped markup, or an empty string when no page has shown such a snippet.
+	 */
+	private function get_settings_update_text( bool $network ): string {
+		$changes = get_self_option( $network, Upgrader::SETTINGS_NOTICE_OPTION );
+		$shown = get_snippet_use_list( CONTENT_USE_OPTION, $network )['ids'];
+
+		if ( ! is_array( $changes ) || ! $shown ) {
+			return '';
+		}
+
+		$lists = [
+			/* translators: %s: list of snippet names */
+			'run_php'            => __( '"Evaluate PHP code" turned on: %s', 'code-snippets' ),
+			/* translators: %s: list of snippet names */
+			'process_shortcodes' => __( '"Evaluate additional shortcode tags" turned on: %s', 'code-snippets' ),
+			/* translators: %s: list of snippet names */
+			'unchanged'          => __( 'Both left off: %s', 'code-snippets' ),
+		];
+
+		$items = '';
+
+		foreach ( $lists as $list => $list_text ) {
+			$ids = isset( $changes[ $list ] ) && is_array( $changes[ $list ] ) ? array_map( 'intval', $changes[ $list ] ) : [];
+			$ids = array_values( array_intersect( $ids, $shown ) );
+			$names = $ids ? $this->get_snippet_name_list( $ids, $network ) : '';
+
+			if ( '' !== $names ) {
+				$items .= '<li>' . sprintf( esc_html( $list_text ), $names ) . '</li>';
+			}
+		}
+
+		if ( '' === $items ) {
+			return '';
+		}
+
+		return sprintf(
+			'<p>%s<br>%s</p><ul class="ul-disc">%s</ul><p><a href="%s">%s</a></p>',
+			esc_html__( '"Evaluate PHP code" and "Evaluate additional shortcode tags" are now set per content snippet.', 'code-snippets' ),
+			esc_html__( 'Your pages use these content snippets, and we set them from each snippet\'s code:', 'code-snippets' ),
+			$items,
+			esc_url( add_query_arg( 'type', 'html', code_snippets()->get_menu_url( 'manage', $network ? 'network' : 'admin' ) ) ),
+			esc_html__( 'Review your content snippets', 'code-snippets' )
+		);
+	}
+
+	/**
+	 * Build the danger notice: the snippets whose code pages tried to show while it was hidden.
+	 *
+	 * @param Snippet[] $hidden  Listed snippets whose code is still hidden.
+	 * @param bool      $network Whether the network-wide snippets are meant.
+	 *
+	 * @return string Escaped markup, or an empty string when no listed snippet is still hidden or the notice was
+	 *                dismissed.
+	 */
+	private function get_hidden_source_notice( array $hidden, bool $network ): string {
+		$key = self::get_use_notice_key( 'hidden-source', $network ) . get_snippet_use_list( HIDDEN_SOURCE_OPTION, $network )['added'];
+
+		if ( ! $hidden || self::is_notice_dismissed( $key ) ) {
+			return '';
+		}
+
+		return sprintf(
+			'<div class="notice notice-error notice-alt code-snippets-notice code-snippets-hidden-source-notice is-dismissible"><p class="code-snippets-hidden-source-list"><strong>%s</strong> %s<br>%s</p><a href="%s" class="notice-dismiss"><span class="screen-reader-text">%s</span></a></div>',
+			/* translators: Label in front of the sentence about snippets whose code is hidden. */
+			esc_html__( 'Code Snippets:', 'code-snippets' ),
+			sprintf(
+				/* translators: %s: list of snippet names. The sentence follows the bold "Code Snippets:" label. */
+				esc_html__( 'your pages tried to show the code of these snippets, and it is now hidden: %s.', 'code-snippets' ),
+				$this->format_snippet_name_list( $hidden, $network )
+			),
+			esc_html__( 'Turn on "Show this code publicly" for the ones you want to show.', 'code-snippets' ),
+			esc_url( $this->get_notice_dismiss_url( $key ) ),
+			esc_html__( 'Dismiss', 'code-snippets' )
+		);
+	}
+
+	/**
+	 * Print the notice about the per-snippet settings on the Dashboard and Plugins screens as well.
+	 *
+	 * @return void
+	 */
+	public function print_snippet_settings_notice_elsewhere() {
+		if ( self::is_dashboard_or_plugins_screen() ) {
+			$this->print_snippet_settings_notice();
+		}
+	}
+
+	/**
+	 * Print the notice about paused display settings on the Dashboard and Plugins screens as well.
+	 *
+	 * @return void
+	 */
+	public function print_paused_settings_notice_elsewhere() {
+		if ( self::is_dashboard_or_plugins_screen() ) {
+			$this->print_paused_settings_notice();
+		}
+	}
+
+	/**
+	 * Determine whether the current user manages the site or network snippets.
+	 *
+	 * @param bool $network Whether network snippets are meant.
+	 *
+	 * @return bool
+	 */
+	private static function user_can_manage( bool $network ): bool {
+		return $network ? code_snippets()->user_can_manage_network_snippets() : code_snippets()->current_user_can();
+	}
+
+	/**
+	 * Determine whether the current screen is the Dashboard or the Plugins screen, of a site or the network.
+	 *
+	 * @return bool
+	 */
+	private static function is_dashboard_or_plugins_screen(): bool {
+		$screen = get_current_screen();
+
+		// The network admin names these screens dashboard-network and plugins-network.
+		return $screen && in_array( preg_replace( '/-network$/', '', $screen->base ), [ 'dashboard', 'plugins' ], true );
+	}
+
+	/**
+	 * Build a short list of linked snippet names: the first few, then how many more there are.
+	 *
+	 * @param int[] $ids     Snippet IDs.
+	 * @param bool  $network Whether the snippets are network-wide.
+	 *
+	 * @return string Escaped markup, or an empty string when none of the snippets exist any more.
+	 */
+	private function get_snippet_name_list( array $ids, bool $network ): string {
+		return $this->format_snippet_name_list( get_snippets( $ids, $network ), $network );
+	}
+
+	/**
+	 * Build a short list of linked names for the given snippets: the first few, then how many more there are.
+	 *
+	 * @param Snippet[] $snippets Snippets to name.
+	 * @param bool      $network  Whether the snippets are network-wide.
+	 *
+	 * @return string Escaped markup, or an empty string when there are no snippets.
+	 */
+	private function format_snippet_name_list( array $snippets, bool $network ): string {
+		$snippets = array_filter(
+			$snippets,
+			static function ( Snippet $snippet ): bool {
+				return $snippet->id > 0;
+			}
+		);
+		$links = [];
+
+		foreach ( array_slice( $snippets, 0, self::NOTICE_NAME_LIMIT ) as $snippet ) {
+			$links[] = sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( add_query_arg( 'id', $snippet->id, code_snippets()->get_menu_url( 'edit', $network ? 'network' : 'admin' ) ) ),
+				esc_html( $snippet->display_name )
+			);
+		}
+
+		$more = count( $snippets ) - count( $links );
+
+		if ( 0 < $more ) {
+			/* translators: %d: number of further snippets */
+			$links[] = esc_html( sprintf( _n( '%d more', '%d more', $more, 'code-snippets' ), $more ) );
+		}
+
+		return implode( ', ', $links );
+	}
+
+	/**
+	 * Tell snippet managers which snippets have "Show this code publicly" paused, with a way to settle them.
+	 *
+	 * @return void
+	 */
+	public function print_paused_settings_notice() {
+		$network = is_network_admin();
+		$paused = self::user_can_manage( $network ) ? get_snippets_with_paused_public_source( $network ) : [];
+
+		if ( ! $paused ) {
+			return;
+		}
+
+		echo '<div class="notice notice-warning code-snippets-notice code-snippets-paused-settings-notice"><p>';
+		esc_html_e( 'These snippets were changed outside Code Snippets, so "Show this code publicly" is paused for them until you confirm it. Check that each one is a snippet you want to show before you confirm.', 'code-snippets' );
+		echo '</p><ul class="ul-disc">';
+
+		foreach ( $paused as $snippet ) {
+			printf(
+				'<li><a href="%s">%s</a></li>',
+				esc_url( add_query_arg( 'id', $snippet->id, code_snippets()->get_menu_url( 'edit', $network ? 'network' : 'admin' ) ) ),
+				esc_html( $snippet->display_name )
+			);
+		}
+
+		printf( '</ul><form method="post" action="%s"><p>', esc_url( admin_url( 'admin-post.php' ) ) );
+		wp_nonce_field( self::PAUSED_SETTINGS_ACTION );
+		printf( '<input type="hidden" name="action" value="%s">', esc_attr( self::PAUSED_SETTINGS_ACTION ) );
+		printf( '<input type="hidden" name="network" value="%d">', (int) $network );
+
+		foreach ( $paused as $snippet ) {
+			printf( '<input type="hidden" name="snippet_ids[]" value="%d">', (int) $snippet->id );
+		}
+
+		printf(
+			'<button type="submit" name="decision" value="confirm" class="button button-primary">%s</button> <button type="submit" name="decision" value="off" class="button">%s</button></p></form></div>',
+			esc_html__( 'Confirm and show their code', 'code-snippets' ),
+			esc_html__( 'Turn "Show this code publicly" off', 'code-snippets' )
+		);
+	}
+
+	/**
+	 * Settle the paused display settings a snippet manager confirmed or turned off.
+	 *
+	 * @return void
+	 */
+	public function handle_paused_settings() {
+		check_admin_referer( self::PAUSED_SETTINGS_ACTION );
+		$network = is_multisite() && ! empty( $_POST['network'] );
+
+		if ( ! self::user_can_manage( $network ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to change these snippets.', 'code-snippets' ), '', [ 'response' => 403 ] );
+		}
+
+		$ids = array_map( 'absint', (array) wp_unslash( $_POST['snippet_ids'] ?? [] ) );
+		$confirm = isset( $_POST['decision'] ) && 'confirm' === sanitize_key( wp_unslash( $_POST['decision'] ) );
+		settle_paused_public_source( $ids, $confirm, $network );
+
+		$referer = wp_get_referer();
+		wp_safe_redirect( $referer ? $referer : code_snippets()->get_menu_url( 'manage', $network ? 'network' : 'admin' ) );
+		exit;
 	}
 
 	/**

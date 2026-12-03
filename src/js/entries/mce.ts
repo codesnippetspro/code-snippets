@@ -59,18 +59,8 @@ export const insertSourceMenu = (editor: Editor, ed: LocalisedEditor) => ({
 				},
 				{
 					type: 'checkbox',
-					name: 'php',
-					label: ed.getLang('code_snippets.php_att_label')
-				},
-				{
-					type: 'checkbox',
 					name: 'format',
 					label: ed.getLang('code_snippets.format_att_label')
-				},
-				{
-					type: 'checkbox',
-					name: 'shortcodes',
-					label: ed.getLang('code_snippets.shortcodes_att_label')
 				}
 			],
 			onsubmit: (event: { data: ContentShortcodeAtts }) => {
