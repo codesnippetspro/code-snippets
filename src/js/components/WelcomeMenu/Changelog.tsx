@@ -123,10 +123,10 @@ const ChangelogVersion: React.FC<ChangelogVersionProps> = ({ version, date, entr
 				<span className="code-snippets-changelog-summary">
 					{sections
 						.map(({ title, count }) => sprintf(
-							/* translators: 1: number of changes, 2: kind of change, such as "Bug fixes". */
-							_x('%1$d %2$s', 'changelog summary', 'code-snippets'),
-							count,
-							CHANGELOG_LABELS[title]
+							/* translators: 1: kind of change, such as "Bug fixes", 2: number of changes. */
+							_x('%1$s: %2$d', 'changelog summary', 'code-snippets'),
+							CHANGELOG_LABELS[title],
+							count
 						))
 						.join(' · ')}
 				</span>
