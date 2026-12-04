@@ -11,7 +11,7 @@ import type { FormatOptionLabelContext, StylesConfig } from 'react-select'
 import type { Dispatch, SetStateAction } from 'react'
 import type { SnippetCodeType, SnippetType } from '../../../../types/Snippet'
 import type { SelectOption } from '../../../../types/SelectOption'
-import type { EditorConfiguration } from 'codemirror'
+import type { Editor, EditorConfiguration } from 'codemirror'
 
 export interface SnippetTypeInputProps {
 	setIsUpgradeDialogOpen: Dispatch<SetStateAction<boolean>>
@@ -22,6 +22,25 @@ const EDITOR_MODES: Record<SnippetCodeType, string> = {
 	js: 'javascript',
 	php: 'text/x-php',
 	html: 'application/x-httpd-php'
+}
+
+const LINT_GUTTER = 'CodeMirror-lint-markers'
+
+/**
+ * Turn the editor's error checking on or off for the current mode.
+ *
+ * The option is given as an object: WordPress replaces a plain `true` with the options the editor was created with,
+ * which turns checking off again when the editor started with a type that has none. WordPress removes the marker
+ * gutter when checking is turned off, so it is put back here.
+ */
+const setEditorLinting = (codeEditor: Editor, isEnabled: boolean) => {
+	const gutters = codeEditor.getOption('gutters') ?? []
+
+	if (isEnabled && !gutters.includes(LINT_GUTTER)) {
+		codeEditor.setOption('gutters', [LINT_GUTTER, ...gutters])
+	}
+
+	codeEditor.setOption('lint' as keyof EditorConfiguration, isEnabled ? {} : false)
 }
 
 const OPTIONS: SelectOption<SnippetType>[] =
@@ -68,15 +87,12 @@ export const SnippetTypeInput: React.FC<SnippetTypeInputProps> = ({ setIsUpgrade
 		if (codeEditorInstance) {
 			const codeEditor = codeEditorInstance.codemirror
 
-			codeEditor.setOption(
-				'lint' as keyof EditorConfiguration,
-				'php' === snippetType || 'css' === snippetType
-			)
-
 			if ('cond' !== snippetType && EDITOR_MODES[snippetType]) {
 				codeEditor.setOption('mode', EDITOR_MODES[snippetType])
-				codeEditor.refresh()
 			}
+
+			setEditorLinting(codeEditor, 'php' === snippetType || 'css' === snippetType)
+			codeEditor.refresh()
 		}
 	}, [codeEditorInstance, snippetType])
 

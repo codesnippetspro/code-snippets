@@ -46,7 +46,7 @@ function enqueue_code_editor( string $type, array $extra_atts = [] ) {
 			'Alt-Down'   => 'swapLineDown',
 		],
 		'gutters'       => [ 'CodeMirror-lint-markers', 'CodeMirror-foldgutter' ],
-		'lint'          => 'php' === $type,
+		'lint'          => in_array( $type, [ 'php', 'css' ], true ),
 		'direction'     => 'ltr',
 		'colorpicker'   => [ 'mode' => 'edit' ],
 		'foldOptions'   => [ 'widget' => '...' ],
