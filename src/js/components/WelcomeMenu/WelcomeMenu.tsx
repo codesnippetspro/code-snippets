@@ -35,6 +35,14 @@ const WhatsNew = () => {
 		<>
 			{DATA?.hero.map(({ name, follow_url, image_url }) => (
 				<div key={follow_url} className="code-snippets-card code-snippets-news-item">
+					<figure>
+						{!loadedImages.includes(image_url) && <div className="code-snippets-loading-spinner" aria-hidden="true"></div>}
+						<img
+							src={image_url}
+							alt={__('Latest news image', 'code-snippets')}
+							onLoad={() => setLoadedImages(images => [...images, image_url])}
+						/>
+					</figure>
 					<div className="code-snippets-header-wrapper">
 						<h2>{name}</h2>
 						<a
@@ -49,14 +57,6 @@ const WhatsNew = () => {
 							</span>
 						</a>
 					</div>
-					<figure>
-						{!loadedImages.includes(image_url) && <div className="code-snippets-loading-spinner" aria-hidden="true"></div>}
-						<img
-							src={image_url}
-							alt={__('Latest news image', 'code-snippets')}
-							onLoad={() => setLoadedImages(images => [...images, image_url])}
-						/>
-					</figure>
 				</div>
 			))}
 		</>

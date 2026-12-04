@@ -14,11 +14,11 @@ const CHANGELOG_LABELS: Record<ChangelogSectionTitle, string> = {
 }
 
 const CHANGELOG_ICONS: Record<ChangelogSectionTitle, string> = {
-	Added: 'lightbulb',
-	Changed: 'chart-line',
-	Deprecated: 'remove',
+	Added: 'plus-alt2',
+	Changed: 'update',
+	Deprecated: 'warning',
 	Removed: 'trash',
-	Fixed: 'buddicons-replies',
+	Fixed: 'admin-tools',
 	Security: 'shield',
 	Other: 'open-folder'
 }
@@ -59,18 +59,20 @@ export const Changelog = () =>
 		{CHANGELOG_DATA?.map(({ version, date, entries }) =>
 			<section
 				key={version}
-				className="code-snippets-changelog-version"
+				className="code-snippets-card code-snippets-changelog-version"
 				aria-labelledby={`changelog-version-${version}`}
 			>
-				<h2 id={`changelog-version-${version}`}>
-					{sprintf(
-						/* translators: %s: version number. */
-						__('Version %s', 'code-snippets'),
-						version
-					)}
+				<div className="code-snippets-changelog-header">
+					<h2 id={`changelog-version-${version}`}>
+						{sprintf(
+							/* translators: %s: version number. */
+							__('Version %s', 'code-snippets'),
+							version
+						)}
+					</h2>
 					<span>{date}</span>
-				</h2>
-				<div className="code-snippets-card code-snippets-changelog-card">
+				</div>
+				<div className="code-snippets-changelog-body">
 					{CHANGELOG_SECTIONS.map(section =>
 						entries[section]
 							? <ChangelogSection key={section} section={section} entries={entries[section]} />
