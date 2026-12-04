@@ -25,6 +25,11 @@ const EDITOR_MODES: Record<string, string> = {
 const getClipboard = (): Clipboard | undefined =>
 	window.isSecureContext ? navigator.clipboard as Clipboard | undefined : undefined
 
+// PHP code is shown after an opening tag, which is not part of the snippet. The tag and the blank
+// line after it get no line number, so line numbers match the snippet editor.
+const PHP_PREVIEW_PREFIX = '<?php\n\n'
+const PHP_PREVIEW_PREFIX_LINES = PHP_PREVIEW_PREFIX.split('\n').length - 1
+
 const getPreviewEditorSettings = (type: string): EditorConfiguration => ({
 	extraKeys: {
 		'Tab': false,
@@ -32,6 +37,10 @@ const getPreviewEditorSettings = (type: string): EditorConfiguration => ({
 	},
 	readOnly: true,
 	lineNumbers: true,
+	...'php' === type ? {
+		firstLineNumber: 1 - PHP_PREVIEW_PREFIX_LINES,
+		lineNumberFormatter: (line: number) => 1 > line ? '' : String(line)
+	} : {},
 	theme: window.CODE_SNIPPETS_MANAGE?.editorTheme ?? 'default',
 	mode: EDITOR_MODES[type] ?? EDITOR_MODES.php,
 	screenReaderLabel: __('Snippet code preview', 'code-snippets')
@@ -161,7 +170,7 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({ onRequestClose, titl
 					ref={textareaRef}
 					readOnly
 					aria-label={__('Snippet code preview', 'code-snippets')}
-					defaultValue={`${'php' === type ? '<?php\n\n' : ''}${code}`}
+					defaultValue={`${'php' === type ? PHP_PREVIEW_PREFIX : ''}${code}`}
 				/>
 			</div>
 			{children}
