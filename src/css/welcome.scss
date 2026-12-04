@@ -169,13 +169,11 @@
 
 	ul {
 		margin: 0;
+		padding-inline-start: 20px;
+		list-style: disc;
 	}
 
 	li {
-		display: grid;
-		grid-template-columns: 48px minmax(0, 1fr);
-		align-items: start;
-		gap: 12px;
 		margin-block: 0 10px;
 
 		&:last-child {
@@ -183,9 +181,11 @@
 		}
 	}
 
+	// Entries from Pro end with the Pro label, so the text of every entry starts at the same place.
 	.badge {
-		// Lines the label up with the first line of the entry.
-		margin-block-start: calc((1.6em - 24px) / 2);
+		margin-inline-start: 8px;
+		min-block-size: 20px;
+		vertical-align: text-bottom;
 	}
 }
 

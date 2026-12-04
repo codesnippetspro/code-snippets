@@ -23,11 +23,6 @@ const CHANGELOG_ICONS: Record<ChangelogSectionTitle, string> = {
 	Other: 'open-folder'
 }
 
-const PLUGIN_TYPE_LABELS: Record<string, string> = {
-	core: __('Core', 'code-snippets'),
-	pro: __('Pro', 'code-snippets')
-}
-
 const CHANGELOG_DATA = window.CODE_SNIPPETS_WELCOME?.changelog
 
 interface ChangelogSectionProps {
@@ -45,10 +40,8 @@ const ChangelogSection: React.FC<ChangelogSectionProps> = ({ section, entries })
 			{Object.entries(entries).map(([pluginType, changes]) =>
 				changes.map(change =>
 					<li key={change}>
-						<span className={`badge ${pluginType}-badge`}>
-							{PLUGIN_TYPE_LABELS[pluginType] ?? pluginType}
-						</span>
-						<span>{change}</span>
+						{change}
+						{'pro' === pluginType && <span className="badge pro-badge">{__('Pro', 'code-snippets')}</span>}
 					</li>)
 			)}
 		</ul>
