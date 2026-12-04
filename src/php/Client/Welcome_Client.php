@@ -353,9 +353,6 @@ class Welcome_Client {
 					$entry = trim( str_replace( '(PRO)', '', str_replace( '*', '', $line ) ) );
 					$core_or_pro = false === strpos( $line, '(PRO)' ) ? 'core' : 'pro';
 
-					$entry = str_replace( '`', '', $entry );
-					$entry = preg_replace( '/\[(.+?)]\(.+?\)/', '$1', $entry );
-
 					if ( ! isset( $entries[ $section_type ][ $core_or_pro ] ) ) {
 						$entries[ $section_type ][ $core_or_pro ] = [ $entry ];
 					} else {

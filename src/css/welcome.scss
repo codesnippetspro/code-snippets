@@ -128,9 +128,10 @@
 	display: flex;
 	flex-flow: column;
 	align-items: flex-start;
-	gap: 20px;
+	gap: 16px;
 }
 
+// One card per version. The latest is open, older ones fold out.
 .code-snippets-changelog-version {
 	inline-size: 100%;
 	box-sizing: border-box;
@@ -140,56 +141,169 @@
 	.code-snippets-changelog-header {
 		display: flex;
 		flex-flow: row wrap;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: 8px 16px;
-		padding: 20px 24px;
-		border-block-end: 1px solid var(--cs-color-border-subtle);
+		align-items: center;
+		gap: 4px 16px;
+		padding: 16px 20px;
+		cursor: pointer;
+		list-style: none;
+		border-block-end: 1px solid transparent;
 
-		span {
+		&::-webkit-details-marker {
+			display: none;
+		}
+
+		h2 {
+			font-size: 16px;
+			font-weight: 600;
+		}
+
+		.code-snippets-changelog-chevron {
 			color: var(--cs-color-text-muted);
+			transition: transform .15s;
+
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
 		}
 	}
 
-	.code-snippets-changelog-body {
-		padding: 8px 24px 24px;
+	&[open] .code-snippets-changelog-header {
+		border-block-end-color: var(--cs-color-border-subtle);
+
+		.code-snippets-changelog-chevron {
+			transform: rotate(180deg);
+		}
+	}
+
+	.code-snippets-changelog-summary {
+		color: var(--cs-color-text-muted);
+		text-transform: lowercase;
+	}
+
+	.code-snippets-changelog-date {
+		color: var(--cs-color-text-muted);
+		margin-inline-start: auto;
+	}
+}
+
+// A section is a row: its name and number of changes on the left, the changes on the right.
+.code-snippets-changelog-section {
+	--changelog-section-color: var(--cs-color-text-muted);
+
+	display: grid;
+	grid-template-columns: 150px minmax(0, 1fr);
+	border-block-end: 1px solid var(--cs-color-border-subtle);
+
+	&:last-child {
+		border-block-end: 0;
+	}
+
+	&.changelog-section-added {
+		--changelog-section-color: var(--cs-color-primary-hover);
+	}
+
+	&.changelog-section-changed {
+		--changelog-section-color: var(--cs-color-accent);
+	}
+
+	&.changelog-section-security {
+		--changelog-section-color: var(--cs-color-error);
+	}
+
+	&.changelog-section-fixed {
+		--changelog-section-color: var(--cs-color-secondary);
 	}
 
 	h3 {
 		display: flex;
-		align-items: center;
-		gap: 8px;
-		font-size: 14px;
-		margin-block: 20px 10px;
+		align-items: flex-start;
+		gap: 6px;
+		font-size: 13px;
+		line-height: 20px;
+		margin: 0;
+		padding-block: 14px;
+		padding-inline: 14px 8px;
 
-		.dashicons {
-			color: var(--cs-color-text-muted);
-		}
+		// Section names break between words only, so a name is not split inside the narrow column.
+		overflow-wrap: normal;
+		border-inline-start: 3px solid var(--changelog-section-color);
+		background: var(--cs-color-surface-subtle);
+	}
+
+	.code-snippets-changelog-count {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		min-inline-size: 24px;
+		block-size: 20px;
+		box-sizing: border-box;
+		padding-inline: 6px;
+		border-radius: 5px;
+		background: var(--changelog-section-color);
+		color: #fff;
+		font-size: 12px;
+		font-weight: 700;
+		line-height: 1;
 	}
 
 	ul {
 		margin: 0;
-		padding-inline-start: 20px;
-		list-style: disc;
+		padding-block: 4px;
+		list-style: none;
 	}
 
 	li {
-		margin-block: 0 10px;
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		margin: 0;
+		padding: 10px 20px;
+		border-block-start: 1px solid var(--cs-color-surface-muted);
 
-		&:last-child {
-			margin-block-end: 0;
+		&:first-child {
+			border-block-start: 0;
 		}
 	}
 
-	// Entries from Pro start with the Pro label, in line with the text. Other entries have no label and no gap.
 	.badge {
-		margin-inline-end: 8px;
+		flex: none;
 		min-block-size: 20px;
-		vertical-align: middle;
 
 		// A capital letter sits above the middle of the line: lift the label to the centre of the text.
 		position: relative;
 		inset-block-start: -1px;
+	}
+
+	code {
+		font-size: 12px;
+		padding: 1px 5px;
+		border: 1px solid var(--cs-color-border-subtle);
+		border-radius: 4px;
+		background: var(--cs-color-surface-muted);
+	}
+
+	// On narrow screens the section name moves above its changes.
+	@media (width <= 782px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.code-snippets-changelog-credit {
+	color: var(--cs-color-text-secondary);
+
+	strong {
+		color: var(--cs-color-error);
+		font-weight: 600;
+	}
+
+	.dashicons {
+		font-size: 16px;
+		inline-size: 16px;
+		block-size: 16px;
+		vertical-align: -3px;
+		margin-inline: 2px 3px;
+		color: var(--cs-color-warning);
 	}
 }
 

@@ -191,7 +191,8 @@ final class Search_Index {
 			$sections,
 			function ( $change ) use ( &$changes ) {
 				if ( is_string( $change ) ) {
-					$changes[] = $change;
+					// Entries keep their inline code marks and links for the Welcome screen: search reads the text only.
+					$changes[] = preg_replace( '/\[(.+?)]\(.+?\)/', '$1', str_replace( '`', '', $change ) );
 				}
 			}
 		);
