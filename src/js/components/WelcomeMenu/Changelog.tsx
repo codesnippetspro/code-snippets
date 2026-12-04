@@ -20,7 +20,7 @@ const SECTION_ORDER: ChangelogSectionTitle[] = ['Added', 'Changed', 'Security', 
 const INLINE_MARKUP = /`(?<code>[^`]+)`|\[(?<text>[^\]]+)\]\((?<url>https?:\/\/[^)\s]+)\)/gu
 
 // The sentence that credits the person who reported an issue.
-const CREDIT = /(?<before>Thanks to )(?<name>.+?)(?<after> for responsibly disclosing this issue\.)/u
+const CREDIT = /(?<before>Thanks to )(?<name>.+?)(?<after> for responsibly disclosing (?:this issue|these issues)\.)/u
 
 const CHANGELOG_DATA = window.CODE_SNIPPETS_WELCOME?.changelog
 
