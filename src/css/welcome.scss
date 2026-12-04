@@ -98,20 +98,10 @@
 	}
 }
 
-// Partner logos are shown whole, in a box of the same size for every partner.
+// Partner logos are square: they fill the top of the card, whole, in a box of the same size for every partner.
 .code-snippets-partners {
 	figure {
-		aspect-ratio: auto;
-		block-size: 160px;
-		box-sizing: border-box;
-		padding: 24px;
-		background: var(--cs-color-surface);
-
-		img {
-			position: static;
-			display: block;
-			object-fit: contain;
-		}
+		aspect-ratio: 1;
 	}
 
 	.code-snippets-header-wrapper {
