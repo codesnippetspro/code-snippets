@@ -338,7 +338,18 @@ class Welcome_Client {
 					$section_type = 'Other';
 				}
 
+				// Long entries are wrapped: a line that does not start a new list item continues the entry before it.
+				$entry_lines = [];
+
 				foreach ( array_slice( $lines, 1 ) as $line ) {
+					if ( $entry_lines && ! preg_match( '/^[*-]\s/', $line ) ) {
+						$entry_lines[ count( $entry_lines ) - 1 ] .= ' ' . $line;
+					} else {
+						$entry_lines[] = $line;
+					}
+				}
+
+				foreach ( $entry_lines as $line ) {
 					$entry = trim( str_replace( '(PRO)', '', str_replace( '*', '', $line ) ) );
 					$core_or_pro = false === strpos( $line, '(PRO)' ) ? 'core' : 'pro';
 
