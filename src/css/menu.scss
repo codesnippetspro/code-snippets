@@ -57,3 +57,12 @@
 		box-shadow: none;
 	}
 }
+
+// Plugin notices also show on the Dashboard and Plugins screens, where only this stylesheet is loaded.
+.code-snippets-notice .notice-dismiss {
+	inset-block-start: 0;
+	inset-inline-end: 0;
+	position: absolute;
+	transform: none;
+	text-decoration: none;
+}
