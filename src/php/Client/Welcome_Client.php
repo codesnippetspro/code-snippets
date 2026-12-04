@@ -18,7 +18,7 @@ class Welcome_Client {
 	 *
 	 * @var string
 	 */
-	protected const WELCOME_JSON_URL = 'https://codesnippets.pro/wp-content/uploads/cs_welcome/cs_welcome.json';
+	protected const WELCOME_JSON_URL = 'https://codesnippets.cloud/plugin/welcome-content.json';
 
 	/**
 	 * Limit of number of items to display when loading lists of items.
