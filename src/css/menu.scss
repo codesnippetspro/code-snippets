@@ -1,4 +1,5 @@
 @use 'common/theme';
+@use 'common/notice-dismiss';
 
 #adminmenu {
 	.toplevel_page_snippets div.wp-menu-image::before {
@@ -56,13 +57,4 @@
 	.wp-submenu a[href='admin.php?page=code_snippets_upgrade']:hover {
 		box-shadow: none;
 	}
-}
-
-// Plugin notices also show on the Dashboard and Plugins screens, where only this stylesheet is loaded.
-.code-snippets-notice .notice-dismiss {
-	inset-block-start: 0;
-	inset-inline-end: 0;
-	position: absolute;
-	transform: none;
-	text-decoration: none;
 }

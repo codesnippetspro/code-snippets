@@ -1,0 +1,15 @@
+// The dismiss control of every plugin notice. This is the only place it is styled: the partial is part of
+// menu.scss, which is loaded on every admin screen, so the rule reaches notices on all of them.
+:is(.code-snippets-notice, .code-snippets-promotion) .notice-dismiss {
+	inset-block-start: 0;
+	inset-inline-end: 0;
+	position: absolute;
+	transform: none;
+
+	&,
+	&:hover,
+	&:focus,
+	&:active {
+		text-decoration: none;
+	}
+}
