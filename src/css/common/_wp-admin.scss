@@ -186,6 +186,36 @@ body.wp-admin {
 	line-height: 1;
 }
 
+// One icon treatment for the plugin's buttons: a 20px icon (16px in small buttons) centred on the text, with the
+// same gap to the label. Text-style buttons, navigation tabs and badges lay out their own icons and are left out.
+.wp-core-ui :is(.wrap, .code-snippets-preview-modal, .code-snippets-modal) .button:not(.button-link, .nav-tab-button, .badge) {
+	&:has(> .dashicons) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+	}
+
+	> .dashicons {
+		flex: none;
+		inline-size: 20px;
+		block-size: 20px;
+		font-size: 20px;
+	}
+
+	&.button-small {
+		&:has(> .dashicons) {
+			gap: 5px;
+		}
+
+		> .dashicons {
+			inline-size: 16px;
+			block-size: 16px;
+			font-size: 16px;
+		}
+	}
+}
+
 // The Screen Options panel sits outside the page wrapper, in WordPress' own
 // screen meta region. These stylesheets are only loaded on the plugin's screens,
 // so its checkboxes are styled to match the ones in the page below it.
