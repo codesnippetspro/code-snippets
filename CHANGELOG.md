@@ -3,39 +3,32 @@
 ## [4.2.0] (2026-12-03)
 
 ### Security
-* Snippet code shown with the source shortcode or block is now hidden until "Show this code publicly" is turned on for
-  that snippet. Thanks to Michele Cerreta (Pizero) for responsibly disclosing this issue.
-* Improved checks on when a snippet counts as being edited, so it only applies to requests from users who can edit
-  snippets. Thanks to Michele Cerreta (Pizero) for responsibly disclosing this issue.
-* Improved the permission check for the recently active snippets list on multisite. Thanks to Michele Cerreta (Pizero)
-  for responsibly disclosing this issue.
-* Improved the safety of importing snippets from XML files on older PHP versions. Thanks to dxlerYT for responsibly
-  disclosing this issue.
+* Security hardening for how snippet code is shown on the site, for permission checks and for imports. Thanks to Michele
+  Cerreta (Pizero) and dxlerYT for responsibly disclosing these issues.
 
 ### Added
 * What's new, Changelog and Resources tabs on the Welcome screen.
 * A Security Scan section in the snippet editor that introduces the Pro scanner.
 
 ### Changed
+* Snippet code shown with the source shortcode or block now needs "Show this code publicly" turned on for that snippet.
 * "Evaluate PHP code" and "Evaluate additional shortcode tags" are now settings of each content snippet instead of
   shortcode attributes. The update sets them from each snippet's code, and a notice lists the snippets to check.
-* Tested up to WordPress 7.2.
-* Improved compatibility with the WordPress.org Plugin Check tool.
+* More consistent buttons, notices, tooltips and tables across the plugin's screens.
+* Tested up to WordPress 7.2, with better compatibility with the WordPress.org Plugin Check tool.
 
 ### Fixed
-* Fixed Save and Activate and Save and Deactivate not changing a snippet's status in Safari, and pressing Enter in the
-  title field deactivating an active snippet.
-* Fixed the CSS editor flagging valid `fr` units, custom properties and `var()` values as errors.
-* Fixed code in the snippet preview overlapping the line numbers.
-* Fixed the Snippets screen failing to load when its stored welcome data is damaged, and an empty promotional bar
-  appearing when a banner has no text.
-* Fixed Complete Uninstall removing shared snippets and settings while the other edition (Free or Pro) is still
-  installed, and a crash when deleting both editions in one bulk action.
-* Fixed Complete Uninstall leaving network options behind on multisite.
-* Fixed bulk actions on a subsite's snippets list also acting on a shared network snippet with the same ID.
-* Fixed a snippets table upgrade that did not complete never being tried again on multisite, and the network table not
-  being created when a network's first request reaches a subsite.
-* Fixed the list of plugins to migrate from failing to load on WordPress versions before 6.8.
+* Fixed Save and Activate and Save and Deactivate in Safari, and pressing Enter in the title field deactivating an
+  active snippet.
+* Fixed error checking in the code editor: valid CSS such as `fr` units and `var()` is no longer flagged, and CSS is
+  checked again on WordPress 7.1 and later.
+* Fixed the snippet preview: code overlapping the line numbers, and PHP line numbers not matching the editor.
+* Fixed Complete Uninstall removing shared data while the other edition is still installed, failing when both are
+  deleted together, and leaving network options behind.
+* Fixed multisite: bulk actions on a subsite reaching a network snippet with the same ID, and a snippets table upgrade
+  or the network table not being completed.
+* Fixed the Snippets screen failing to load with damaged welcome data, and the list of plugins to migrate from failing
+  to load on WordPress before 6.8.
 * Fixed content shortcodes on one page showing different copies of a snippet with file-based execution.
 
 ## [4.1.1] (2026-11-25)
