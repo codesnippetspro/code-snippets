@@ -91,6 +91,14 @@ body.wp-admin {
 		}
 	}
 
+	// Every button of the plugin shares one typeface, whatever its size or colour. The rules below
+	// set the size, weight and height: 14px and the control height by default, with `.button-small`
+	// and `.button-large` as deliberate size variants of the same typography.
+	.button,
+	.page-title-action {
+		font-family: inherit;
+	}
+
 	// Secondary buttons: token geometry, the grey fill and the brand accent border/text in
 	// place of WP 7.0's transparent + modern-blue treatment. `.button-primary` is excluded
 	// so its solid fill below is not overwritten. The line-height centres text vertically
