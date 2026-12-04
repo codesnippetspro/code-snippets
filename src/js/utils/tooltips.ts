@@ -61,7 +61,15 @@ interface Placement {
 	fits: boolean
 }
 
-const getPlacement = (side: TooltipSide, anchor: DOMRect, width: number, height: number, isRtl: boolean): Placement => {
+interface PlacementRequest {
+	side: TooltipSide
+	anchor: DOMRect
+	width: number
+	height: number
+	isRtl: boolean
+}
+
+const getPlacement = ({ side, anchor, width, height, isRtl }: PlacementRequest): Placement => {
 	const viewportWidth = document.documentElement.clientWidth
 	const viewportHeight = document.documentElement.clientHeight
 	const centerX = anchor.left + anchor.width / HALF
@@ -94,7 +102,13 @@ const getPlacement = (side: TooltipSide, anchor: DOMRect, width: number, height:
 	}
 }
 
-const applyPlacement = (tooltip: HTMLElement, side: TooltipSide, { top, left, arrowTop, arrowLeft }: Placement) => {
+interface PlacedTooltip {
+	tooltip: HTMLElement
+	side: TooltipSide
+	placement: Placement
+}
+
+const applyPlacement = ({ tooltip, side, placement: { top, left, arrowTop, arrowLeft } }: PlacedTooltip) => {
 	tooltip.setAttribute(SIDE_ATTRIBUTE, side)
 	tooltip.style.setProperty('--cs-tooltip-top', `${top}px`)
 	tooltip.style.setProperty('--cs-tooltip-left', `${left}px`)
@@ -117,13 +131,13 @@ const positionTooltip = (tooltip: HTMLElement) => {
 	const isRtl = 'rtl' === getComputedStyle(tooltip).direction
 
 	const requestedSide = getRequestedSide(tooltip)
-	const requested = getPlacement(requestedSide, anchor, width, height, isRtl)
-	const opposite = getPlacement(OPPOSITE_SIDES[requestedSide], anchor, width, height, isRtl)
+	const requested = getPlacement({ side: requestedSide, anchor, width, height, isRtl })
+	const opposite = getPlacement({ side: OPPOSITE_SIDES[requestedSide], anchor, width, height, isRtl })
 	const [side, placement] = !requested.fits && opposite.fits
 		? [OPPOSITE_SIDES[requestedSide], opposite]
 		: [requestedSide, requested]
 
-	applyPlacement(tooltip, side, placement)
+	applyPlacement({ tooltip, side, placement })
 
 	// An ancestor that is transformed or filtered becomes the reference for fixed positions in
 	// place of the window. Measure where the tooltip ended up and take the difference off.
@@ -132,12 +146,16 @@ const positionTooltip = (tooltip: HTMLElement) => {
 	const offsetLeft = actual.left - placement.left
 
 	if (1 <= Math.abs(offsetTop) || 1 <= Math.abs(offsetLeft)) {
-		applyPlacement(tooltip, side, {
-			...placement,
-			top: placement.top - offsetTop,
-			left: placement.left - offsetLeft,
-			arrowTop: placement.arrowTop - offsetTop,
-			arrowLeft: placement.arrowLeft - offsetLeft
+		applyPlacement({
+			tooltip,
+			side,
+			placement: {
+				...placement,
+				top: placement.top - offsetTop,
+				left: placement.left - offsetLeft,
+				arrowTop: placement.arrowTop - offsetTop,
+				arrowLeft: placement.arrowLeft - offsetLeft
+			}
 		})
 	}
 }
