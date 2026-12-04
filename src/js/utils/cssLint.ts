@@ -36,6 +36,12 @@ export const maskModernCss = (code: string): string =>
 const isVarFalsePositive = (message: CSSLintMessage): boolean =>
 	'known-properties' === message.rule.id && message.message.includes('var(')
 
+/**
+ * Check CSS with the CSSLint copy WordPress loads on the page, if there is one.
+ */
+export const getCssAnnotations = (text: string, options?: unknown): CssLintAnnotation[] =>
+	'CSSLint' in window ? lintCss((<{ CSSLint: CSSLintInstance }><unknown>window).CSSLint, text, options) : []
+
 export const lintCss = (cssLint: CSSLintInstance, text: string, options?: unknown): CssLintAnnotation[] =>
 	cssLint.verify(maskModernCss(text), options).messages
 		.filter(message => !isVarFalsePositive(message))

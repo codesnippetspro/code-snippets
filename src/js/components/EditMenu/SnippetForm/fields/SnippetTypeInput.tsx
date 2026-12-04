@@ -5,6 +5,7 @@ import Select from 'react-select'
 import { useSnippetForm } from '../WithSnippetFormContext'
 import { SNIPPET_TYPES, SNIPPET_TYPE_SCOPES } from '../../../../types/Snippet'
 import { isLicensed } from '../../../../utils/screen'
+import { getCssAnnotations } from '../../../../utils/cssLint'
 import { SNIPPET_TYPE_LABELS, getSnippetType, isProType } from '../../../../utils/snippets/snippets'
 import { Badge } from '../../../common/Badge'
 import type { FormatOptionLabelContext, StylesConfig } from 'react-select'
@@ -27,20 +28,38 @@ const EDITOR_MODES: Record<SnippetCodeType, string> = {
 const LINT_GUTTER = 'CodeMirror-lint-markers'
 
 /**
- * Turn the editor's error checking on or off for the current mode.
+ * Options for the editor's error checking for a snippet type, or false for a type that is not checked.
+ *
+ * CSS names its checker here: the one registered for the CSS mode can be replaced by the checker WordPress ships,
+ * depending on the order the page's scripts load in, and that one reports modern CSS as errors.
+ */
+const getLintOptions = (snippetType: SnippetType): object | false => {
+	switch (snippetType) {
+		case 'css':
+			return { getAnnotations: (text: string) => getCssAnnotations(text, {}) }
+		case 'php':
+			return {}
+		default:
+			return false
+	}
+}
+
+/**
+ * Set the editor's error checking for a snippet type.
  *
  * The option is given as an object: WordPress replaces a plain `true` with the options the editor was created with,
  * which turns checking off again when the editor started with a type that has none. WordPress removes the marker
  * gutter when checking is turned off, so it is put back here.
  */
-const setEditorLinting = (codeEditor: Editor, isEnabled: boolean) => {
+const setEditorLinting = (codeEditor: Editor, snippetType: SnippetType) => {
+	const lintOptions = getLintOptions(snippetType)
 	const gutters = codeEditor.getOption('gutters') ?? []
 
-	if (isEnabled && !gutters.includes(LINT_GUTTER)) {
+	if (lintOptions && !gutters.includes(LINT_GUTTER)) {
 		codeEditor.setOption('gutters', [LINT_GUTTER, ...gutters])
 	}
 
-	codeEditor.setOption('lint' as keyof EditorConfiguration, isEnabled ? {} : false)
+	codeEditor.setOption('lint' as keyof EditorConfiguration, lintOptions)
 }
 
 const OPTIONS: SelectOption<SnippetType>[] =
@@ -91,7 +110,7 @@ export const SnippetTypeInput: React.FC<SnippetTypeInputProps> = ({ setIsUpgrade
 				codeEditor.setOption('mode', EDITOR_MODES[snippetType])
 			}
 
-			setEditorLinting(codeEditor, 'php' === snippetType || 'css' === snippetType)
+			setEditorLinting(codeEditor, snippetType)
 			codeEditor.refresh()
 		}
 	}, [codeEditorInstance, snippetType])
