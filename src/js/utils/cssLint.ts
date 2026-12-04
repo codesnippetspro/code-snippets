@@ -40,9 +40,15 @@ const isVarFalsePositive = (message: CSSLintMessage): boolean =>
  * Check CSS with the CSSLint copy WordPress loads on the page, if there is one.
  */
 export const getCssAnnotations = (text: string, options?: unknown): CssLintAnnotation[] =>
-	'CSSLint' in window ? lintCss((<{ CSSLint: CSSLintInstance }><unknown>window).CSSLint, text, options) : []
+	'CSSLint' in window ? lintCss({ cssLint: (<{ CSSLint: CSSLintInstance }><unknown>window).CSSLint, text, options }) : []
 
-export const lintCss = (cssLint: CSSLintInstance, text: string, options?: unknown): CssLintAnnotation[] =>
+interface CssLintRequest {
+	cssLint: CSSLintInstance
+	text: string
+	options?: unknown
+}
+
+const lintCss = ({ cssLint, text, options }: CssLintRequest): CssLintAnnotation[] =>
 	cssLint.verify(maskModernCss(text), options).messages
 		.filter(message => !isVarFalsePositive(message))
 		.map(message => ({
