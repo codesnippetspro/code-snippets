@@ -181,11 +181,15 @@
 		}
 	}
 
-	// Entries from Pro end with the Pro label, so the text of every entry starts at the same place.
+	// Entries from Pro start with the Pro label, in line with the text. Other entries have no label and no gap.
 	.badge {
-		margin-inline-start: 8px;
+		margin-inline-end: 8px;
 		min-block-size: 20px;
-		vertical-align: text-bottom;
+		vertical-align: middle;
+
+		// A capital letter sits above the middle of the line: lift the label to the centre of the text.
+		position: relative;
+		inset-block-start: -1px;
 	}
 }
 

@@ -40,8 +40,8 @@ const ChangelogSection: React.FC<ChangelogSectionProps> = ({ section, entries })
 			{Object.entries(entries).map(([pluginType, changes]) =>
 				changes.map(change =>
 					<li key={change}>
-						{change}
 						{'pro' === pluginType && <span className="badge pro-badge">{__('Pro', 'code-snippets')}</span>}
+						{change}
 					</li>)
 			)}
 		</ul>
