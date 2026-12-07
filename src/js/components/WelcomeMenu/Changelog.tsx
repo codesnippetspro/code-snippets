@@ -9,7 +9,7 @@ const CHANGELOG_LABELS: Record<ChangelogSectionTitle, string> = {
 	Deprecated: __('Deprecated features', 'code-snippets'),
 	Removed: __('Removed features', 'code-snippets'),
 	Fixed: __('Bug fixes', 'code-snippets'),
-	Security: __('Security updates', 'code-snippets'),
+	Security: __('Security', 'code-snippets'),
 	Other: __('Other', 'code-snippets')
 }
 
