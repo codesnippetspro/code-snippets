@@ -3,8 +3,8 @@
 namespace Code_Snippets\Client;
 
 use Code_Snippets\UnitTestCase;
-use WP_Filesystem_Direct;
-use const Code_Snippets\PLUGIN_FILE;
+use ReflectionClass;
+use ReflectionException;
 
 /**
  * Tests for reading the welcome screen data.
@@ -12,6 +12,72 @@ use const Code_Snippets\PLUGIN_FILE;
  * @group welcome
  */
 class Welcome_Client_Test extends UnitTestCase {
+
+	/**
+	 * All remote news items remain available to the welcome screen.
+	 *
+	 * @return void
+	 * @throws ReflectionException If the reflected class or member does not exist.
+	 */
+	public function test_preserves_all_hero_items() {
+		$items = [
+			[
+				'name' => 'First',
+				'follow_url' => 'https://example.com/first',
+				'image_url' => 'https://example.com/first.png',
+			],
+			[
+				'name' => 'Second',
+				'follow_url' => 'https://example.com/second',
+				'image_url' => 'https://example.com/second.png',
+			],
+		];
+		$reflection = new ReflectionClass( Welcome_Client::class );
+		$client = $reflection->newInstanceWithoutConstructor();
+		$parser = $reflection->getMethod( 'parse_hero_item' );
+
+		if ( version_compare( PHP_VERSION, '8.1.0', '<' ) ) {
+			$parser->setAccessible( true );
+		}
+
+		$data = $reflection->getProperty( 'welcome_data' );
+
+		if ( version_compare( PHP_VERSION, '8.1.0', '<' ) ) {
+			$data->setAccessible( true );
+		}
+
+		$data->setValue( $client, [ 'hero-item' => $parser->invoke( $client, $items ) ] );
+
+		$this->assertSame( $items, $client->get_hero_items() );
+		$this->assertSame( $items[0], $client->get_hero_item() );
+	}
+
+	/**
+	 * Previously cached single items remain readable.
+	 *
+	 * @return void
+	 *
+	 * @throws ReflectionException If the reflected class or property does not exist.
+	 */
+	public function test_reads_legacy_cached_hero_item() {
+		$item = [
+			'name'       => 'Cached',
+			'follow_url' => '',
+			'image_url'  => '',
+		];
+		$reflection = new ReflectionClass( Welcome_Client::class );
+		$client = $reflection->newInstanceWithoutConstructor();
+
+		$data = $reflection->getProperty( 'welcome_data' );
+
+		if ( version_compare( PHP_VERSION, '8.1.0', '<' ) ) {
+			$data->setAccessible( true );
+		}
+
+		$data->setValue( $client, [ 'hero-item' => $item ] );
+
+		$this->assertSame( [ $item ], $client->get_hero_items() );
+	}
 
 	/**
 	 * A release heading with a status label in place of a date is read with that label.
@@ -81,5 +147,85 @@ class Welcome_Client_Test extends UnitTestCase {
 		$this->assertSame( '2026-12-01 00:00', $banner['end_datetime']->format( 'Y-m-d H:i' ) );
 		$this->assertSame( [ 'Only feature' ], array_column( $client->get_features(), 'title' ) );
 		$this->assertSame( [], $client->get_partners() );
+	}
+
+	/**
+	 * A news list from the feed with an entry that is not a list keeps only the readable entries.
+	 *
+	 * @return void
+	 */
+	public function test_damaged_news_entries_from_the_feed_are_skipped(): void {
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$feed = [ 'hero-item' => [ 'damaged', [ 'name' => 'Kept' ] ] ];
+
+		$respond = static function () use ( $feed ) {
+			return [
+				'headers'  => [],
+				'body'     => wp_json_encode( $feed ),
+				'response' => [
+					'code'    => 200,
+					'message' => 'OK',
+				],
+				'cookies'  => [],
+			];
+		};
+
+		add_filter( 'pre_http_request', $respond );
+		$client = new Welcome_Client();
+		remove_filter( 'pre_http_request', $respond );
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$this->assertSame( [ 'Kept' ], array_column( $client->get_hero_items(), 'name' ) );
+	}
+
+	/**
+	 * Stored welcome data with a banner that is not a list is read as having no banner.
+	 *
+	 * @return void
+	 */
+	public function test_damaged_stored_banner_is_read_as_no_banner(): void {
+		set_transient( 'code_snippets_welcome_data', [ 'banner' => 'damaged' ] );
+
+		$banner = ( new Welcome_Client() )->get_banner();
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$this->assertSame( [], $banner );
+	}
+
+	/**
+	 * Damaged parts of the stored welcome data are read as empty, and damaged banner fields as empty values.
+	 *
+	 * @return void
+	 */
+	public function test_damaged_stored_welcome_data_is_read_as_empty(): void {
+		set_transient(
+			'code_snippets_welcome_data',
+			[
+				'hero-item' => 'damaged',
+				'features'  => 'damaged',
+				'partners'  => 3,
+				'changelog' => 'damaged',
+				'banner'    => [
+					'key'            => [ 'not', 'a', 'key' ],
+					'headline_free'  => [ 'not text' ],
+					'text_free'      => 'Shown text',
+					'start_datetime' => 'not a date',
+				],
+			]
+		);
+
+		$client = new Welcome_Client();
+		$banner = $client->get_banner();
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$this->assertSame( [], $client->get_hero_item() );
+		$this->assertSame( [], $client->get_features() );
+		$this->assertSame( [], $client->get_partners() );
+		$this->assertSame( [], $client->get_changelog() );
+		$this->assertSame( '', $banner['key'] );
+		$this->assertSame( '', $banner['headline_free'] );
+		$this->assertSame( 'Shown text', $banner['text_free'] );
+		$this->assertNull( $banner['start_datetime'] );
 	}
 }

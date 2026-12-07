@@ -51,12 +51,12 @@ class Insert_Headers_And_Footers_Plugin_Importer extends Plugin_Importer {
 	}
 
 	/**
-	 * Check if the 'Insert Headers and Footers' plugin is active.
+	 * Get the main file of the 'Insert Headers and Footers' plugin, relative to the plugins directory.
 	 *
-	 * @return bool
+	 * @return string
 	 */
-	public static function is_active(): bool {
-		return is_plugin_active( 'insert-headers-and-footers/ihaf.php' );
+	public static function get_plugin_file(): string {
+		return 'insert-headers-and-footers/ihaf.php';
 	}
 
 	/**
@@ -95,7 +95,7 @@ class Insert_Headers_And_Footers_Plugin_Importer extends Plugin_Importer {
 				'title' => $snippet_item->post_title,
 			];
 
-			$data[] = apply_filters( 'wpcode_export_snippet_data', $snippet_data, $snippet );
+			$data[] = apply_filters( 'wpcode_export_snippet_data', $snippet_data, $snippet ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPCode's own hook, applied as its exporter does.
 		}
 
 		return array_reverse( $data );

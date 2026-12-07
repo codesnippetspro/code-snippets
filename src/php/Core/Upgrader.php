@@ -8,12 +8,30 @@ use WP_User;
 use function Code_Snippets\clean_snippets_cache;
 use function Code_Snippets\flush_versioned_cache_groups;
 use function Code_Snippets\code_snippets;
+use function Code_Snippets\get_snippets;
 use function Code_Snippets\save_snippet;
+use function Code_Snippets\snippet_code_has_php;
+use function Code_Snippets\snippet_code_has_shortcode;
+use function Code_Snippets\Utils\get_self_option;
+use function Code_Snippets\Utils\update_self_option;
+use const Code_Snippets\SNIPPET_SETTING_OPTIONS;
 
 /**
  * Manages upgrade tasks such as deleting and updating options
  */
 class Upgrader {
+
+	/**
+	 * Transient set while a failed table upgrade waits to be tried again.
+	 */
+	public const TABLE_UPGRADE_WAIT = 'code_snippets_table_upgrade_wait';
+
+	/**
+	 * Seconds to wait before trying a failed table upgrade again, so a table that cannot be changed is not retried on
+	 * every request.
+	 */
+	private const TABLE_UPGRADE_RETRY_DELAY = 300;
+
 
 	/**
 	 * Option recording the plugin version that last wrote to the cache.
@@ -33,6 +51,16 @@ class Upgrader {
 	 * @var string
 	 */
 	private string $current_version;
+
+	/**
+	 * Option recording that the per-snippet settings were set up for the snippets that already existed.
+	 */
+	public const SETTINGS_MIGRATED_OPTION = 'code_snippets_snippet_settings_migrated';
+
+	/**
+	 * Option holding what that set-up changed, for the notice shown to snippet managers afterwards.
+	 */
+	public const SETTINGS_NOTICE_OPTION = 'code_snippets_snippet_settings_notice';
 
 	/**
 	 * Class constructor
@@ -56,9 +84,86 @@ class Upgrader {
 		// Always run multisite upgrades, even if not on the main site, as sub-sites depend on the network snippet table.
 		if ( is_multisite() ) {
 			$this->do_multisite_upgrades();
+			$this->migrate_snippet_settings( true );
 		}
 
 		$this->do_site_upgrades();
+		$this->migrate_snippet_settings( false );
+	}
+
+	/**
+	 * Choose the per-snippet settings of the snippets that existed before those settings did, once.
+	 *
+	 * Content snippets keep working as their code needs: PHP runs where the code contains PHP, and shortcodes are
+	 * processed where it contains shortcodes. No snippet has its source shown publicly until a snippet manager allows it.
+	 *
+	 * @param bool $network Whether to set up the network-wide snippets.
+	 *
+	 * @return void
+	 */
+	private function migrate_snippet_settings( bool $network ): void {
+		if ( get_self_option( $network, self::SETTINGS_MIGRATED_OPTION ) ) {
+			return;
+		}
+
+		$lists = [];
+
+		foreach ( SNIPPET_SETTING_OPTIONS as $setting => $option ) {
+			$stored = get_self_option( $network, $option, [] );
+			$lists[ $setting ] = is_array( $stored ) ? $stored : [];
+		}
+
+		$changes = [
+			'snippets'           => 0,
+			'run_php'            => [],
+			'process_shortcodes' => [],
+			'unchanged'          => [],
+		];
+
+		foreach ( get_snippets( [], $network ) as $snippet ) {
+			++$changes['snippets'];
+
+			if ( 'content' !== $snippet->scope ) {
+				continue;
+			}
+
+			$settings = [
+				'public_source'      => false,
+				'run_php'            => snippet_code_has_php( $snippet->code ),
+				'process_shortcodes' => snippet_code_has_shortcode( $snippet->code ),
+			];
+
+			foreach ( $settings as $setting => $value ) {
+				if ( $value ) {
+					$lists[ $setting ][ $snippet->id ] = true;
+				} else {
+					unset( $lists[ $setting ][ $snippet->id ] );
+				}
+			}
+
+			foreach ( [ 'run_php', 'process_shortcodes' ] as $setting ) {
+				if ( $settings[ $setting ] ) {
+					$changes[ $setting ][] = $snippet->id;
+				}
+			}
+
+			if ( ! $settings['run_php'] && ! $settings['process_shortcodes'] ) {
+				$changes['unchanged'][] = $snippet->id;
+			}
+		}
+
+		foreach ( SNIPPET_SETTING_OPTIONS as $setting => $option ) {
+			update_self_option( $network, $option, $lists[ $setting ] );
+		}
+
+		if ( $changes['snippets'] ) {
+			update_self_option( $network, self::SETTINGS_NOTICE_OPTION, $changes );
+		}
+
+		clean_snippets_cache( code_snippets()->db->get_table_name( $network ) );
+
+		// Set last, so a run that stops part-way is repeated in full on the next request.
+		update_self_option( $network, self::SETTINGS_MIGRATED_OPTION, true );
 	}
 
 	/**
@@ -100,14 +205,22 @@ class Upgrader {
 			return;
 		}
 
+		// The version is recorded only once the table is up to date, so a failed upgrade is tried again a little later.
+		if ( get_transient( self::TABLE_UPGRADE_WAIT ) ) {
+			return;
+		}
+
+		if ( ! $this->db->create_table( $table_name ) ) {
+			set_transient( self::TABLE_UPGRADE_WAIT, true, self::TABLE_UPGRADE_RETRY_DELAY );
+			return;
+		}
+
 		// Update the plugin version stored in the database.
 		$updated = update_option( 'code_snippets_version', $this->current_version );
 
 		if ( ! $updated ) {
 			return; // Bail if the data was not successfully saved to prevent this process from repeating.
 		}
-
-		$this->db->create_table( $table_name );
 
 		// Remove outdated user meta.
 		if ( version_compare( $prev_version, '2.14.1', '<' ) ) {
@@ -177,8 +290,15 @@ class Upgrader {
 			return;
 		}
 
-		// Always attempt to create or upgrade the database tables.
-		$this->db->create_table( $table_name );
+		// The version is recorded only once the table is up to date, so a failed upgrade is tried again a little later.
+		if ( get_site_transient( self::TABLE_UPGRADE_WAIT ) ) {
+			return;
+		}
+
+		if ( ! $this->db->create_table( $table_name ) ) {
+			set_site_transient( self::TABLE_UPGRADE_WAIT, true, self::TABLE_UPGRADE_RETRY_DELAY );
+			return;
+		}
 
 		// Update the plugin version stored in the database.
 		update_site_option( 'code_snippets_version', $this->current_version );
@@ -217,6 +337,7 @@ class Upgrader {
 
 		foreach ( $scopes as $scope_number => $scope_name ) {
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching, will flush at end of process.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The plugin's own table, named from $wpdb->prefix; any values are prepared.
 			$wpdb->query(
 				$wpdb->prepare(
 					"UPDATE $table_name SET scope = %s WHERE scope = %d",
@@ -224,6 +345,7 @@ class Upgrader {
 					$scope_number
 				)
 			);
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		}
 	}
 
@@ -257,10 +379,11 @@ class Upgrader {
 			),
 			array(
 				'name'  => esc_html__( 'Current year', 'code-snippets' ),
-				'code'  => "<?php echo date( 'Y' ); ?>",
-				'desc'  => esc_html__( 'Shortcode for inserting the current year into a post or page..', 'code-snippets' ) . $tag,
-				'tags'  => array( 'sample', 'dates' ),
-				'scope' => 'content',
+				'code'    => "<?php echo date( 'Y' ); ?>",
+				'desc'    => esc_html__( 'Shortcode for inserting the current year into a post or page..', 'code-snippets' ) . $tag,
+				'tags'    => array( 'sample', 'dates' ),
+				'scope'   => 'content',
+				'run_php' => true,
 			),
 		);
 

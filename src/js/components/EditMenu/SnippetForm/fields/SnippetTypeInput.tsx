@@ -5,13 +5,14 @@ import Select from 'react-select'
 import { useSnippetForm } from '../WithSnippetFormContext'
 import { SNIPPET_TYPES, SNIPPET_TYPE_SCOPES } from '../../../../types/Snippet'
 import { isLicensed } from '../../../../utils/screen'
+import { getCssAnnotations } from '../../../../utils/cssLint'
 import { SNIPPET_TYPE_LABELS, getSnippetType, isProType } from '../../../../utils/snippets/snippets'
 import { Badge } from '../../../common/Badge'
 import type { FormatOptionLabelContext, StylesConfig } from 'react-select'
 import type { Dispatch, SetStateAction } from 'react'
 import type { SnippetCodeType, SnippetType } from '../../../../types/Snippet'
 import type { SelectOption } from '../../../../types/SelectOption'
-import type { EditorConfiguration } from 'codemirror'
+import type { Editor, EditorConfiguration } from 'codemirror'
 
 export interface SnippetTypeInputProps {
 	setIsUpgradeDialogOpen: Dispatch<SetStateAction<boolean>>
@@ -22,6 +23,43 @@ const EDITOR_MODES: Record<SnippetCodeType, string> = {
 	js: 'javascript',
 	php: 'text/x-php',
 	html: 'application/x-httpd-php'
+}
+
+const LINT_GUTTER = 'CodeMirror-lint-markers'
+
+/**
+ * Options for the editor's error checking for a snippet type, or false for a type that is not checked.
+ *
+ * CSS names its checker here: the one registered for the CSS mode can be replaced by the checker WordPress ships,
+ * depending on the order the page's scripts load in, and that one reports modern CSS as errors.
+ */
+const getLintOptions = (snippetType: SnippetType): object | false => {
+	switch (snippetType) {
+		case 'css':
+			return { getAnnotations: (text: string) => getCssAnnotations(text, {}) }
+		case 'php':
+			return {}
+		default:
+			return false
+	}
+}
+
+/**
+ * Set the editor's error checking for a snippet type.
+ *
+ * The option is given as an object: WordPress replaces a plain `true` with the options the editor was created with,
+ * which turns checking off again when the editor started with a type that has none. WordPress removes the marker
+ * gutter when checking is turned off, so it is put back here.
+ */
+const setEditorLinting = (codeEditor: Editor, snippetType: SnippetType) => {
+	const lintOptions = getLintOptions(snippetType)
+	const gutters = codeEditor.getOption('gutters') ?? []
+
+	if (lintOptions && !gutters.includes(LINT_GUTTER)) {
+		codeEditor.setOption('gutters', [LINT_GUTTER, ...gutters])
+	}
+
+	codeEditor.setOption('lint' as keyof EditorConfiguration, lintOptions)
 }
 
 const OPTIONS: SelectOption<SnippetType>[] =
@@ -68,15 +106,12 @@ export const SnippetTypeInput: React.FC<SnippetTypeInputProps> = ({ setIsUpgrade
 		if (codeEditorInstance) {
 			const codeEditor = codeEditorInstance.codemirror
 
-			codeEditor.setOption(
-				'lint' as keyof EditorConfiguration,
-				'php' === snippetType || 'css' === snippetType
-			)
-
 			if ('cond' !== snippetType && EDITOR_MODES[snippetType]) {
 				codeEditor.setOption('mode', EDITOR_MODES[snippetType])
-				codeEditor.refresh()
 			}
+
+			setEditorLinting(codeEditor, snippetType)
+			codeEditor.refresh()
 		}
 	}, [codeEditorInstance, snippetType])
 

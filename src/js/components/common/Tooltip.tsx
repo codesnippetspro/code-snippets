@@ -2,7 +2,10 @@ import React, { useId } from 'react'
 import classnames from 'classnames'
 import { __ } from '@wordpress/i18n'
 import { trimTrailingChar } from '../../utils/text'
+import { installTooltipPositioning } from '../../utils/tooltips'
 import type { ReactNode } from 'react'
+
+installTooltipPositioning()
 
 export interface TooltipProps {
 	block?: boolean
@@ -13,6 +16,7 @@ export interface TooltipProps {
 	children: ReactNode
 	className?: classnames.Argument
 	label?: string
+	id?: string
 }
 
 export const Tooltip: React.FC<TooltipProps> = ({
@@ -20,9 +24,11 @@ export const Tooltip: React.FC<TooltipProps> = ({
 	icon,
 	className,
 	children,
-	label
+	label,
+	id
 }) => {
-	const tooltipId = useId()
+	const generatedId = useId()
+	const tooltipId = id ?? generatedId
 	return (
 		<div className={classnames(
 			'tooltip help-tooltip',
