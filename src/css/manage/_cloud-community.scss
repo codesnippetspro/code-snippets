@@ -45,7 +45,7 @@
 	display: flex;
 	gap: 8px;
 	margin-block: 0 47px;
-	block-size: 54px;
+	block-size: var(--cs-control-height);
 
 	> select {
 		flex: 0 0 250px;
