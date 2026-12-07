@@ -32,7 +32,7 @@ Code Snippets has been available on WordPress.org since 2012 and is active on 1 
 = Included in the free plugin =
 
 * **PHP snippets without editing theme files.** Add custom functions and WordPress hooks from your dashboard.
-* **Reusable HTML content.** Create content snippets and insert them into posts and pages with shortcodes.
+* **Reusable content.** Create HTML content snippets, with PHP if you need it, and insert them into posts and pages with shortcodes.
 * **Control where PHP runs.** Choose everywhere, administration only or front end only. Run-once snippets are available for manually confirmed one-time tasks.
 * **A built-in code editor.** Work with syntax highlighting, code checking and adjustable editor preferences.
 * **Organised snippet management.** Use names, descriptions, tags, search, filters, sorting and bulk actions. Browse in table or card view, preview code without opening the editor, and lock important snippets to help prevent accidental edits or deletion.
