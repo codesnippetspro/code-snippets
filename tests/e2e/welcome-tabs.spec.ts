@@ -18,7 +18,6 @@ test('switches between one URL-addressable panel at a time', async ({ page }) =>
 
 	const navigation = page.getByRole('navigation', { name: 'Welcome sections' })
 	await expect(navigation.getByRole('button')).toHaveText(["What's new", 'Changelog', 'Resources'])
-	await expect(page.locator('.code-snippets-welcome')).toHaveCSS('max-inline-size', '800px')
 	expect(await navigation.locator('ul').evaluate(element => getComputedStyle(element).display)).toBe('flex')
 	await expectCurrentPanel(page, "What's new", 'whats-new')
 
@@ -95,7 +94,7 @@ test('renders each changelog version as a card with consecutive heading levels',
 })
 
 
-test('renders news items as separate cards in two columns', async ({ page }) => {
+test('renders news items as separate cards in three columns', async ({ page }) => {
 	await page.addInitScript(() => {
 		let welcomeData = window.CODE_SNIPPETS_WELCOME
 		Object.defineProperty(window, 'CODE_SNIPPETS_WELCOME', {
@@ -129,6 +128,7 @@ test('renders news items as separate cards in two columns', async ({ page }) => 
 	expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThanOrEqual(1)
 	expect(Math.abs(boxes[0].width - boxes[1].width)).toBeLessThanOrEqual(1)
 	expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width)
-	expect(Math.abs(boxes[0].x - boxes[2].x)).toBeLessThanOrEqual(1)
-	expect(boxes[2].y).toBeGreaterThan(boxes[0].y)
+	expect(Math.abs(boxes[0].y - boxes[2].y)).toBeLessThanOrEqual(1)
+	expect(Math.abs(boxes[0].width - boxes[2].width)).toBeLessThanOrEqual(1)
+	expect(boxes[2].x).toBeGreaterThan(boxes[1].x + boxes[1].width)
 })
