@@ -196,7 +196,7 @@ Adds the Stats overview and fixes saving feedback, description display, Elemento
 
 == Changelog ==
 
-= 4.2.0 (2026-12-03) =
+= 4.2.0 (2026-12-07) =
 
 __Security__
 
@@ -230,6 +230,7 @@ __Fixed__
 * Fixed the Snippets screen failing to load with damaged welcome data, and the list of plugins to migrate from failing
   to load on WordPress before 6.8.
 * Fixed content shortcodes on one page showing different copies of a snippet with file-based execution.
+* Fixed the size of the cloud search form, and its search button staying enabled with an empty query.
 
 = 4.1.1 (2026-11-25) =
 
