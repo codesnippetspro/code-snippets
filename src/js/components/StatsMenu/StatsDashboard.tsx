@@ -5,6 +5,7 @@ import { REST_BASES } from '../../utils/restAPI'
 import { isLicensed } from '../../utils/screen'
 import { SNIPPET_SCOPE_DESCRIPTIONS } from '../../utils/snippets/snippets'
 import { buildUrl } from '../../utils/urls'
+import { UpsellBanner } from '../common/UpsellBanner'
 import { StatsChart, TotalsStatsChart } from './StatsCharts'
 import type { StatsChartEntry, StatsChartPreferencesSchema, StatsChartViews, StatsConfigurableChartKey, StatsSummary } from '../../types/Stats'
 import type { SnippetCodeScope, SnippetType } from '../../types/Snippet'
@@ -207,5 +208,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ summary }) => {
 				setView={view => updateChartView('tags', view)}
 			/>
 		</section>
+
+		<UpsellBanner />
 	</>
 }
