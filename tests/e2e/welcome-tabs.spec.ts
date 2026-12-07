@@ -95,7 +95,7 @@ test('renders each changelog version as a card with consecutive heading levels',
 })
 
 
-test('renders news items as separate cards side by side', async ({ page }) => {
+test('renders news items as separate cards in three columns', async ({ page }) => {
 	await page.addInitScript(() => {
 		let welcomeData = window.CODE_SNIPPETS_WELCOME
 		Object.defineProperty(window, 'CODE_SNIPPETS_WELCOME', {
@@ -129,5 +129,7 @@ test('renders news items as separate cards side by side', async ({ page }) => {
 	expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThanOrEqual(1)
 	expect(Math.abs(boxes[0].width - boxes[1].width)).toBeLessThanOrEqual(1)
 	expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width)
+	expect(Math.abs(boxes[0].y - boxes[2].y)).toBeLessThanOrEqual(1)
 	expect(Math.abs(boxes[0].width - boxes[2].width)).toBeLessThanOrEqual(1)
+	expect(boxes[2].x).toBeGreaterThan(boxes[1].x + boxes[1].width)
 })

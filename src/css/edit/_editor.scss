@@ -68,7 +68,7 @@
 			padding-inline-end: 0.5em;
 		}
 
-		@media (width >= 512px) {
+		&:last-child {
 			white-space: nowrap;
 		}
 	}
