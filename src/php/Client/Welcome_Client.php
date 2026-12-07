@@ -18,7 +18,7 @@ class Welcome_Client {
 	 *
 	 * @var string
 	 */
-	protected const WELCOME_JSON_URL = 'https://codesnippets.pro/wp-content/uploads/cs_welcome/cs_welcome.json';
+	protected const WELCOME_JSON_URL = 'https://codesnippets.cloud/plugin/welcome-content.json';
 
 	/**
 	 * Limit of number of items to display when loading lists of items.
@@ -151,16 +151,21 @@ class Welcome_Client {
 	 * @return array
 	 */
 	private function parse_hero_item( array $remote ): array {
-		return array_map(
-			static function ( array $item ): array {
-				return [
-					'name'       => $item['name'] ?? '',
-					'follow_url' => $item['follow_url'] ?? '',
-					'image_url'  => $item['image_url'] ?? '',
-				];
-			},
-			$remote
-		);
+		$items = [];
+
+		foreach ( $remote as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+
+			$items[] = [
+				'name'       => $item['name'] ?? '',
+				'follow_url' => $item['follow_url'] ?? '',
+				'image_url'  => $item['image_url'] ?? '',
+			];
+		}
+
+		return $items;
 	}
 
 	/**
@@ -333,12 +338,20 @@ class Welcome_Client {
 					$section_type = 'Other';
 				}
 
+				// Long entries are wrapped: a line that does not start a new list item continues the entry before it.
+				$entry_lines = [];
+
 				foreach ( array_slice( $lines, 1 ) as $line ) {
+					if ( $entry_lines && ! preg_match( '/^[*-]\s/', $line ) ) {
+						$entry_lines[ count( $entry_lines ) - 1 ] .= ' ' . $line;
+					} else {
+						$entry_lines[] = $line;
+					}
+				}
+
+				foreach ( $entry_lines as $line ) {
 					$entry = trim( str_replace( '(PRO)', '', str_replace( '*', '', $line ) ) );
 					$core_or_pro = false === strpos( $line, '(PRO)' ) ? 'core' : 'pro';
-
-					$entry = str_replace( '`', '', $entry );
-					$entry = preg_replace( '/\[(.+?)]\(.+?\)/', '$1', $entry );
 
 					if ( ! isset( $entries[ $section_type ][ $core_or_pro ] ) ) {
 						$entries[ $section_type ][ $core_or_pro ] = [ $entry ];
@@ -389,7 +402,35 @@ class Welcome_Client {
 	 *  }
 	 */
 	public function get_banner(): array {
-		return $this->welcome_data['banner'] ?? [];
+		$banner = $this->get_stored_list( 'banner' );
+
+		foreach ( [ 'key', 'label', 'text_free', 'headline_free', 'secondary_free', 'action_url_free', 'action_label_free', 'text_pro', 'action_url_pro', 'action_label_pro' ] as $field ) {
+			if ( isset( $banner[ $field ] ) ) {
+				$banner[ $field ] = is_scalar( $banner[ $field ] ) ? (string) $banner[ $field ] : '';
+			}
+		}
+
+		foreach ( [ 'start_datetime', 'end_datetime' ] as $field ) {
+			if ( isset( $banner[ $field ] ) && ! $banner[ $field ] instanceof DateTimeImmutable ) {
+				$banner[ $field ] = null;
+			}
+		}
+
+		return $banner;
+	}
+
+	/**
+	 * Retrieve a part of the stored welcome data that should be a list, or an empty list if it is not one.
+	 *
+	 * The data is stored in a transient, which another plugin or a damaged cache can change.
+	 *
+	 * @param string $key Part of the welcome data.
+	 *
+	 * @return array<string|int, mixed>
+	 */
+	private function get_stored_list( string $key ): array {
+		$value = $this->welcome_data[ $key ] ?? [];
+		return is_array( $value ) ? $value : [];
 	}
 
 	/**
@@ -411,7 +452,7 @@ class Welcome_Client {
 	 * @return array<array{name: string, follow_url: string, image_url: string}>
 	 */
 	public function get_hero_items(): array {
-		$items = $this->welcome_data['hero-item'] ?? [];
+		$items = $this->get_stored_list( 'hero-item' );
 		return isset( $items['name'] ) ? [ $items ] : $items;
 	}
 
@@ -427,7 +468,7 @@ class Welcome_Client {
 	 * }[] Feature details.
 	 */
 	public function get_features(): array {
-		return $this->welcome_data['features'] ?? [];
+		return $this->get_stored_list( 'features' );
 	}
 
 	/**
@@ -440,7 +481,7 @@ class Welcome_Client {
 	 * }[] Partner details.
 	 */
 	public function get_partners(): array {
-		return $this->welcome_data['partners'] ?? [];
+		return $this->get_stored_list( 'partners' );
 	}
 
 	/**
@@ -454,6 +495,6 @@ class Welcome_Client {
 	 * }>
 	 */
 	public function get_changelog(): array {
-		return $this->welcome_data['changelog'] ?? [];
+		return $this->get_stored_list( 'changelog' );
 	}
 }

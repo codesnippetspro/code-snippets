@@ -63,6 +63,10 @@
 	position: absolute;
 	font-size: 12px;
 	font-weight: normal;
+
+	// A tooltip inside a button must not take on the button's line height or centred text.
+	line-height: 1.5;
+	text-align: start;
 	text-transform: none;
 	white-space: normal;
 	inline-size: max-content;
@@ -185,6 +189,49 @@
 	}
 }
 
+// Tooltips placed by the script in `utils/tooltips.ts`. They sit above every container, so one that hides
+// its overflow cannot cut them off, and the script keeps them inside the browser window. The positions are
+// measured from the window, which is why these few properties are physical rather than logical.
+/* stylelint-disable csstools/use-logical */
+.tooltip.tooltip-positioned[data-tooltip-side] {
+	&::before,
+	.tooltip-content {
+		position: fixed;
+		inset: auto;
+		margin: 0;
+		transform: none;
+	}
+
+	&::before {
+		z-index: 1000001;
+		top: var(--cs-tooltip-arrow-top);
+		left: var(--cs-tooltip-arrow-left);
+		border-color: transparent;
+	}
+
+	.tooltip-content {
+		z-index: 1000000;
+		top: var(--cs-tooltip-top);
+		left: var(--cs-tooltip-left);
+	}
+}
+/* stylelint-enable csstools/use-logical */
+
+.tooltip.tooltip-positioned[data-tooltip-side='block-start']::before {
+	border-block-start-color: var(--cs-tooltip-background-color);
+}
+
+.tooltip.tooltip-positioned[data-tooltip-side='block-end']::before {
+	border-block-end-color: var(--cs-tooltip-background-color);
+}
+
+.tooltip.tooltip-positioned[data-tooltip-side='inline-start']::before {
+	border-inline-start-color: var(--cs-tooltip-background-color);
+}
+
+.tooltip.tooltip-positioned[data-tooltip-side='inline-end']::before {
+	border-inline-end-color: var(--cs-tooltip-background-color);
+}
 
 .help-tooltip {
 	cursor: help !important;

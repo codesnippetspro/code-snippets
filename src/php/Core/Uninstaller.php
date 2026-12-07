@@ -29,6 +29,20 @@ use function Code_Snippets\flush_versioned_cache_groups;
 class Uninstaller {
 
 	/**
+	 * Options holding per-snippet settings, for each site and for the network.
+	 */
+	private const SNIPPET_SETTING_OPTIONS = [
+		'code_snippets_locked',
+		'code_snippets_public_source',
+		'code_snippets_run_php',
+		'code_snippets_process_shortcodes',
+		'code_snippets_hidden_source',
+		'code_snippets_content_use',
+		Upgrader::SETTINGS_MIGRATED_OPTION,
+		Upgrader::SETTINGS_NOTICE_OPTION,
+	];
+
+	/**
 	 * Uninstall the Code Snippets plugin.
 	 *
 	 * @return void
@@ -73,6 +87,7 @@ class Uninstaller {
 	private function uninstall_current_site() {
 		global $wpdb;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Removes the plugin's own table on uninstall.
 		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}snippets" );
 
 		delete_option( 'code_snippets_version' );
@@ -84,6 +99,10 @@ class Uninstaller {
 		delete_option( 'recently_active_snippets' );
 		delete_option( 'recently_activated_snippets' );
 		delete_option( 'code_snippets_settings' );
+
+		foreach ( self::SNIPPET_SETTING_OPTIONS as $option ) {
+			delete_option( $option );
+		}
 		delete_option( 'code_snippets_stats' );
 		delete_option( 'code_snippets_demos_seen' );
 		delete_option( Snippet_Files::DIR_NAMES_OPTION );
@@ -124,13 +143,20 @@ class Uninstaller {
 		restore_current_blog();
 
 		// Remove network snippets table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Removes the plugin's own table on uninstall.
 		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}ms_snippets" );
 
 		// Remove saved options.
 		delete_site_option( 'code_snippets_version' );
+		delete_site_option( 'code_snippets_settings' );
 		delete_site_option( 'recently_active_snippets' );
 		delete_site_option( 'recently_activated_snippets' );
 		delete_site_option( Snippet_Files::DIR_NAMES_OPTION );
+		delete_site_transient( Upgrader::TABLE_UPGRADE_WAIT );
+
+		foreach ( self::SNIPPET_SETTING_OPTIONS as $option ) {
+			delete_site_option( $option );
+		}
 	}
 
 	/**

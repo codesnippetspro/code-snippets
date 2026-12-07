@@ -1,5 +1,37 @@
 # Changelog
 
+## [4.2.0] (2026-12-07)
+
+### Security
+* Security hardening for how snippet code is shown on the site, for permission checks and for imports. Thanks to Michele
+  Cerreta (Pizero) and dxlerYT for responsibly disclosing these issues.
+
+### Added
+* What's new, Changelog and Resources tabs on the Welcome screen.
+* A Security Scan section in the snippet editor that introduces the Pro scanner.
+
+### Changed
+* Snippet code shown with the source shortcode or block now needs "Show this code publicly" turned on for that snippet.
+* "Evaluate PHP code" and "Evaluate additional shortcode tags" are now settings of each content snippet instead of
+  shortcode attributes. The update sets them from each snippet's code, and a notice lists the snippets to check.
+* More consistent buttons, notices, tooltips and tables across the plugin's screens.
+* Tested up to WordPress 7.2, with better compatibility with the WordPress.org Plugin Check tool.
+
+### Fixed
+* Fixed Save and Activate and Save and Deactivate in Safari, and pressing Enter in the title field deactivating an
+  active snippet.
+* Fixed error checking in the code editor: valid CSS such as `fr` units and `var()` is no longer flagged, and CSS is
+  checked again on WordPress 7.1 and later.
+* Fixed the snippet preview: code overlapping the line numbers, and PHP line numbers not matching the editor.
+* Fixed Complete Uninstall removing shared data while the other edition is still installed, failing when both are
+  deleted together, and leaving network options behind.
+* Fixed multisite: bulk actions on a subsite reaching a network snippet with the same ID, and a snippets table upgrade
+  or the network table not being completed.
+* Fixed the Snippets screen failing to load with damaged welcome data, and the list of plugins to migrate from failing
+  to load on WordPress before 6.8.
+* Fixed content shortcodes on one page showing different copies of a snippet with file-based execution.
+* Fixed the size of the cloud search form, and its search button staying enabled with an empty query.
+
 ## [4.1.1] (2026-11-25)
 
 ### Changed

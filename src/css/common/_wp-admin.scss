@@ -91,6 +91,14 @@ body.wp-admin {
 		}
 	}
 
+	// Every button of the plugin shares one typeface, whatever its size or colour. The rules below
+	// set the size, weight and height: 14px and the control height by default, with `.button-small`
+	// and `.button-large` as deliberate size variants of the same typography.
+	.button,
+	.page-title-action {
+		font-family: inherit;
+	}
+
 	// Secondary buttons: token geometry, the grey fill and the brand accent border/text in
 	// place of WP 7.0's transparent + modern-blue treatment. `.button-primary` is excluded
 	// so its solid fill below is not overwritten. The line-height centres text vertically
@@ -176,6 +184,36 @@ body.wp-admin {
 	// conditions badge icon), pushing them out of vertical alignment. Reset it so icons stay
 	// centred — mirrors the existing `.button svg` rule for SVG icons.
 	line-height: 1;
+}
+
+// One icon treatment for the plugin's buttons: a 20px icon (16px in small buttons) centred on the text, with the
+// same gap to the label. Text-style buttons, navigation tabs and badges lay out their own icons and are left out.
+.wp-core-ui :is(.wrap, .code-snippets-preview-modal, .code-snippets-modal) .button:not(.button-link, .nav-tab-button, .badge) {
+	&:has(> .dashicons) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+	}
+
+	> .dashicons {
+		flex: none;
+		inline-size: 20px;
+		block-size: 20px;
+		font-size: 20px;
+	}
+
+	&.button-small {
+		&:has(> .dashicons) {
+			gap: 5px;
+		}
+
+		> .dashicons {
+			inline-size: 16px;
+			block-size: 16px;
+			font-size: 16px;
+		}
+	}
 }
 
 // The Screen Options panel sits outside the page wrapper, in WordPress' own

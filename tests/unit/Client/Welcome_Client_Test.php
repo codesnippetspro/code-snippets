@@ -148,4 +148,84 @@ class Welcome_Client_Test extends UnitTestCase {
 		$this->assertSame( [ 'Only feature' ], array_column( $client->get_features(), 'title' ) );
 		$this->assertSame( [], $client->get_partners() );
 	}
+
+	/**
+	 * A news list from the feed with an entry that is not a list keeps only the readable entries.
+	 *
+	 * @return void
+	 */
+	public function test_damaged_news_entries_from_the_feed_are_skipped(): void {
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$feed = [ 'hero-item' => [ 'damaged', [ 'name' => 'Kept' ] ] ];
+
+		$respond = static function () use ( $feed ) {
+			return [
+				'headers'  => [],
+				'body'     => wp_json_encode( $feed ),
+				'response' => [
+					'code'    => 200,
+					'message' => 'OK',
+				],
+				'cookies'  => [],
+			];
+		};
+
+		add_filter( 'pre_http_request', $respond );
+		$client = new Welcome_Client();
+		remove_filter( 'pre_http_request', $respond );
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$this->assertSame( [ 'Kept' ], array_column( $client->get_hero_items(), 'name' ) );
+	}
+
+	/**
+	 * Stored welcome data with a banner that is not a list is read as having no banner.
+	 *
+	 * @return void
+	 */
+	public function test_damaged_stored_banner_is_read_as_no_banner(): void {
+		set_transient( 'code_snippets_welcome_data', [ 'banner' => 'damaged' ] );
+
+		$banner = ( new Welcome_Client() )->get_banner();
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$this->assertSame( [], $banner );
+	}
+
+	/**
+	 * Damaged parts of the stored welcome data are read as empty, and damaged banner fields as empty values.
+	 *
+	 * @return void
+	 */
+	public function test_damaged_stored_welcome_data_is_read_as_empty(): void {
+		set_transient(
+			'code_snippets_welcome_data',
+			[
+				'hero-item' => 'damaged',
+				'features'  => 'damaged',
+				'partners'  => 3,
+				'changelog' => 'damaged',
+				'banner'    => [
+					'key'            => [ 'not', 'a', 'key' ],
+					'headline_free'  => [ 'not text' ],
+					'text_free'      => 'Shown text',
+					'start_datetime' => 'not a date',
+				],
+			]
+		);
+
+		$client = new Welcome_Client();
+		$banner = $client->get_banner();
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$this->assertSame( [], $client->get_hero_item() );
+		$this->assertSame( [], $client->get_features() );
+		$this->assertSame( [], $client->get_partners() );
+		$this->assertSame( [], $client->get_changelog() );
+		$this->assertSame( '', $banner['key'] );
+		$this->assertSame( '', $banner['headline_free'] );
+		$this->assertSame( 'Shown text', $banner['text_free'] );
+		$this->assertNull( $banner['start_datetime'] );
+	}
 }

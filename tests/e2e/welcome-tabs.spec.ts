@@ -18,6 +18,7 @@ test('switches between one URL-addressable panel at a time', async ({ page }) =>
 
 	const navigation = page.getByRole('navigation', { name: 'Welcome sections' })
 	await expect(navigation.getByRole('button')).toHaveText(["What's new", 'Changelog', 'Resources'])
+	await expect(page.locator('.code-snippets-welcome')).toHaveCSS('max-inline-size', '1400px')
 	expect(await navigation.locator('ul').evaluate(element => getComputedStyle(element).display)).toBe('flex')
 	await expectCurrentPanel(page, "What's new", 'whats-new')
 
@@ -80,16 +81,16 @@ test('renders each changelog version as a card with consecutive heading levels',
 	const changelog = page.locator('.code-snippets-changelog')
 	const versions = changelog.locator(':scope > .code-snippets-changelog-version')
 	const version = versions.first()
-	const card = version.locator(':scope > .code-snippets-card')
+	const header = version.locator(':scope > .code-snippets-changelog-header')
 
 	await expect(changelog.getByRole('heading', { name: 'Changelog' })).toHaveCount(0)
 	await expect(changelog).toHaveCSS('border-top-style', 'none')
 	await expect(changelog.locator(':scope > .code-snippets-changelog-entries')).toHaveCount(0)
 	await expect(versions).toHaveCount(1)
-	await expect(version.locator(':scope > h2')).toHaveText(/^Version /)
-	await expect(card).toHaveCount(1)
-	await expect(card).toHaveCSS('border-top-style', 'solid')
-	await expect(card.getByRole('heading', { level: 3 }).first()).toBeVisible()
+	await expect(version).toHaveClass(/\bcode-snippets-card\b/)
+	await expect(version).toHaveCSS('border-top-style', 'solid')
+	await expect(header.locator(':scope > h2')).toHaveText(/^Version /)
+	await expect(version.getByRole('heading', { level: 3 }).first()).toBeVisible()
 	await expect(version.getByRole('heading', { level: 4 })).toHaveCount(0)
 })
 

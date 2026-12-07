@@ -4,9 +4,9 @@ Donate link: https://codesnippets.pro
 Tags: code, snippets, php, functions, multisite
 License: GPL-2.0-or-later
 License URI: license.txt
-Stable tag: 4.1.1
+Stable tag: 4.2.0
 Requires at least: 5.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 
 Manage custom WordPress code in one dashboard. Create PHP and HTML snippets, preview code, track snippet totals and reuse code across sites.
@@ -182,16 +182,55 @@ Users with permission to update plugins can open **Snippets > Settings > Advance
 
 == Upgrade Notice ==
 
+= 4.2.0 =
+Security release. Snippet code shown with the source shortcode or block is now hidden until you turn on "Show this code publicly" for that snippet. Check any notices in the Dashboard.
+
 = 4.1.1 =
 Restores welcome banners with a new promotional banner design, fixes file-based execution, settings caching and changelog date issues, and improves validation on the Import screen.
 
 = 4.1.0 =
-Adds universal search; fixes snippet list caching, search method menu,
+Adds universal search; fixes snippet list caching, the search method menu, sharing network snippets with subsites, slow remote requests delaying admin screens, and safe mode.
 
 = 4.0.0 =
 Adds the Stats overview and fixes saving feedback, description display, Elementor compatibility and translation notices. Back up your site before updating.
 
 == Changelog ==
+
+= 4.2.0 (2026-12-07) =
+
+__Security__
+
+* Security hardening for how snippet code is shown on the site, for permission checks and for imports. Thanks to Michele
+  Cerreta (Pizero) and dxlerYT for responsibly disclosing these issues.
+
+__Added__
+
+* What's new, Changelog and Resources tabs on the Welcome screen.
+* A Security Scan section in the snippet editor that introduces the Pro scanner.
+
+__Changed__
+
+* Snippet code shown with the source shortcode or block now needs "Show this code publicly" turned on for that snippet.
+* "Evaluate PHP code" and "Evaluate additional shortcode tags" are now settings of each content snippet instead of
+  shortcode attributes. The update sets them from each snippet's code, and a notice lists the snippets to check.
+* More consistent buttons, notices, tooltips and tables across the plugin's screens.
+* Tested up to WordPress 7.2, with better compatibility with the WordPress.org Plugin Check tool.
+
+__Fixed__
+
+* Fixed Save and Activate and Save and Deactivate in Safari, and pressing Enter in the title field deactivating an
+  active snippet.
+* Fixed error checking in the code editor: valid CSS such as `fr` units and `var()` is no longer flagged, and CSS is
+  checked again on WordPress 7.1 and later.
+* Fixed the snippet preview: code overlapping the line numbers, and PHP line numbers not matching the editor.
+* Fixed Complete Uninstall removing shared data while the other edition is still installed, failing when both are
+  deleted together, and leaving network options behind.
+* Fixed multisite: bulk actions on a subsite reaching a network snippet with the same ID, and a snippets table upgrade
+  or the network table not being completed.
+* Fixed the Snippets screen failing to load with damaged welcome data, and the list of plugins to migrate from failing
+  to load on WordPress before 6.8.
+* Fixed content shortcodes on one page showing different copies of a snippet with file-based execution.
+* Fixed the size of the cloud search form, and its search button staying enabled with an empty query.
 
 = 4.1.1 (2026-11-25) =
 

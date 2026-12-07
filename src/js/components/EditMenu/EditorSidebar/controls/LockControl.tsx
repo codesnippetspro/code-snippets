@@ -28,7 +28,7 @@ export const LockControl: React.FC = () => {
 	return (
 		<div className={classnames('snippet-lock-control', { 'tooltip tooltip-block tooltip-end': !isWorking })}>
 			<TooltipButton
-				small block end
+				block end
 				primary={snippet.locked}
 				className="snippet-lock-button"
 				containerClassName="snippet-lock-control"
