@@ -51,7 +51,9 @@ test.describe('Stats screen', () => {
 
 	test('opens a zero-data dashboard from the upper toolbar', async ({ page }) => {
 		await page.goto(URLS.SNIPPETS_ADMIN)
-		await page.locator('.code-snippets-toolbar-upper').getByRole('link', { name: 'Stats', exact: true }).click()
+		const mainLinks = page.getByRole('navigation', { name: 'Main links' })
+		await mainLinks.getByRole('button', { name: 'More' }).click()
+		await mainLinks.getByRole('link', { name: 'Stats', exact: true }).click()
 		const activationChart = page.locator('[data-stats-chart="activation"]')
 		const totalChart = page.locator('[data-stats-chart="total"]')
 

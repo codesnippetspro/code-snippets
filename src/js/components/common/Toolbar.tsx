@@ -1,22 +1,29 @@
 import { __, _x } from '@wordpress/i18n'
 import classnames from 'classnames'
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
 import { isLicensed, shouldShowUpsell } from '../../utils/screen'
 import { buildUrl, fetchConstQueryParam } from '../../utils/urls'
 import { SUBPAGES, SUBPAGE_ENTRIES, type SubpageName } from '../ManageMenu/subpages'
 import { hasSeenDemo } from './demo/useDemoSeen'
 import { AiAgentIcon } from './icons/AiAgentIcon'
 import { BlueprintIcon } from './icons/BlueprintIcon'
+import { CloudIcon } from './icons/CloudIcon'
 import { CommunityIcon } from './icons/CommunityIcon'
+import { HelpIcon } from './icons/HelpIcon'
+import { ImportIcon } from './icons/ImportIcon'
 import { LibraryIcon } from './icons/LibraryIcon'
 import { SearchIcon } from './icons/SearchIcon'
 import { SettingsIcon } from './icons/SettingsIcon'
 import { SnippetsIcon } from './icons/SnippetsIcon'
+import { StatsIcon } from './icons/StatsIcon'
 import { UnifiedSnippetsIcon } from './icons/UnifiedSnippetsIcon'
+import { UpgradeIcon } from './icons/UpgradeIcon'
+import { WhatsNewIcon } from './icons/WhatsNewIcon'
+import { KebabMenu, KebabMenuDivider, KebabMenuItem, KebabMenuLink } from './KebabMenu'
 import { PromoBanner } from './PromoBanner'
 import { UniversalSearch } from './UniversalSearch/UniversalSearch'
 import { UpsellDialog } from './UpsellDialog'
-import type { SVGProps } from 'react'
+import type { PropsWithChildren, SVGProps } from 'react'
 
 const searchParams = new URLSearchParams(window.location.search)
 
@@ -31,78 +38,102 @@ const activeSubpage = searchParams.get('page') === managePageSlug
 	? fetchConstQueryParam('subpage', SUBPAGES) ?? SUBPAGES[0]
 	: null
 
-interface UpperNavItemProps {
-	name: string
-	url: string
-	label: string
+const isCurrentPage = (url: string): boolean => {
+	const pageSlug = new URL(url).searchParams.get('page')
+	return null !== pageSlug && !searchParams.get('subpage') && searchParams.get('page') === pageSlug
 }
 
-const UpperNavItem = ({ name, url, label }: UpperNavItemProps) => {
-	const pageSlug = useMemo(() => new URL(url).searchParams.get('page'), [url])
+interface ToolbarIconItemProps {
+	tooltip: string
+}
 
-	const isActive = !searchParams.get('subpage') && searchParams.get('page') === pageSlug
+// The trigger inside already carries this text as its accessible name, so the
+// tooltip is a visual hint only and stays hidden from assistive technology.
+const ToolbarIconItem: React.FC<PropsWithChildren<ToolbarIconItemProps>> = ({ tooltip, children }) =>
+	<li className="tooltip tooltip-block tooltip-end toolbar-icon-item">
+		{children}
+		<span className="tooltip-content" aria-hidden="true">{tooltip}</span>
+	</li>
+
+const DocsLink = () =>
+	<ToolbarIconItem tooltip={__('Docs', 'code-snippets')}>
+		<a
+			href="https://codesnippets.pro/docs"
+			className="toolbar-icon-link"
+			aria-label={__('Docs (opens in a new tab)', 'code-snippets')}
+			target="_blank"
+			rel="noopener noreferrer"
+		>
+			<HelpIcon aria-hidden="true" />
+		</a>
+	</ToolbarIconItem>
+
+const SettingsLink = () => {
+	const settingsUrl = window.CODE_SNIPPETS?.urls.settings
+
+	return settingsUrl
+		? <ToolbarIconItem tooltip={__('Settings', 'code-snippets')}>
+			<a
+				href={settingsUrl}
+				className={classnames('toolbar-icon-link', { 'active-link': isCurrentPage(settingsUrl) })}
+				aria-label={__('Settings', 'code-snippets')}
+				aria-current={isCurrentPage(settingsUrl) ? 'page' : undefined}
+			>
+				<SettingsIcon aria-hidden="true" />
+			</a>
+		</ToolbarIconItem>
+		: null
+}
+
+interface MoreMenuProps {
+	openUpsellDialog: VoidFunction
+}
+
+const MoreMenu: React.FC<MoreMenuProps> = ({ openUpsellDialog }) => {
+	const { import: importUrl, stats: statsUrl, welcome: welcomeUrl, cloud: cloudUrl } = window.CODE_SNIPPETS?.urls ?? {}
+	const isActive = [importUrl, statsUrl, welcomeUrl].some(url => url && isCurrentPage(url))
 
 	return (
-		<li>
-			<a
-				href={url}
-				className={classnames(`${name}-link`, { 'active-link': isActive })}
-				{...!pageSlug && { target: '_blank', rel: 'noopener noreferrer' }}
+		<ToolbarIconItem tooltip={__('More', 'code-snippets')}>
+			<KebabMenu
+				label={__('More', 'code-snippets')}
+				className={classnames('toolbar-icon-menu', { 'active-link': isActive })}
 			>
-				{label}
-			</a>
-		</li>
+				{statsUrl &&
+					<KebabMenuLink href={statsUrl} isCurrent={isCurrentPage(statsUrl)}>
+						<StatsIcon aria-hidden="true" />
+						{__('Stats', 'code-snippets')}
+					</KebabMenuLink>}
+
+				{importUrl &&
+					<KebabMenuLink href={importUrl} isCurrent={isCurrentPage(importUrl)}>
+						<ImportIcon aria-hidden="true" />
+						{_x('Import', 'snippets', 'code-snippets')}
+					</KebabMenuLink>}
+
+				{welcomeUrl &&
+					<KebabMenuLink href={welcomeUrl} isCurrent={isCurrentPage(welcomeUrl)}>
+						<WhatsNewIcon aria-hidden="true" />
+						{__('What\'s new', 'code-snippets')}
+					</KebabMenuLink>}
+
+				<KebabMenuLink href={cloudUrl ?? 'https://codesnippets.cloud'} external>
+					<CloudIcon aria-hidden="true" />
+					{__('Cloud Dashboard', 'code-snippets')}
+				</KebabMenuLink>
+
+				{shouldShowUpsell() &&
+					<>
+						<KebabMenuDivider />
+						<KebabMenuItem className="toolbar-upgrade-menu-item" onSelect={openUpsellDialog}>
+							<UpgradeIcon aria-hidden="true" />
+							{__('Upgrade to Pro', 'code-snippets')}
+						</KebabMenuItem>
+					</>}
+			</KebabMenu>
+		</ToolbarIconItem>
 	)
 }
-const UpperNavItems = () =>
-	<>
-		{window.CODE_SNIPPETS?.urls.stats && (
-			<UpperNavItem
-				name="stats"
-				url={window.CODE_SNIPPETS.urls.stats}
-				label={__('Stats', 'code-snippets')}
-			/>)}
-
-		{window.CODE_SNIPPETS?.urls.import && (
-			<UpperNavItem
-				name="import-snippets"
-				url={window.CODE_SNIPPETS.urls.import}
-				label={_x('Import', 'snippets', 'code-snippets')}
-			/>)}
-
-		{window.CODE_SNIPPETS?.urls.welcome && (
-			<UpperNavItem
-				name="welcome"
-				url={window.CODE_SNIPPETS.urls.welcome}
-				label={__('New', 'code-snippets')}
-			/>)}
-
-		<UpperNavItem
-			name="docs"
-			url="https://codesnippets.pro/docs"
-			label={__('Docs', 'code-snippets')}
-		/>
-
-		<UpperNavItem
-			name="cloud"
-			url={window.CODE_SNIPPETS?.urls.cloud ?? 'https://codesnippets.cloud'}
-			label={__('Cloud Dashboard', 'code-snippets')}
-		/>
-
-	</>
-
-const MoreNav = () =>
-	<li className="toolbar-more-item">
-		<details className="toolbar-more-menu">
-			<summary>
-				{__('More', 'code-snippets')}
-				<span className="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
-			</summary>
-			<ul>
-				<UpperNavItems />
-			</ul>
-		</details>
-	</li>
 
 const UpperNav: React.FC = () => {
 	const [isUpsellDialogOpen, setIsUpsellDialogOpen] = useState(false)
@@ -123,23 +154,9 @@ const UpperNav: React.FC = () => {
 
 			<nav aria-label={__('Main links', 'code-snippets')}>
 				<ul>
-					<UpperNavItems />
-					<MoreNav />
-
-					{shouldShowUpsell() && (
-						<li className="toolbar-upgrade-item">
-							<a
-								className="button button-large button-secondary"
-								href="https://codesnippets.pro/pricing/"
-								target="_blank" rel="noopener noreferrer"
-								onClick={event => {
-									event.preventDefault()
-									setIsUpsellDialogOpen(true)
-								}}
-							>
-								{__('Upgrade to Pro', 'code-snippets')}
-							</a>
-						</li>)}
+					<DocsLink />
+					<SettingsLink />
+					<MoreMenu openUpsellDialog={() => setIsUpsellDialogOpen(true)} />
 				</ul>
 			</nav>
 
@@ -174,21 +191,6 @@ const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
 		</li>
 	)
 }
-
-const SettingsItem = () =>
-	window.CODE_SNIPPETS?.urls.settings
-		? <li>
-			<a
-				href={window.CODE_SNIPPETS.urls.settings}
-				className={classnames('settings-link', {
-					'active-link': 'snippets-settings' === searchParams.get('page')
-				})}
-			>
-				<SettingsIcon aria-hidden="true" />
-				<span className="toolbar-nav-label">{__('Settings', 'code-snippets')}</span>
-			</a>
-		</li>
-		: null
 
 const LowerNav = () =>
 	<div className="code-snippets-toolbar-lower">
@@ -237,8 +239,6 @@ const LowerNav = () =>
 					label={__('Unified Snippets', 'code-snippets')}
 					Icon={UnifiedSnippetsIcon}
 				/>
-
-				<SettingsItem />
 			</ul>
 		</nav>
 	</div>

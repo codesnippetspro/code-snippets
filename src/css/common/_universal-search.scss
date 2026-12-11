@@ -9,7 +9,7 @@ $collapse-width: 1160px;
 	position: relative;
 	flex: 1;
 	display: flex;
-	justify-content: center;
+	justify-content: flex-end;
 	min-inline-size: 0;
 	font-size: var(--cs-font-size-body);
 
@@ -25,7 +25,7 @@ $collapse-width: 1160px;
 	display: flex;
 	align-items: center;
 	inline-size: 100%;
-	max-inline-size: 500px;
+	max-inline-size: 310px;
 
 	> .dashicons-search {
 		position: absolute;
@@ -34,32 +34,30 @@ $collapse-width: 1160px;
 		pointer-events: none;
 	}
 
-	// The shared control styles in `_wp-admin.scss` set the border, radius and focus
-	// ring; this selector outranks them only to make room for the icon and key hint.
+	// Some screens render the toolbar outside `.wrap`, beyond the reach of the shared
+	// control styles in `_wp-admin.scss`, so the field carries the control tokens itself.
 	.code-snippets-toolbar & input.universal-search-input[type='search'] {
 		inline-size: 100%;
+		min-block-size: var(--cs-control-height);
 		margin: 0;
-		padding-inline: 36px 40px;
+		padding-block: 0;
+		padding-inline: 36px 6px;
+		border: 1px solid var(--cs-color-border);
+		border-radius: var(--cs-control-radius);
 		background: var(--cs-color-surface);
+		color: var(--cs-color-text);
+		font-size: 14px;
 		line-height: normal;
+
+		&:focus {
+			border-color: var(--cs-color-accent);
+			box-shadow: 0 0 0 1px var(--cs-color-accent);
+			outline: 2px solid transparent;
+		}
 	}
 
 	&:focus-within > .dashicons-search {
 		color: var(--cs-color-accent);
-	}
-
-	kbd {
-		position: absolute;
-		inset-inline-end: 10px;
-		padding-block: 1px;
-		padding-inline: 6px;
-		border: 1px solid var(--cs-color-border);
-		border-radius: 3px;
-		background: none;
-		color: var(--cs-color-text-muted);
-		font-size: 11px;
-		line-height: 1.4;
-		pointer-events: none;
 	}
 }
 
@@ -89,8 +87,7 @@ $collapse-width: 1160px;
 .universal-search-dropdown {
 	position: absolute;
 	inset-block-start: calc(100% + 8px);
-	inset-inline-start: 50%;
-	transform: translateX(calc(-50% * var(--cs-direction-multiplier)));
+	inset-inline-end: 0;
 	z-index: 1000;
 	display: flex;
 	flex-direction: column;
@@ -459,14 +456,6 @@ $collapse-width: 1160px;
 			max-inline-size: none;
 			transform: translateY(-50%);
 			background: var(--cs-color-surface);
-
-			input.universal-search-input {
-				padding-inline-end: 12px;
-			}
-
-			kbd {
-				display: none;
-			}
 		}
 
 		.universal-search-collapse {

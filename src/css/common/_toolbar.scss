@@ -1,4 +1,6 @@
+@use 'kebab-menu';
 @use 'promo-banner';
+@use 'tooltips';
 @use 'upsell';
 @use 'universal-search';
 
@@ -27,7 +29,7 @@
 
 .code-snippets-toolbar-upper {
 	justify-content: space-between;
-	gap: 28px;
+	gap: 12px;
 	block-size: 76px;
 	box-sizing: border-box;
 	padding-block: 16px;
@@ -53,7 +55,7 @@
 
 	ul {
 		display: flex;
-		gap: 22px;
+		gap: 4px;
 		align-items: center;
 	}
 
@@ -83,10 +85,6 @@
 		.logo div {
 			display: none;
 		}
-
-		.toolbar-upgrade-item .button {
-			padding-inline: 10px;
-		}
 	}
 }
 
@@ -107,10 +105,6 @@
 
 	li {
 		display: flex;
-
-		&:last-of-type {
-			margin-inline-start: auto;
-		}
 	}
 
 	// Items fill the 60px band; the active tab is indicated by accent colour on
@@ -295,68 +289,148 @@
 	}
 }
 
-.code-snippets-toolbar-upper .toolbar-more-item {
-	display: none;
-}
+// Help, Settings and More render as borderless icon buttons; the shared kebab
+// trigger is restyled here so all three read as one quiet group.
+.code-snippets-toolbar-upper .toolbar-icon-link,
+.code-snippets-toolbar-upper .toolbar-icon-menu .kebab-menu-trigger {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 40px;
+	block-size: 40px;
+	box-sizing: border-box;
+	padding: 0;
+	background: none;
+	border: none;
+	border-radius: var(--cs-control-radius);
+	color: var(--cs-color-text-muted);
+	cursor: pointer;
 
-.code-snippets-toolbar-upper .toolbar-more-menu {
-	position: relative;
+	svg {
+		inline-size: 22px;
+		block-size: 22px;
+	}
 
-	.dashicons, .dashicons::before {
-		inline-size: 16px;
-		block-size: 16px;
-		font-size: 16px;
+	&:hover,
+	&:focus {
+		background: var(--cs-color-surface-subtle);
+		color: var(--cs-color-accent);
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 0;
 	}
 }
 
-.code-snippets-toolbar-upper .toolbar-more-menu summary {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	cursor: pointer;
+// Icon tooltips sit below their trigger, centred on it.
+.code-snippets-toolbar-upper .toolbar-icon-item {
+	&::before {
+		inset-inline-start: 50%;
+		margin-inline-start: -6px;
+	}
+
+	.tooltip-content {
+		inset-inline: 50% auto;
+		margin-inline-start: 0;
+		padding-block: 4px;
+		padding-inline: 8px;
+		white-space: nowrap;
+		translate: calc(-50% * var(--cs-direction-multiplier)) 0;
+	}
+
+	&:has(.kebab-menu-trigger[aria-expanded='true']) {
+		&::before,
+		.tooltip-content {
+			visibility: hidden;
+			opacity: 0;
+		}
+	}
 }
 
-.code-snippets-toolbar-upper .toolbar-more-menu ul {
-	position: absolute;
-	inset-block-start: calc(100% + 8px);
-	inset-inline-end: 0;
-	z-index: 2;
-	display: grid;
-	min-inline-size: 180px;
-	block-size: auto;
-	margin: 0;
-	padding: 8px;
-	background: var(--cs-color-surface);
-	border: 1px solid var(--cs-color-border);
-	box-shadow: 0 3px 8px rgb(0 0 0 / 15%);
+.code-snippets-toolbar-upper .toolbar-icon-link.active-link,
+.code-snippets-toolbar-upper .toolbar-icon-menu.active-link .kebab-menu-trigger,
+.code-snippets-toolbar-upper .toolbar-icon-menu .kebab-menu-trigger[aria-expanded='true'] {
+	background: var(--cs-color-surface-muted);
+	color: var(--cs-color-accent);
 }
 
-.code-snippets-toolbar-upper .toolbar-more-menu li {
-	margin: 0;
-}
-
-// The upper and lower toolbars are distinct navigation trees; keep this rule
-// after the lower-toolbar link state rules so the compact menu owns its hover state.
-// stylelint-disable-next-line no-descending-specificity
-.code-snippets-toolbar-upper .toolbar-more-menu a {
+.code-snippets-toolbar-upper .kebab-menu-popover {
 	display: block;
-	padding: 8px;
-	white-space: nowrap;
+	inline-size: auto;
+	min-inline-size: 220px;
+	padding: 6px;
 }
 
-.code-snippets-toolbar-upper .toolbar-more-menu a:hover,
-.code-snippets-toolbar-upper .toolbar-more-menu a:focus {
-	background: var(--cs-color-surface-subtle);
+.code-snippets-toolbar-upper .kebab-menu-popover .kebab-menu-item {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	border-radius: var(--cs-control-radius);
+	white-space: nowrap;
+
+	svg {
+		flex: none;
+		inline-size: 20px;
+		block-size: 20px;
+		color: var(--cs-color-text-muted);
+	}
+
+	&[aria-current='page'] svg,
+	&.toolbar-upgrade-menu-item svg {
+		color: inherit;
+	}
+}
+
+.code-snippets-toolbar-upper .kebab-menu-popover .kebab-menu-divider {
+	margin-inline: -6px;
+	margin-block: 6px;
+}
+
+// Menu entries are links here rather than buttons, so they need the link
+// defaults cleared and the current page marked.
+// stylelint-disable-next-line no-descending-specificity
+.code-snippets-toolbar-upper .kebab-menu-popover a.kebab-menu-item {
+	color: var(--cs-color-text);
+	text-decoration: none;
+
+	&:hover,
+	&:focus {
+		color: var(--cs-color-text);
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: -2px;
+	}
+
+	&[aria-current='page'] {
+		color: var(--cs-color-accent);
+		font-weight: 600;
+	}
+
+	&[target='_blank']::after {
+		content: '\f504';
+		margin-inline-start: auto;
+		padding-inline-start: 12px;
+		font-family: dashicons;
+		font-size: 14px;
+		vertical-align: -2px;
+		color: var(--cs-color-text-muted);
+	}
+}
+
+.code-snippets-toolbar-upper .kebab-menu-item.toolbar-upgrade-menu-item {
+	color: var(--cs-color-secondary);
+	font-weight: 600;
 }
 
 @media (width <= 960px) {
 	.code-snippets-toolbar-upper {
 		gap: 12px;
 		padding-inline: 16px;
-	}
-
-	.code-snippets-toolbar-upper ul {
-		gap: 0;
 	}
 
 	.code-snippets-toolbar-upper .logo {
@@ -366,31 +440,6 @@
 
 	.code-snippets-toolbar-upper nav {
 		margin-inline-start: auto;
-	}
-
-	.code-snippets-toolbar-upper > nav > ul {
-		gap: 8px;
-	}
-
-	.code-snippets-toolbar-upper > nav > ul > li:not(.toolbar-upgrade-item, .toolbar-more-item) {
-		display: none;
-	}
-
-	.code-snippets-toolbar-upper .toolbar-more-item {
-		display: flex;
-	}
-
-	.code-snippets-toolbar-upper .toolbar-more-menu summary {
-		padding: 8px;
-		white-space: nowrap;
-	}
-
-	.code-snippets-toolbar-upper .toolbar-upgrade-item .button {
-		display: block;
-		max-inline-size: 180px;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 }
 

@@ -12,10 +12,8 @@ const CASES = [
 	{ name: 'a named subpage', query: '&subpage=cloud-community', active: 'cloud-community', body: '.community-cloud-nav' },
 ]
 
-// The Settings tab is highlighted by its own page slug rather than a subpage,
-// so it is excluded here.
 const activeSubpageLinks = (page: Page) =>
-	page.locator('.code-snippets-toolbar-lower a.active-link:not(.settings-link)')
+	page.locator('.code-snippets-toolbar-lower a.active-link')
 
 test.describe('Toolbar active subpage', () => {
 	for (const { name, query, active, body } of CASES) {
