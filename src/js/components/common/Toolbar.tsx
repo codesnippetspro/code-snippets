@@ -2,6 +2,7 @@ import { __, _x } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useState } from 'react'
 import { isLicensed, shouldShowUpsell } from '../../utils/screen'
+import { installTooltipPositioning } from '../../utils/tooltips'
 import { buildUrl, fetchConstQueryParam } from '../../utils/urls'
 import { SUBPAGES, SUBPAGE_ENTRIES, type SubpageName } from '../ManageMenu/subpages'
 import { hasSeenDemo } from './demo/useDemoSeen'
@@ -19,11 +20,13 @@ import { StatsIcon } from './icons/StatsIcon'
 import { UnifiedSnippetsIcon } from './icons/UnifiedSnippetsIcon'
 import { UpgradeIcon } from './icons/UpgradeIcon'
 import { WhatsNewIcon } from './icons/WhatsNewIcon'
-import { KebabMenu, KebabMenuDivider, KebabMenuItem, KebabMenuLink } from './KebabMenu'
+import { KebabMenu, KebabMenuLink } from './KebabMenu'
 import { PromoBanner } from './PromoBanner'
 import { UniversalSearch } from './UniversalSearch/UniversalSearch'
 import { UpsellDialog } from './UpsellDialog'
 import type { PropsWithChildren, SVGProps } from 'react'
+
+installTooltipPositioning()
 
 const searchParams = new URLSearchParams(window.location.search)
 
@@ -85,11 +88,7 @@ const SettingsLink = () => {
 		: null
 }
 
-interface MoreMenuProps {
-	openUpsellDialog: VoidFunction
-}
-
-const MoreMenu: React.FC<MoreMenuProps> = ({ openUpsellDialog }) => {
+const MoreMenu = () => {
 	const { import: importUrl, stats: statsUrl, welcome: welcomeUrl, cloud: cloudUrl } = window.CODE_SNIPPETS?.urls ?? {}
 	const isActive = [importUrl, statsUrl, welcomeUrl].some(url => url && isCurrentPage(url))
 
@@ -121,42 +120,46 @@ const MoreMenu: React.FC<MoreMenuProps> = ({ openUpsellDialog }) => {
 					<CloudIcon aria-hidden="true" />
 					{__('Cloud Dashboard', 'code-snippets')}
 				</KebabMenuLink>
-
-				{shouldShowUpsell() &&
-					<>
-						<KebabMenuDivider />
-						<KebabMenuItem className="toolbar-upgrade-menu-item" onSelect={openUpsellDialog}>
-							<UpgradeIcon aria-hidden="true" />
-							{__('Upgrade to Pro', 'code-snippets')}
-						</KebabMenuItem>
-					</>}
 			</KebabMenu>
 		</ToolbarIconItem>
 	)
 }
+
+interface UpgradeButtonProps {
+	onClick: VoidFunction
+}
+
+const UpgradeButton: React.FC<UpgradeButtonProps> = ({ onClick }) =>
+	<li>
+		<button type="button" className="toolbar-upgrade-button" onClick={onClick}>
+			<UpgradeIcon aria-hidden="true" />
+			<span className="toolbar-upgrade-label">{__('Upgrade', 'code-snippets')}</span>
+		</button>
+	</li>
 
 const UpperNav: React.FC = () => {
 	const [isUpsellDialogOpen, setIsUpsellDialogOpen] = useState(false)
 
 	return (
 		<div className="code-snippets-toolbar-upper">
-			<div className="logo">
+			<div className="toolbar-brand">
 				<img
 					src={`${window.CODE_SNIPPETS?.urls.plugin}/assets/icon.svg`}
 					alt={__('Code Snippets logo', 'code-snippets')}
 					aria-hidden="true"
 				/>
 
-				<div>{__('Code Snippets', 'code-snippets')}</div>
+				<span className="toolbar-brand-name">{__('Code Snippets', 'code-snippets')}</span>
 			</div>
 
 			<UniversalSearch />
 
-			<nav aria-label={__('Main links', 'code-snippets')}>
-				<ul>
+			<nav className="toolbar-actions" aria-label={__('Main links', 'code-snippets')}>
+				<ul className="toolbar-actions-list">
+					{shouldShowUpsell() && <UpgradeButton onClick={() => setIsUpsellDialogOpen(true)} />}
 					<DocsLink />
 					<SettingsLink />
-					<MoreMenu openUpsellDialog={() => setIsUpsellDialogOpen(true)} />
+					<MoreMenu />
 				</ul>
 			</nav>
 

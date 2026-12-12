@@ -29,7 +29,7 @@
 	--cs-cloud-status-ai-verified-color: #1cabcf;
 	--cs-cloud-status-pro-verified-color: #41a269;
 	--cs-tooltip-background-color: rgb(19 18 18 / 90%);
-	--cs-toolbar-block-size: 136px;
+	--cs-toolbar-block-size: 100px;
 	--cs-promo-banner-block-size: 0px;
 	--cs-wpcontent-inline-start-indent: 20px;
 	--cs-sidebar-width: 320px;
@@ -43,6 +43,23 @@
 	--cs-font-size-body: 14px;
 	--cs-line-height-body: 1.5;
 	--cs-direction-multiplier: 1; // LTR = 1, RTL = -1
+
+	// Shared by the toolbar's feature tabs and every page's secondary tab bar.
+	--cs-nav-font-size: 14px;
+	--cs-nav-font-weight: 500;
+	--cs-nav-font-weight-active: 600;
+	--cs-nav-item-gap: 8px;
+	--cs-nav-item-padding: 12px;
+}
+
+// Tab bars step down once the toolbar's feature tabs, which carry chips, need
+// the room, and stay there at every narrower width.
+@media (width <= 1440px) {
+	:root {
+		--cs-nav-font-size: 13px;
+		--cs-nav-item-gap: 6px;
+		--cs-nav-item-padding: 10px;
+	}
 }
 
 // WordPress halves the content area's start padding on narrow screens.

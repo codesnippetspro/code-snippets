@@ -376,6 +376,8 @@ const SearchField: React.FC<SearchFieldProps> = ({
 			onKeyDown={onKeyDown}
 		/>
 
+		<kbd className="universal-search-shortcut" aria-hidden="true">/</kbd>
+
 		<button
 			type="button"
 			className="universal-search-collapse"

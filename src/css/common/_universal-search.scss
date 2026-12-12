@@ -1,15 +1,11 @@
 @use 'theme';
 @use 'badges';
 
-// Below this width the header cannot fit the search field beside its links,
-// so the field collapses to a button that opens it over them.
-$collapse-width: 1160px;
-
 .universal-search {
 	position: relative;
-	flex: 1;
+	flex: 0 1 330px;
 	display: flex;
-	justify-content: flex-end;
+	justify-content: center;
 	min-inline-size: 0;
 	font-size: var(--cs-font-size-body);
 
@@ -25,7 +21,6 @@ $collapse-width: 1160px;
 	display: flex;
 	align-items: center;
 	inline-size: 100%;
-	max-inline-size: 310px;
 
 	> .dashicons-search {
 		position: absolute;
@@ -38,19 +33,29 @@ $collapse-width: 1160px;
 	// control styles in `_wp-admin.scss`, so the field carries the control tokens itself.
 	.code-snippets-toolbar & input.universal-search-input[type='search'] {
 		inline-size: 100%;
-		min-block-size: var(--cs-control-height);
+		min-block-size: 34px;
 		margin: 0;
 		padding-block: 0;
-		padding-inline: 36px 6px;
-		border: 1px solid var(--cs-color-border);
+		padding-inline: 36px 32px;
+		border: 1px solid transparent;
 		border-radius: var(--cs-control-radius);
-		background: var(--cs-color-surface);
+		background: var(--cs-color-surface-muted);
 		color: var(--cs-color-text);
-		font-size: 14px;
+		font-size: 13px;
 		line-height: normal;
+		transition: background-color 120ms ease-out, border-color 120ms ease-out;
+
+		&::placeholder {
+			color: var(--cs-color-text-muted);
+		}
+
+		&:hover {
+			border-color: var(--cs-color-border-subtle);
+		}
 
 		&:focus {
 			border-color: var(--cs-color-accent);
+			background: var(--cs-color-surface);
 			box-shadow: 0 0 0 1px var(--cs-color-accent);
 			outline: 2px solid transparent;
 		}
@@ -58,6 +63,32 @@ $collapse-width: 1160px;
 
 	&:focus-within > .dashicons-search {
 		color: var(--cs-color-accent);
+	}
+}
+
+// Hints at the `/` shortcut while the field is idle and empty.
+.universal-search-shortcut {
+	position: absolute;
+	inset-inline-end: 8px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 18px;
+	block-size: 18px;
+	box-sizing: border-box;
+	padding-inline: 4px;
+	border: 1px solid var(--cs-color-border-subtle);
+	border-radius: 4px;
+	background: var(--cs-color-surface);
+	color: var(--cs-color-text-subtle);
+	font-family: inherit;
+	font-size: 11px;
+	line-height: 1;
+	pointer-events: none;
+
+	.universal-search-field:focus-within &,
+	.universal-search-input:not(:placeholder-shown) ~ & {
+		display: none;
 	}
 }
 
@@ -87,8 +118,9 @@ $collapse-width: 1160px;
 .universal-search-dropdown {
 	position: absolute;
 	inset-block-start: calc(100% + 8px);
-	inset-inline-end: 0;
+	inset-inline-start: 50%;
 	z-index: 1000;
+	transform: translateX(calc(-50% * var(--cs-direction-multiplier)));
 	display: flex;
 	flex-direction: column;
 	inline-size: 700px;
@@ -422,7 +454,7 @@ $collapse-width: 1160px;
 	}
 }
 
-@media (width <= $collapse-width) {
+@media (width <= 1024px) {
 	.code-snippets-toolbar-upper {
 		position: relative;
 	}

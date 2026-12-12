@@ -242,47 +242,6 @@ body.js {
 	}
 }
 
-#settings-sections-tabs {
-	margin: 0;
-	padding: 0;
-
-	ul {
-		display: flex;
-		align-items: stretch;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.snippet-type-link {
-		display: flex;
-		align-items: center;
-		min-block-size: 52px;
-		margin: 0;
-		padding-inline: 24px;
-		color: var(--cs-color-text-muted);
-		font-size: 14px;
-		font-weight: 600;
-		line-height: 1.5;
-		border: 0;
-		border-inline-end: 1px solid var(--cs-color-border-subtle);
-		background: transparent;
-
-		&:hover,
-		&:focus,
-		&:active {
-			color: var(--cs-color-accent);
-		}
-
-		&.active-type,
-		&.active-type:hover,
-		&.active-type:focus {
-			color: var(--cs-color-accent);
-			background: var(--cs-color-surface-muted);
-		}
-	}
-}
-
 @media (width <= 782px) {
 	body.js {
 		.settings-section-title {

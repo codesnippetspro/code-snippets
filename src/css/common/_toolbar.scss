@@ -11,7 +11,7 @@
 .code-snippets-toolbar {
 	color: var(--cs-color-text);
 	background: var(--cs-color-surface);
-	font-family: 'SF Pro', sans-serif;
+	-webkit-font-smoothing: antialiased;
 	margin-inline-start: calc(-1 * var(--cs-wpcontent-inline-start-indent) - 2px);
 	position: absolute;
 	inline-size: calc(100% + var(--cs-wpcontent-inline-start-indent));
@@ -27,36 +27,49 @@
 	}
 }
 
+// Three zones: brand and actions share the spare width equally so the search
+// field stays centred on the bar whatever the length of either side.
 .code-snippets-toolbar-upper {
-	justify-content: space-between;
-	gap: 12px;
-	block-size: 76px;
-	box-sizing: border-box;
-	padding-block: 16px;
-	padding-inline: 24px;
-	border-block-end: 1px solid rgb(195 196 199 / 50%);
 	display: flex;
 	align-items: center;
+	gap: 16px;
+	block-size: 56px;
+	box-sizing: border-box;
+	padding-inline: 20px;
+	border-block-end: 1px solid var(--cs-color-surface-muted);
 
-	.logo {
+	.toolbar-brand,
+	.toolbar-actions {
+		flex: 1 1 0;
+		min-inline-size: 0;
+	}
+
+	.toolbar-brand {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 10px;
 
 		img {
-			block-size: 42px;
-		}
-
-		div {
-			font-size: 18px;
-			font-weight: 700;
+			flex: none;
+			inline-size: 28px;
+			block-size: 28px;
 		}
 	}
 
-	ul {
+	.toolbar-brand-name {
+		overflow: hidden;
+		font-size: 18px;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.toolbar-actions-list {
 		display: flex;
-		gap: 4px;
 		align-items: center;
+		justify-content: flex-end;
+		gap: 2px;
 	}
 
 	a {
@@ -71,18 +84,59 @@
 
 		&:focus-visible {
 			outline: 2px solid var(--cs-color-accent);
-			outline-offset: 6px;
+			outline-offset: 2px;
 		}
 	}
 
-	@media (width <= 480px) {
-		padding-inline: 10px;
+	@media (width <= 640px) {
+		gap: 8px;
+		padding-inline: 12px;
 
-		.logo img {
-			block-size: 34px;
+		.toolbar-brand-name {
+			display: none;
 		}
+	}
+}
 
-		.logo div {
+// Shown only while an upsell applies; terracotta keeps it apart from the blue
+// navigation so it reads as the plugin's own offer rather than a destination.
+.code-snippets-toolbar-upper .toolbar-upgrade-button {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	block-size: 32px;
+	margin-inline-end: 6px;
+	padding-inline: 10px;
+	border: 0;
+	border-radius: var(--cs-control-radius);
+	background: none;
+	color: var(--cs-color-secondary);
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color 120ms ease-out;
+
+	svg {
+		inline-size: 18px;
+		block-size: 18px;
+	}
+
+	&:hover {
+		background: rgb(212 111 77 / 10%);
+	}
+
+	&:active {
+		transform: scale(0.97);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 0;
+	}
+
+	@media (width <= 782px) {
+		.toolbar-upgrade-label {
 			display: none;
 		}
 	}
@@ -90,7 +144,8 @@
 
 .code-snippets-toolbar-lower {
 	border-block-end: 1px solid var(--cs-color-border-subtle);
-	block-size: 60px;
+	block-size: 44px;
+	padding-inline: 8px;
 	box-sizing: border-box;
 
 	nav,
@@ -107,65 +162,55 @@
 		display: flex;
 	}
 
-	// Items fill the 60px band; the active tab is indicated by accent colour on
-	// its icon and label plus a 3px accent underline, reserved on every item as a
-	// transparent border so activating a tab never shifts the row.
+	// Items fill the band. Only the active tab carries weight: primary text, an
+	// accent icon and a 2px inset underline, which takes no layout space so
+	// activating a tab never shifts the row.
 	// stylelint-disable-next-line no-descending-specificity
 	li a {
 		display: flex;
 		margin: 0;
 		block-size: 100%;
 		padding-block: 0;
-		padding-inline: 24px;
-		color: var(--cs-color-text);
-		gap: 12px;
+		padding-inline: var(--cs-nav-item-padding);
+		color: var(--cs-color-text-secondary);
+		gap: var(--cs-nav-item-gap);
 		align-items: center;
-		font-size: 16px;
-		font-weight: 600;
-		letter-spacing: -0.16px;
+		font-size: var(--cs-nav-font-size);
+		font-weight: var(--cs-nav-font-weight);
 		text-decoration: none;
+		white-space: nowrap;
 		box-sizing: border-box;
 		cursor: pointer;
-		border-block-end: 3px solid transparent;
+		transition: color 120ms ease-out, box-shadow 120ms ease-out;
 
+		// stylelint-disable-next-line no-descending-specificity
 		svg {
-			inline-size: 26px;
-			block-size: 26px;
+			flex: none;
+			inline-size: 18px;
+			block-size: 18px;
+			color: var(--cs-color-text-subtle);
+			transition: color 120ms ease-out;
 		}
 
-		&.active-link, &:hover, &:focus, &:active {
-			color: var(--cs-color-accent);
-			z-index: 1;
-			border-color: var(--cs-color-accent);
-			box-shadow: none;
+		&:hover,
+		&:focus {
+			color: var(--cs-color-text);
+			box-shadow: inset 0 -2px 0 var(--cs-color-border);
+		}
+
+		&.active-link {
+			color: var(--cs-color-text);
+			font-weight: var(--cs-nav-font-weight-active);
+			box-shadow: inset 0 -2px 0 var(--cs-color-accent);
+
+			svg {
+				color: var(--cs-color-accent);
+			}
 		}
 
 		&:focus-visible {
 			outline: 2px solid var(--cs-color-accent);
 			outline-offset: -2px;
-		}
-	}
-
-	// Mid widths: every demo tab carries a chip, so the row is tightened before
-	// it would overflow, keeping the full layout until the narrow one takes over.
-	@media (1200px < width <= 1680px) {
-		li a {
-			gap: 8px;
-			padding-inline: 12px;
-			font-size: 15px;
-
-			svg {
-				inline-size: 22px;
-				block-size: 22px;
-			}
-
-			.pro-chip,
-			.new-chip,
-			.demo-chip {
-				padding-block: 4px;
-				padding-inline: 7px;
-				font-size: 10px;
-			}
 		}
 	}
 
@@ -180,19 +225,24 @@
 			flex-direction: column;
 			justify-content: center;
 			align-items: center;
-			gap: 4px;
-			padding-inline: 14px;
-			font-size: 13px;
+			gap: 2px;
+			padding-inline: 12px;
+			font-size: 11px;
 			text-align: center;
+
+			svg {
+				inline-size: 16px;
+				block-size: 16px;
+			}
 
 			.pro-chip,
 			.new-chip,
 			.demo-chip {
 				position: absolute;
-				inset-block-start: 7px;
-				inset-inline-end: 4px;
+				inset-block-start: 2px;
+				inset-inline-end: 2px;
 				padding-block: 1px;
-				padding-inline: 5px;
+				padding-inline: 4px;
 				font-size: 8px;
 				line-height: normal;
 			}
@@ -212,13 +262,6 @@
 	}
 }
 
-.code-snippets-toolbar-upper li a.active-link,
-.code-snippets-toolbar-upper li a:hover,
-.code-snippets-toolbar-upper li a:focus,
-.code-snippets-toolbar-upper li a:active {
-	color: var(--cs-color-accent);
-}
-
 .code-snippets-toolbar-lower .pro-chip,
 .code-snippets-toolbar-lower .demo-chip,
 .nav-tab .pro-chip,
@@ -232,15 +275,16 @@
 	justify-content: center;
 	align-items: center;
 	box-sizing: border-box;
-	padding: 5px 12px;
+	padding: 3px 7px;
 	font-weight: 700;
 	line-height: 1;
 }
 
-
 .code-snippets-toolbar-lower .pro-chip,
-.code-snippets-toolbar-lower .demo-chip {
-	font-size: 12px;
+.code-snippets-toolbar-lower .demo-chip,
+.code-snippets-toolbar-lower .new-chip {
+	font-size: 10px;
+	letter-spacing: 0.04em;
 }
 
 // Deliberately warm, so it reads as "new here" rather than as another locked
@@ -255,10 +299,8 @@
 	justify-content: center;
 	align-items: center;
 	box-sizing: border-box;
-	padding: 5px 10px;
-	font-size: 12px;
+	padding: 3px 7px;
 	font-weight: 700;
-	letter-spacing: 0.04em;
 	line-height: 1;
 }
 
@@ -296,8 +338,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	inline-size: 40px;
-	block-size: 40px;
+	inline-size: 36px;
+	block-size: 36px;
 	box-sizing: border-box;
 	padding: 0;
 	background: none;
@@ -305,16 +347,18 @@
 	border-radius: var(--cs-control-radius);
 	color: var(--cs-color-text-muted);
 	cursor: pointer;
+	transition: background-color 120ms ease-out, color 120ms ease-out;
 
+	// stylelint-disable-next-line no-descending-specificity
 	svg {
-		inline-size: 22px;
-		block-size: 22px;
+		inline-size: 20px;
+		block-size: 20px;
 	}
 
 	&:hover,
 	&:focus {
-		background: var(--cs-color-surface-subtle);
-		color: var(--cs-color-accent);
+		background: var(--cs-color-surface-muted);
+		color: var(--cs-color-text);
 		box-shadow: none;
 	}
 
@@ -324,20 +368,13 @@
 	}
 }
 
-// Icon tooltips sit below their trigger, centred on it.
+// Placement comes from the shared tooltip positioner; these only keep the
+// labels compact on one line.
 .code-snippets-toolbar-upper .toolbar-icon-item {
-	&::before {
-		inset-inline-start: 50%;
-		margin-inline-start: -6px;
-	}
-
 	.tooltip-content {
-		inset-inline: 50% auto;
-		margin-inline-start: 0;
 		padding-block: 4px;
 		padding-inline: 8px;
 		white-space: nowrap;
-		translate: calc(-50% * var(--cs-direction-multiplier)) 0;
 	}
 
 	&:has(.kebab-menu-trigger[aria-expanded='true']) {
@@ -357,7 +394,9 @@
 }
 
 .code-snippets-toolbar-upper .kebab-menu-popover {
-	display: block;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
 	inline-size: auto;
 	min-inline-size: 220px;
 	padding: 6px;
@@ -377,8 +416,7 @@
 		color: var(--cs-color-text-muted);
 	}
 
-	&[aria-current='page'] svg,
-	&.toolbar-upgrade-menu-item svg {
+	&[aria-current='page'] svg {
 		color: inherit;
 	}
 }
@@ -419,33 +457,6 @@
 		font-size: 14px;
 		vertical-align: -2px;
 		color: var(--cs-color-text-muted);
-	}
-}
-
-.code-snippets-toolbar-upper .kebab-menu-item.toolbar-upgrade-menu-item {
-	color: var(--cs-color-secondary);
-	font-weight: 600;
-}
-
-@media (width <= 960px) {
-	.code-snippets-toolbar-upper {
-		gap: 12px;
-		padding-inline: 16px;
-	}
-
-	.code-snippets-toolbar-upper .logo {
-		flex: 0 1 auto;
-		min-inline-size: 0;
-	}
-
-	.code-snippets-toolbar-upper nav {
-		margin-inline-start: auto;
-	}
-}
-
-@media (width <= 640px) {
-	.code-snippets-toolbar-upper .logo div {
-		display: none;
 	}
 }
 

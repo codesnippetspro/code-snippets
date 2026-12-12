@@ -1,18 +1,19 @@
 @use 'theme';
 
-// Snippet-type navigation: a boxed segmented control on a white band, with
-// each tab separated by a vertical rule and the active tab shown as a
-// filled tile.
+// Secondary navigation (snippet types, settings sections, import tabs): a
+// 44px white band styled like the toolbar's feature tabs, with the active tab
+// marked by an accent underline rather than a filled tile.
 .snippet-type-nav-wrapper {
 	position: relative;
 
 	// Bleed across the full admin content width, flush against the plugin toolbar.
 	box-sizing: border-box;
-	min-block-size: 53px;
+	min-block-size: 44px;
 	margin-inline-start: -22px;
 	inline-size: calc(100% + 42px);
 	overflow: hidden;
 	background: var(--cs-color-surface);
+	-webkit-font-smoothing: antialiased;
 
 	&::before,
 	&::after {
@@ -55,18 +56,6 @@
 	// The row line is painted on the scrollport so it remains fixed while tabs scroll.
 	background: linear-gradient(to top, var(--cs-color-border-subtle) 1px, var(--cs-color-surface) 1px);
 
-	@media (width <= 960px) {
-		li {
-			flex: 1 1 0;
-		}
-
-		.snippet-type-link {
-			inline-size: 100%;
-			min-inline-size: 100px;
-			padding-inline: 4px;
-		}
-	}
-
 	@media (width <= 782px) {
 		scrollbar-width: none;
 
@@ -79,9 +68,10 @@
 		display: flex;
 		align-items: stretch;
 		flex-wrap: nowrap;
-		min-block-size: 53px;
+		min-block-size: 44px;
 		margin: 0;
-		padding: 0;
+		padding-block: 0;
+		padding-inline: 8px;
 		list-style: none;
 	}
 
@@ -99,34 +89,30 @@
 	}
 
 	.snippet-type-icon {
-		font-size: 22px;
-		inline-size: 24px;
-		block-size: 24px;
+		font-size: 18px;
+		inline-size: 18px;
+		block-size: 18px;
 	}
 
 	.snippet-type-link {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
-		min-inline-size: 100px;
+		gap: var(--cs-nav-item-gap);
+		margin: 0;
 		padding-block: 0;
-		padding-inline: 24px;
+		padding-inline: var(--cs-nav-item-padding);
 		cursor: pointer;
-		font-size: 14px;
-		font-weight: 600;
+		font-size: var(--cs-nav-font-size);
+		font-weight: var(--cs-nav-font-weight);
 		line-height: 1.5;
 		white-space: nowrap;
-		color: var(--cs-color-text-muted);
+		color: var(--cs-color-text-secondary);
 		text-decoration: none;
 		box-sizing: border-box;
-		border-inline-end: 1px solid var(--cs-color-border-subtle);
-
-		// The text-only "All Snippets" tab uses a slightly wider gap between
-		// its label and count than tabs that lead with a badge or icon.
-		&.all-type-link {
-			gap: 12px;
-		}
+		border: 0;
+		background: transparent;
+		transition: color 120ms ease-out, box-shadow 120ms ease-out;
 
 		&.pro-locked-type {
 			color: var(--cs-color-text-muted);
@@ -134,19 +120,23 @@
 
 		svg {
 			display: block;
-			inline-size: 24px;
-			block-size: 24px;
+			inline-size: 18px;
+			block-size: 18px;
 		}
 
 		&:hover,
 		&:focus,
 		&:active {
-			color: var(--cs-color-accent);
+			color: var(--cs-color-text);
+			box-shadow: inset 0 -2px 0 var(--cs-color-border);
 		}
 
-		&.active-type {
-			background: var(--cs-color-surface-muted);
-			color: var(--cs-color-accent);
+		&.active-type,
+		&.active-type:hover,
+		&.active-type:focus {
+			color: var(--cs-color-text);
+			font-weight: var(--cs-nav-font-weight-active);
+			box-shadow: inset 0 -2px 0 var(--cs-color-accent);
 		}
 
 		// Suppress the persistent focus ring left behind after a mouse click;
@@ -154,12 +144,10 @@
 		&:focus-visible {
 			outline: 2px solid var(--cs-color-accent);
 			outline-offset: -2px;
-			box-shadow: none;
 		}
 
 		&:focus:not(:focus-visible) {
 			outline: none;
-			box-shadow: none;
 		}
 	}
 
@@ -208,10 +196,22 @@
 	}
 }
 
+// Type badges sit inline with 14px labels, so they are scaled down to the
+// tab chips' size rather than the 24px badges used in the snippets table.
+.snippet-type-nav .badge {
+	min-inline-size: 30px;
+	min-block-size: 18px;
+	padding-inline: 4px;
+	border-radius: 4px;
+	font-size: 10px;
+	letter-spacing: 0.02em;
+}
+
 // Item count shown after a subnav tab's label, using the label colour at reduced opacity.
 .snippet-type-nav .subnav-count {
-	font-size: 14px;
-	font-weight: 600;
+	font-size: inherit;
+	font-weight: inherit;
+	font-variant-numeric: tabular-nums;
 	line-height: 1.5;
 	color: currentcolor;
 	opacity: 0.65;
