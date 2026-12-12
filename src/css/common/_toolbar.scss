@@ -211,6 +211,7 @@
 		&:focus-visible {
 			outline: 2px solid var(--cs-color-accent);
 			outline-offset: -2px;
+			border-radius: var(--cs-control-radius);
 		}
 	}
 
@@ -371,7 +372,11 @@
 // Placement comes from the shared tooltip positioner; these only keep the
 // labels compact on one line.
 .code-snippets-toolbar-upper .toolbar-icon-item {
+	// Until the positioner places it, a hidden tooltip still takes up layout, so
+	// it rests end-aligned with its icon instead of past the edge of the page.
 	.tooltip-content {
+		inset-inline: auto 0;
+		margin-inline-start: 0;
 		padding-block: 4px;
 		padding-inline: 8px;
 		white-space: nowrap;

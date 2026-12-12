@@ -111,6 +111,7 @@
 		text-decoration: none;
 		box-sizing: border-box;
 		border: 0;
+		border-radius: 0;
 		background: transparent;
 		transition: color 120ms ease-out, box-shadow 120ms ease-out;
 
@@ -144,6 +145,7 @@
 		&:focus-visible {
 			outline: 2px solid var(--cs-color-accent);
 			outline-offset: -2px;
+			border-radius: var(--cs-control-radius);
 		}
 
 		&:focus:not(:focus-visible) {
