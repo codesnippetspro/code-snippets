@@ -4,6 +4,7 @@ import { createInterpolateElement } from '@wordpress/element'
 import { fetchConstQueryParam, fetchQueryParam, updateQueryParams } from '../../utils/urls'
 import { DismissibleNotice, type NoticeType } from '../common/Notice'
 import { Toolbar } from '../common/Toolbar'
+import { ConnectAiButton, canConnectAi } from './ConnectAi/ConnectAiButton'
 import { SUBPAGES, SUBPAGE_ENTRIES, type SubpageName } from './subpages'
 
 const repositionTableOptionsSettings = () => {
@@ -88,7 +89,7 @@ export const ManageMenu = () => {
 
 	return (
 		<>
-			<Toolbar />
+			<Toolbar actions={canConnectAi() ? <ConnectAiButton /> : undefined} />
 			<PageNotices />
 			<PageContent subpage={subpage} />
 		</>

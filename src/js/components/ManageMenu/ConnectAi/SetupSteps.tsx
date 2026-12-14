@@ -1,0 +1,263 @@
+import { Spinner } from '@wordpress/components'
+import { __, sprintf } from '@wordpress/i18n'
+import classnames from 'classnames'
+import React, { useId, useState } from 'react'
+import { CopyToClipboardButton } from '../../common/CopyToClipboardButton'
+import { getAiApps } from './apps'
+import { InstallConsentDialog } from './InstallConsentDialog'
+import type { ReactNode } from 'react'
+import type { AiAppId } from './apps'
+import type { ConnectAiController } from './useConnectAi'
+
+type StepStatus = 'done' | 'current' | 'upcoming'
+
+/** Position of each step, from the first. */
+const STEPS = { plugin: 0, app: 1, firstJob: 2 }
+
+export const ExternalLink: React.FC<{ url: string, className?: string, children: ReactNode }> = ({ url, className, children }) =>
+	<a className={className} href={url} target="_blank" rel="noopener noreferrer">
+		{children}
+		<span className="screen-reader-text">{__('(opens in a new tab)', 'code-snippets')}</span>
+	</a>
+
+interface StepCardProps {
+	number: number
+	title: string
+	status: StepStatus
+	children?: ReactNode
+}
+
+/**
+ * One numbered step. Only the current step is open; the others show their title.
+ */
+const StepCard: React.FC<StepCardProps> = ({ number, title, status, children }) => {
+	const titleId = useId()
+
+	return (
+		<li
+			className={classnames('cs-connect-ai-step', `cs-connect-ai-step--${status}`)}
+			aria-current={'current' === status ? 'step' : undefined}
+			aria-labelledby={titleId}
+		>
+			<div className="cs-connect-ai-step__header">
+				<span className="cs-connect-ai-step__marker" aria-hidden="true">
+					{'done' === status ? <span className="dashicons dashicons-yes" /> : number}
+				</span>
+				<h4 id={titleId} className="cs-connect-ai-step__title">
+					{title}
+					{'done' === status && <span className="screen-reader-text"> {__('(completed)', 'code-snippets')}</span>}
+				</h4>
+			</div>
+
+			{children && <div className="cs-connect-ai-step__body">{children}</div>}
+		</li>
+	)
+}
+
+const ErrorNotice: React.FC<{ controller: ConnectAiController }> = ({ controller }) => {
+	const { data, errorMessage, installFailed } = controller
+
+	return errorMessage
+		? <div className="cs-connect-ai-inline-notice cs-connect-ai-inline-notice--error" role="alert">
+			<p>{errorMessage}</p>
+
+			{installFailed && data?.urls.upload &&
+				<p>
+					{__('You can install YOLO yourself instead: download the plugin zip, then upload it on the Add Plugins screen.', 'code-snippets')}{' '}
+					<ExternalLink url={data.urls.download}>{__('Download YOLO', 'code-snippets')}</ExternalLink>
+					{' · '}
+					<a href={data.urls.upload}>{__('Upload plugin', 'code-snippets')}</a>
+				</p>}
+		</div>
+		: null
+}
+
+const PluginStepBody: React.FC<{ controller: ConnectAiController }> = ({ controller }) => {
+	const { state, data, isWorking, installPlugin, activatePlugin } = controller
+	const [isConsentOpen, setIsConsentOpen] = useState(false)
+	const isInstalled = 'inactive' === state
+
+	if (!data) {
+		return null
+	}
+
+	if (isInstalled ? !data.canActivate : !data.canInstall) {
+		return (
+			<p className="cs-connect-ai-step__text">
+				{isInstalled
+					? __('YOLO is installed but switched off. Ask a site administrator to activate it.', 'code-snippets')
+					: __('Ask a site administrator to install the YOLO plugin.', 'code-snippets')}{' '}
+				<ExternalLink url={data.urls.homepage}>{__('Learn about YOLO', 'code-snippets')}</ExternalLink>
+			</p>
+		)
+	}
+
+	return (
+		<>
+			<p className="cs-connect-ai-step__text">
+				{isInstalled
+					? __('YOLO is installed but switched off.', 'code-snippets')
+					: sprintf(
+						// translators: %s: website YOLO is downloaded from, such as cloud.yolo.rocks.
+						__('Installs the free YOLO plugin from %s. You’ll see what it does before anything is downloaded.', 'code-snippets'),
+						data.urls.downloadHost
+					)}
+			</p>
+
+			<div className="cs-connect-ai-step__actions">
+				<button
+					type="button"
+					className="cs-connect-ai-button cs-connect-ai-button--dark"
+					disabled={isWorking}
+					onClick={() => isInstalled ? activatePlugin() : setIsConsentOpen(true)}
+				>
+					{isInstalled
+						? isWorking ? __('Activating YOLO…', 'code-snippets') : __('Activate YOLO', 'code-snippets')
+						: isWorking ? __('Installing YOLO…', 'code-snippets') : __('Install and activate', 'code-snippets')}
+				</button>
+				{isWorking && <Spinner />}
+			</div>
+
+			<ErrorNotice controller={controller} />
+
+			{isConsentOpen &&
+				<InstallConsentDialog
+					urls={data.urls}
+					onCancel={() => setIsConsentOpen(false)}
+					onConfirm={() => {
+						setIsConsentOpen(false)
+						installPlugin()
+					}}
+				/>}
+		</>
+	)
+}
+
+const PickAppBody: React.FC<{ controller: ConnectAiController }> = ({ controller }) => {
+	const { data, isChecking, notConnectedYet, checkConnection } = controller
+	const apps = getAiApps()
+	const [chosen, setChosen] = useState<AiAppId>('claude')
+	const app = apps.find(({ id }) => id === chosen) ?? apps[0]
+	const groupLabelId = useId()
+	const addressId = useId()
+
+	if (!data) {
+		return null
+	}
+
+	return (
+		<>
+			<div className="cs-connect-ai-apps" role="group" aria-labelledby={groupLabelId}>
+				<span id={groupLabelId} className="screen-reader-text">{__('Your AI app', 'code-snippets')}</span>
+				{apps.map(({ id, name, logo }) =>
+					<button
+						key={id}
+						type="button"
+						className="cs-connect-ai-app"
+						aria-pressed={chosen === id}
+						onClick={() => setChosen(id)}
+					>
+						<span className={`cs-connect-ai-app__logo cs-connect-ai-app__logo--${id}`}>{logo}</span>
+						<span className="cs-connect-ai-app__name">{name}</span>
+					</button>)}
+			</div>
+
+			<ol className="cs-connect-ai-app-steps" aria-live="polite">
+				{app.steps.map(step => <li key={step}>{step}</li>)}
+			</ol>
+
+			{'address' === app.method && data.mcpUrl &&
+				<div className="cs-connect-ai-address">
+					<label htmlFor={addressId} className="screen-reader-text">
+						{__('Address to paste into your AI app', 'code-snippets')}
+					</label>
+					<input
+						id={addressId}
+						type="text"
+						readOnly
+						value={data.mcpUrl}
+						className="cs-connect-ai-address__value"
+						aria-label={__('Address to paste into your AI app', 'code-snippets')}
+						onFocus={event => event.target.select()}
+					/>
+					<CopyToClipboardButton
+						text={data.mcpUrl}
+						className="cs-connect-ai-address__copy"
+						aria-label={__('Copy the address', 'code-snippets')}
+					>
+						{__('Copy', 'code-snippets')}
+					</CopyToClipboardButton>
+				</div>}
+
+			<div className="cs-connect-ai-step__actions">
+				{'yolo-setup' === app.method && data.urls.setup &&
+					<a className="cs-connect-ai-button cs-connect-ai-button--dark" href={data.urls.setup}>
+						{__('Open YOLO setup', 'code-snippets')}
+					</a>}
+
+				<button
+					type="button"
+					className={classnames(
+						'cs-connect-ai-button',
+						'yolo-setup' === app.method ? 'cs-connect-ai-button--outline' : 'cs-connect-ai-button--dark'
+					)}
+					disabled={isChecking}
+					onClick={checkConnection}
+				>
+					{isChecking ? __('Checking…', 'code-snippets') : __('Check connection', 'code-snippets')}
+				</button>
+				{isChecking && <Spinner />}
+			</div>
+
+			<p className="cs-connect-ai-step__hint" aria-live="polite">
+				{notConnectedYet
+					? sprintf(
+						// translators: %s: AI app name, such as Claude.
+						__('Not connected yet. Finish the steps in %s, then check again.', 'code-snippets'),
+						app.name
+					)
+					: __('This step also completes by itself once your AI makes its first call.', 'code-snippets')}
+			</p>
+
+			<ErrorNotice controller={controller} />
+		</>
+	)
+}
+
+/**
+ * The three steps to a connected AI app.
+ */
+export const SetupSteps: React.FC<{ controller: ConnectAiController }> = ({ controller }) => {
+	const headingId = useId()
+	const reached = 'not_installed' === controller.state || 'inactive' === controller.state ? STEPS.plugin : STEPS.app
+
+	const getStatus = (index: number): StepStatus => {
+		if (index < reached) {
+			return 'done'
+		}
+
+		return index === reached ? 'current' : 'upcoming'
+	}
+
+	return (
+		<section className="cs-connect-ai-section" aria-labelledby={headingId}>
+			<h3 id={headingId} className="cs-connect-ai-section__heading">{__('Connect your AI', 'code-snippets')}</h3>
+
+			<ol className="cs-connect-ai-steps">
+				<StepCard number={1} title={__('One-click install and activate', 'code-snippets')} status={getStatus(STEPS.plugin)}>
+					{'current' === getStatus(STEPS.plugin) && <PluginStepBody controller={controller} />}
+				</StepCard>
+
+				<StepCard number={2} title={__('Pick your AI app', 'code-snippets')} status={getStatus(STEPS.app)}>
+					{'current' === getStatus(STEPS.app) && <PickAppBody controller={controller} />}
+				</StepCard>
+
+				<StepCard number={3} title={__('Give your AI its first job', 'code-snippets')} status={getStatus(STEPS.firstJob)}>
+					<p className="cs-connect-ai-step__text">
+						{__('Ask in plain English. It can tidy your snippets, change settings, build pages and add extensions, and every change can be undone. Start with a prompt below.', 'code-snippets')}
+					</p>
+				</StepCard>
+			</ol>
+		</section>
+	)
+}
