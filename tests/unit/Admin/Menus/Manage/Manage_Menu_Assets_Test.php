@@ -55,9 +55,39 @@ class Manage_Menu_Assets_Test extends AdminUnitTestCase {
 				'typeCounts',
 				'listOrder',
 				'snippetsList',
+				'aiBridge',
 			],
 			array_keys( $localized )
 		);
+	}
+
+	/**
+	 * The "Connect your AI" button receives the connection state it is coloured by.
+	 *
+	 * @return void
+	 */
+	public function test_enqueue_localizes_ai_bridge_state_for_administrators(): void {
+		$this->enqueue_assets();
+		$localized = $this->get_localized_data();
+
+		$this->assertArrayHasKey( 'aiBridge', $localized );
+		$this->assertSame( code_snippets()->ai_bridge->get_state(), $localized['aiBridge']['state'] );
+	}
+
+	/**
+	 * When the button is hidden, no connection state is sent to the page.
+	 *
+	 * @return void
+	 */
+	public function test_enqueue_omits_ai_bridge_state_when_the_button_is_hidden(): void {
+		add_filter( 'code_snippets/ai_bridge/show_button', '__return_false' );
+
+		$this->enqueue_assets();
+		$localized = $this->get_localized_data();
+
+		remove_filter( 'code_snippets/ai_bridge/show_button', '__return_false' );
+
+		$this->assertArrayNotHasKey( 'aiBridge', $localized );
 	}
 
 	/**
