@@ -71,6 +71,7 @@ const AppMenu: React.FC<AppMenuProps> = ({ menuId, openIn, onChoose, onClose }) 
 			choices={openIn.apps.map(listed => ({ value: listed.id, label: listed.name }))}
 			value={openIn.app?.id ?? ''}
 			onSelect={onChoose}
+			onHover={() => undefined}
 		/>
 	</NavigableMenu>
 
