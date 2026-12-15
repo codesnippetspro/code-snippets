@@ -24,12 +24,16 @@ Once an AI app is connected, each prompt in the sidebar has an **Open in** split
 the prompt in the app with the text filled in and not sent: Claude (web, desktop, Cowork, Code), the ChatGPT desktop
 app (`codex://`) and Cursor. ChatGPT on the web is left out because its `?q=` link sends the prompt as soon as the page
 opens. The button offers the app last chosen (kept in the browser), else the connected app, else Claude on the web.
+When ChatGPT is the connected app, nothing is offered until the person picks one, as no ChatGPT link both reaches the
+connected AI and leaves the prompt unsent.
 
 Besides the example prompts, the sidebar has:
 
 - **Fix the last error**, from `lastCrash` in the status data. This is the last error a snippet on this site caused, as
   recorded by `API\Crash_Recorder`. It is left out once the snippet is trashed or deleted, or saved after the error.
-  The error text is quoted in the prompt, and the AI is told to treat it as error output, not instructions.
+  The snippet name and error text are quoted in the prompt, with their own double quotes and backticks turned into
+  single quotes so they cannot end the quotes, and the AI is told to treat them as data, not instructions. Saving the
+  snippet clears the record, so an error that comes back after a fix is shown again.
 - **Ask your AI**, a box for the person's own request.
 
 ## Filters YOLO can implement
