@@ -11,8 +11,11 @@ use function Code_Snippets\API\clear_last_crash;
 use function Code_Snippets\API\deactivate_snippet;
 use function Code_Snippets\API\get_last_crash;
 use function Code_Snippets\API\get_snippet;
+use function Code_Snippets\API\list_snippets;
 use function Code_Snippets\API\save_snippet;
 use function Code_Snippets\API\trash_snippet;
+use function Code_Snippets\clean_snippets_cache;
+use function Code_Snippets\code_snippets;
 use function Code_Snippets\set_snippet_locked;
 
 /**
@@ -118,7 +121,7 @@ class Snippets_API_Test extends UnitTestCase {
 		);
 
 		$this->assertSame(
-			[ 'id', 'name', 'description', 'code', 'tags', 'scope', 'type', 'priority', 'active', 'locked', 'trashed', 'modified' ],
+			[ 'id', 'name', 'description', 'code', 'tags', 'scope', 'type', 'priority', 'active', 'locked', 'trashed', 'network', 'modified' ],
 			array_keys( $snippet )
 		);
 		$this->assertGreaterThan( 0, $snippet['id'] );
@@ -127,6 +130,7 @@ class Snippets_API_Test extends UnitTestCase {
 		$this->assertSame( 'php', $snippet['type'] );
 		$this->assertSame( 5, $snippet['priority'] );
 		$this->assertFalse( $snippet['active'] );
+		$this->assertFalse( $snippet['network'] );
 		$this->assertSame( $snippet, get_snippet( $snippet['id'] ) );
 	}
 
@@ -330,6 +334,7 @@ class Snippets_API_Test extends UnitTestCase {
 		wp_set_current_user( self::$editor_id );
 
 		$this->assertApiError( 'code_snippets_api_forbidden', 403, get_snippet( $id ) );
+		$this->assertApiError( 'code_snippets_api_forbidden', 403, list_snippets() );
 		$this->assertApiError( 'code_snippets_api_forbidden', 403, save_snippet( [ 'name' => 'New' ] ) );
 		$this->assertApiError(
 			'code_snippets_api_forbidden',
@@ -363,5 +368,164 @@ class Snippets_API_Test extends UnitTestCase {
 
 		$this->assertTrue( clear_last_crash() );
 		$this->assertNull( get_last_crash() );
+	}
+
+	/**
+	 * Start a list test with no site snippets, inside the test's transaction so it is undone afterwards.
+	 *
+	 * @return void
+	 */
+	private function empty_snippets_table(): void {
+		global $wpdb;
+		$table_name = code_snippets()->db->get_table_name( false );
+		$wpdb->query( "DELETE FROM $table_name" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The plugin's own table, in a test.
+		clean_snippets_cache( $table_name );
+	}
+
+	/**
+	 * IDs of the snippets in a list, failing the test on an error.
+	 *
+	 * @param array<string, mixed> $args Arguments for list_snippets().
+	 *
+	 * @return int[]
+	 */
+	private function list_ids( array $args = [] ): array {
+		$list = list_snippets( $args );
+		$this->assertIsArray( $list, is_wp_error( $list ) ? $list->get_error_message() : '' );
+		return array_column( $list['snippets'], 'id' );
+	}
+
+	/**
+	 * Snippets are listed oldest first, a page at a time, with the total of every match.
+	 *
+	 * @return void
+	 */
+	public function test_lists_snippets_a_page_at_a_time(): void {
+		$this->empty_snippets_table();
+		$first = $this->save( [ 'name' => 'First' ] )['id'];
+		$second = $this->save( [ 'name' => 'Second' ] )['id'];
+		$third = $this->save( [ 'name' => 'Third' ] )['id'];
+
+		$page = list_snippets( [ 'limit' => 2 ] );
+
+		$this->assertSame( 3, $page['total'] );
+		$this->assertSame( [ $first, $second ], array_column( $page['snippets'], 'id' ) );
+		$this->assertSame(
+			[ $third ],
+			$this->list_ids(
+				[
+					'limit' => 2,
+					'offset' => 2,
+				]
+			)
+		);
+		$this->assertSame( [], $this->list_ids( [ 'offset' => 3 ] ) );
+	}
+
+	/**
+	 * A listed snippet has the same fields as get_snippet() gives, without its code unless asked for.
+	 *
+	 * @return void
+	 */
+	public function test_lists_code_only_when_asked(): void {
+		$this->empty_snippets_table();
+		$snippet = $this->save(
+			[
+				'name' => 'Listed',
+				'code' => 'echo 1;',
+			]
+		);
+
+		$listed = list_snippets()['snippets'][0];
+		$expected = $snippet;
+		unset( $expected['code'] );
+
+		$this->assertSame( $expected, $listed );
+		$this->assertSame( $snippet, list_snippets( [ 'include_code' => true ] )['snippets'][0] );
+	}
+
+	/**
+	 * Trashed snippets are left out unless asked for, and are not counted.
+	 *
+	 * @return void
+	 */
+	public function test_leaves_out_trashed_snippets_unless_asked(): void {
+		$this->empty_snippets_table();
+		$kept = $this->save( [ 'name' => 'Kept' ] )['id'];
+		$trashed = $this->save( [ 'name' => 'Trashed' ] )['id'];
+		trash_snippet( $trashed );
+
+		$this->assertSame( [ $kept ], $this->list_ids() );
+		$this->assertSame( 1, list_snippets()['total'] );
+		$this->assertSame( [ $kept, $trashed ], $this->list_ids( [ 'include_trashed' => true ] ) );
+	}
+
+	/**
+	 * Snippets can be listed by whether they are switched on, and by scope.
+	 *
+	 * @return void
+	 */
+	public function test_filters_by_status_and_scope(): void {
+		$this->empty_snippets_table();
+		$on = $this->save( [ 'name' => 'On' ] )['id'];
+		activate_snippet( $on );
+		$off = $this->save( [ 'name' => 'Off' ] )['id'];
+		$content = $this->save(
+			[
+				'name'  => 'Content',
+				'scope' => 'content',
+			]
+		)['id'];
+
+		$this->assertSame( [ $on ], $this->list_ids( [ 'status' => 'active' ] ) );
+		$this->assertSame( [ $off, $content ], $this->list_ids( [ 'status' => 'inactive' ] ) );
+		$this->assertSame( [ $content ], $this->list_ids( [ 'scope' => 'content' ] ) );
+		$this->assertSame(
+			[ $off, $content ],
+			$this->list_ids(
+				[
+					'scope'  => [ 'global', 'content' ],
+					'status' => 'inactive',
+				]
+			)
+		);
+	}
+
+	/**
+	 * Listing refuses arguments it does not know and values out of range.
+	 *
+	 * @return void
+	 */
+	public function test_refuses_what_cannot_be_listed(): void {
+		$this->assertApiError( 'code_snippets_api_invalid', 400, list_snippets( [ 'order' => 'name' ] ) );
+		$this->assertApiError( 'code_snippets_api_invalid', 400, list_snippets( [ 'status' => 'paused' ] ) );
+		$this->assertApiError( 'code_snippets_api_invalid', 400, list_snippets( [ 'scope' => 'everywhere' ] ) );
+		$this->assertApiError( 'code_snippets_api_invalid', 400, list_snippets( [ 'limit' => 0 ] ) );
+		$this->assertApiError( 'code_snippets_api_invalid', 400, list_snippets( [ 'limit' => 501 ] ) );
+		$this->assertApiError( 'code_snippets_api_invalid', 400, list_snippets( [ 'offset' => -1 ] ) );
+	}
+
+	/**
+	 * Network snippets exist only on a network, and only people who manage them can list them.
+	 *
+	 * @return void
+	 */
+	public function test_lists_network_snippets_only_for_network_managers(): void {
+		if ( ! is_multisite() ) {
+			$this->assertApiError( 'code_snippets_api_invalid', 400, list_snippets( [ 'network' => true ] ) );
+			return;
+		}
+
+		$site_admin = self::factory()->user->create( [ 'role' => 'administrator' ] );
+		wp_set_current_user( $site_admin );
+		$this->assertApiError( 'code_snippets_api_forbidden', 403, list_snippets( [ 'network' => true ] ) );
+
+		wp_set_current_user( self::$admin_id );
+		$list = list_snippets( [ 'network' => true ] );
+		$this->assertIsArray( $list );
+
+		foreach ( $list['snippets'] as $snippet ) {
+			$this->assertTrue( $snippet['network'] );
+		}
 	}
 }

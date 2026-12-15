@@ -4,8 +4,8 @@
  *
  * Their names, arguments, results and errors are a contract, versioned by `CODE_SNIPPETS_API_VERSION`: check it before
  * calling them, as `\Code_Snippets\API\save_snippet()` and so on. Each function checks the Code Snippets capability
- * itself, returns a `WP_Error` with an HTTP status on any failure, works on this site's own snippets (never
- * network-wide ones), and refuses to change a locked snippet or one in the trash. Saving never runs code: new snippets
+ * itself, returns a `WP_Error` with an HTTP status on any failure, changes only this site's own snippets (network-wide
+ * ones can be listed, by people who manage them), and refuses to change a locked snippet or one in the trash. Saving never runs code: new snippets
  * are saved switched off, and a PHP snippet's code is checked when it is switched on.
  *
  * @package Code_Snippets
@@ -16,7 +16,9 @@ namespace Code_Snippets\API;
 use Code_Snippets\Model\Snippet;
 use WP_Error;
 use function Code_Snippets\activate_snippet as activate_snippet_in_database;
+use function Code_Snippets\code_snippets;
 use function Code_Snippets\deactivate_snippet as deactivate_snippet_in_database;
+use function Code_Snippets\get_snippets as get_snippets_from_database;
 use function Code_Snippets\save_snippet as save_snippet_to_database;
 use function Code_Snippets\trash_snippet as trash_snippet_in_database;
 
@@ -30,12 +32,116 @@ if ( ! defined( 'CODE_SNIPPETS_API_VERSION' ) ) {
  * @param int $id Snippet ID.
  *
  * @return array{id: int, name: string, description: string, code: string, tags: string[], scope: string, type: string,
- *               priority: int, active: bool, locked: bool, trashed: bool, modified: string|null}|WP_Error The snippet;
- *               `modified` is in ISO 8601 UTC.
+ *               priority: int, active: bool, locked: bool, trashed: bool, network: bool, modified: string|null}|WP_Error
+ *               The snippet; `modified` is in ISO 8601 UTC.
  */
 function get_snippet( int $id ) {
 	$snippet = Snippets_Contract::find( $id );
 	return is_wp_error( $snippet ) ? $snippet : Snippets_Contract::to_data( $snippet );
+}
+
+/**
+ * List snippets, oldest first, a page at a time.
+ *
+ * @param array<string, mixed> $args {
+ *     What to list. Only these are accepted.
+ *
+ *     @type string          $status          `all` (default), `active` or `inactive`.
+ *     @type string|string[] $scope           Only snippets with this scope, or one of these.
+ *     @type bool            $network         List the network's snippets instead of this site's. Only on a WordPress
+ *                                            network, for people who manage network snippets. Default false.
+ *     @type bool            $include_trashed Include snippets in the trash. Default false.
+ *     @type bool            $include_code    Include each snippet's code. Default false.
+ *     @type int             $limit           Most snippets to return, from 1 to 500. Default 100.
+ *     @type int             $offset          How many matching snippets to skip. Default 0.
+ * }
+ *
+ * @return array{total: int, snippets: array<int, array<string, mixed>>}|WP_Error The number of snippets that match,
+ *                                                                              and this page of them, each as
+ *                                                                              get_snippet() gives it, without
+ *                                                                              `code` unless asked for.
+ */
+function list_snippets( array $args = [] ) {
+	$defaults = [
+		'status'          => 'all',
+		'scope'           => [],
+		'network'         => false,
+		'include_trashed' => false,
+		'include_code'    => false,
+		'limit'           => Snippets_Contract::DEFAULT_LIST_LIMIT,
+		'offset'          => 0,
+	];
+
+	$unknown = array_diff( array_keys( $args ), array_keys( $defaults ) );
+
+	if ( $unknown ) {
+		return Snippets_Contract::error(
+			'code_snippets_api_invalid',
+			// translators: %s: comma-separated argument names.
+			sprintf( __( 'Snippets cannot be listed by: %s.', 'code-snippets' ), implode( ', ', $unknown ) ),
+			400
+		);
+	}
+
+	$args = array_merge( $defaults, $args );
+	$forbidden = Snippets_Contract::check_user();
+
+	if ( $forbidden ) {
+		return $forbidden;
+	}
+
+	$network = (bool) $args['network'];
+
+	if ( $network && ! is_multisite() ) {
+		return Snippets_Contract::error( 'code_snippets_api_invalid', __( 'Network snippets exist only on a WordPress network.', 'code-snippets' ), 400 );
+	}
+
+	if ( $network && ! code_snippets()->user_can_manage_network_snippets() ) {
+		return Snippets_Contract::error( 'code_snippets_api_forbidden', __( 'You are not allowed to manage network snippets.', 'code-snippets' ), 403 );
+	}
+
+	$invalid = Snippets_Contract::check_list_args( $args );
+
+	if ( $invalid ) {
+		return $invalid;
+	}
+
+	$scopes = array_map( 'strval', (array) $args['scope'] );
+	$status = (string) $args['status'];
+
+	$matches = array_filter(
+		get_snippets_from_database( [], $network ),
+		static function ( Snippet $snippet ) use ( $args, $scopes, $status ): bool {
+			return ( $args['include_trashed'] || ! $snippet->trashed ) &&
+				( ! $scopes || in_array( $snippet->scope, $scopes, true ) ) &&
+				( 'all' === $status || ( 'active' === $status ) === $snippet->active );
+		}
+	);
+
+	usort(
+		$matches,
+		static function ( Snippet $a, Snippet $b ): int {
+			return $a->id <=> $b->id;
+		}
+	);
+
+	$page = array_slice( $matches, (int) $args['offset'], (int) $args['limit'] );
+
+	return [
+		'total'    => count( $matches ),
+		'snippets' => array_map(
+			static function ( Snippet $snippet ) use ( $args ): array {
+				$data = Snippets_Contract::to_data( $snippet );
+
+				if ( ! $args['include_code'] ) {
+					unset( $data['code'] );
+				}
+
+				return $data;
+			},
+			$page
+		),
+	];
 }
 
 /**

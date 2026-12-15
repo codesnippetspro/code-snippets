@@ -14,7 +14,8 @@ if ( defined( 'CODE_SNIPPETS_API_VERSION' ) && version_compare( CODE_SNIPPETS_AP
 - It checks the Code Snippets capability itself (`manage_options` unless a site changes it) and refuses anyone else.
 - It returns a `WP_Error` on any failure, with a message that can be shown to the site owner and an HTTP status in its
   data (`[ 'status' => 409 ]`).
-- It works on this site's own snippets, never on network-wide ones.
+- It changes only this site's own snippets. `list_snippets()` can also list the network's snippets, for people who
+  manage network snippets; nothing changes them.
 - A locked snippet, or one in the trash, can be read but not changed.
 - Saving never runs code. A new snippet is saved switched off, and a PHP snippet's code is checked when it is switched
   on. Switching on does not run the code in that request: it runs from the next page load.
@@ -24,6 +25,7 @@ if ( defined( 'CODE_SNIPPETS_API_VERSION' ) && version_compare( CODE_SNIPPETS_AP
 | Function | Result |
 |---|---|
 | `get_snippet( int $id )` | The snippet. |
+| `list_snippets( array $args = [] )` | `{ total, snippets[] }`: how many snippets match, and a page of them. |
 | `save_snippet( array $fields )` | The saved snippet. Leave out `id` to create one. |
 | `activate_snippet( int $id )` | The snippet, switched on. |
 | `deactivate_snippet( int $id )` | The snippet, switched off. |
@@ -34,8 +36,23 @@ if ( defined( 'CODE_SNIPPETS_API_VERSION' ) && version_compare( CODE_SNIPPETS_AP
 All are in the `Code_Snippets\API` namespace. Switching a snippet on or off when it already is changes nothing and
 returns it as it is.
 
-A snippet is `{ id, name, description, code, tags[], scope, type, priority, active, locked, trashed, modified }`, with
-`modified` in ISO 8601 UTC and `type` one of `php`, `html`, `css` or `js`.
+A snippet is `{ id, name, description, code, tags[], scope, type, priority, active, locked, trashed, network,
+modified }`, with `modified` in ISO 8601 UTC and `type` one of `php`, `html`, `css` or `js`. A `condition` snippet is
+never active: it decides where other snippets run.
+
+`list_snippets()` lists snippets oldest first. It accepts only:
+
+| Argument | Default | |
+|---|---|---|
+| `status` | `all` | `all`, `active` or `inactive`. |
+| `scope` | all scopes | A scope, or a list of them. |
+| `network` | `false` | List the network's snippets instead of this site's. Only on a WordPress network, for people who manage network snippets. |
+| `include_trashed` | `false` | Include snippets in the trash. |
+| `include_code` | `false` | Include each snippet's `code`; without it, listed snippets have no `code` field. |
+| `limit` | `100` | Most snippets to return, from 1 to 500. |
+| `offset` | `0` | How many matching snippets to skip. |
+
+`total` counts every snippet that matches, not only this page.
 
 `save_snippet()` accepts only `id`, `name`, `description`, `code` (PHP without an opening `<?php` tag), `tags` (a list,
 or comma-separated), `scope` and `priority`. A new snippet needs a `name`, and its scope defaults to `global`. The code
@@ -46,9 +63,9 @@ code is checked before it runs. CSS and JavaScript scopes need Code Snippets Pro
 
 | Code | Status | When |
 |---|---|---|
-| `code_snippets_api_forbidden` | 403 | The current user cannot manage snippets. |
+| `code_snippets_api_forbidden` | 403 | The current user cannot manage snippets, or listing network snippets without managing them. |
 | `code_snippets_api_not_found` | 404 | No such snippet, or it is in the trash. |
-| `code_snippets_api_invalid` | 400 | A field that cannot be saved, a new snippet without a name, or a scope that does not exist. |
+| `code_snippets_api_invalid` | 400 | A field that cannot be saved, a new snippet without a name, a scope that does not exist, or a list argument that is not known or out of range. |
 | `code_snippets_api_needs_pro` | 403 | A CSS or JavaScript scope without Code Snippets Pro. |
 | `code_snippets_api_locked` | 409 | The snippet is locked. |
 | `code_snippets_api_active` | 409 | Changing the code or scope of a snippet that is switched on. |

@@ -22,6 +22,16 @@ class Snippets_Contract {
 	public const SAVABLE_FIELDS = [ 'id', 'name', 'description', 'code', 'tags', 'scope', 'priority' ];
 
 	/**
+	 * How many snippets list_snippets() returns when no limit is given.
+	 */
+	public const DEFAULT_LIST_LIMIT = 100;
+
+	/**
+	 * Most snippets list_snippets() returns at once.
+	 */
+	public const MAX_LIST_LIMIT = 500;
+
+	/**
 	 * Snippet types that need a Pro licence.
 	 */
 	private const PRO_TYPES = [ 'css', 'js' ];
@@ -114,6 +124,44 @@ class Snippets_Contract {
 	}
 
 	/**
+	 * Check the status, scopes, limit and offset given to list_snippets().
+	 *
+	 * @param array<string, mixed> $args Arguments, with their defaults filled in.
+	 *
+	 * @return WP_Error|null Null when they can be used.
+	 */
+	public static function check_list_args( array $args ): ?WP_Error {
+		if ( ! in_array( $args['status'], [ 'all', 'active', 'inactive' ], true ) ) {
+			return self::error( 'code_snippets_api_invalid', __( 'The status must be all, active or inactive.', 'code-snippets' ), 400 );
+		}
+
+		foreach ( (array) $args['scope'] as $scope ) {
+			if ( ! in_array( $scope, Snippet::get_all_scopes(), true ) ) {
+				return self::error(
+					'code_snippets_api_invalid',
+					// translators: %s: scope name.
+					sprintf( __( 'There is no scope "%s".', 'code-snippets' ), is_scalar( $scope ) ? (string) $scope : '' ),
+					400
+				);
+			}
+		}
+
+		$limit = is_numeric( $args['limit'] ) ? (int) $args['limit'] : 0;
+		$offset = is_numeric( $args['offset'] ) ? (int) $args['offset'] : -1;
+
+		if ( $limit < 1 || $limit > self::MAX_LIST_LIMIT || $offset < 0 ) {
+			return self::error(
+				'code_snippets_api_invalid',
+				// translators: %d: largest number of snippets listed at once.
+				sprintf( __( 'The limit must be from 1 to %d, and the offset 0 or more.', 'code-snippets' ), self::MAX_LIST_LIMIT ),
+				400
+			);
+		}
+
+		return null;
+	}
+
+	/**
 	 * Build an error with an HTTP status.
 	 *
 	 * @param string $code    Error code.
@@ -132,7 +180,8 @@ class Snippets_Contract {
 	 * @param Snippet $snippet Snippet.
 	 *
 	 * @return array{id: int, name: string, description: string, code: string, tags: string[], scope: string,
-	 *               type: string, priority: int, active: bool, locked: bool, trashed: bool, modified: string|null}
+	 *               type: string, priority: int, active: bool, locked: bool, trashed: bool, network: bool,
+	 *               modified: string|null}
 	 */
 	public static function to_data( Snippet $snippet ): array {
 		return [
@@ -147,6 +196,7 @@ class Snippets_Contract {
 			'active'      => (bool) $snippet->active,
 			'locked'      => (bool) $snippet->locked,
 			'trashed'     => (bool) $snippet->trashed,
+			'network'     => (bool) $snippet->network,
 			'modified'    => $snippet->modified_iso,
 		];
 	}
