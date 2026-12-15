@@ -25,6 +25,7 @@ interface StatusOptions {
 	waiting?: number
 	activity?: Change[]
 	signin?: { available: boolean, reason: string, fixUrl: string }
+	yoloChangesSnippets?: boolean
 	withCrash?: boolean
 	crashName?: string
 	crashMessage?: string
@@ -49,6 +50,7 @@ const status = (baseURL: string, {
 	waiting = 0,
 	activity = [],
 	signin = { available: true, reason: '', fixUrl: '' },
+	yoloChangesSnippets = true,
 	withCrash = true,
 	crashName = 'Scroll',
 	crashMessage = 'Allowed memory size exhausted'
@@ -76,8 +78,10 @@ const status = (baseURL: string, {
 	canInstall: true,
 	canActivate: true,
 	signin,
-	setupUrls: { claude: `${baseURL}/wp-admin/admin.php?page=yolop&yolop_app=claude` },
+	setupUrls: Object.fromEntries(['claude', 'claude-code', 'cursor', 'codex', 'chatgpt']
+		.map(app => [app, `${baseURL}/wp-admin/admin.php?page=yolop&yolop_app=${app}`])),
 	yoloError: '',
+	yoloChangesSnippets,
 	urls: {
 		setup: `${baseURL}/wp-admin/admin.php?page=yolop`,
 		activity: `${baseURL}/wp-admin/admin.php?page=yolop-activity`,
@@ -414,5 +418,34 @@ test.describe('Connect your AI with YOLO', () => {
 		await openSidebar(page, baseURL ?? '', { state: 'not_connected', waiting: 1 })
 
 		await expect(page.locator('.cs-connect-ai-step__hint')).toContainText('Your AI app is set up.')
+	})
+
+	test('asks the AI to explain the fix until YOLO can change snippets', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', { yoloChangesSnippets: false })
+
+		const prompt = async () => decodeURIComponent(
+			(await page.locator('.cs-connect-ai-error .cs-connect-ai-open').getAttribute('href') ?? '').replace(/^[^=]+=/, '')
+		)
+
+		await expect(page.locator('.cs-connect-ai-banner')).toContainText('can read your snippets and manage your settings')
+		await expect(page.locator('.cs-connect-ai__headline')).toHaveText('Fully control your site and more with YOLO')
+		expect(await prompt()).toContain('Find the cause and tell me how to fix the snippet.')
+
+		await page.unrouteAll()
+		await openSidebar(page, baseURL ?? '', { yoloChangesSnippets: true })
+
+		await expect(page.locator('.cs-connect-ai-banner')).toContainText('can manage your snippets, settings and content')
+		await expect(page.locator('.cs-connect-ai__headline')).toHaveText('Fully control your snippets, your site and more with YOLO')
+		expect(await prompt()).toContain('fix the snippet, and tell me what you changed.')
+	})
+
+	test('sends Claude Code and Codex to YOLO setup for that app', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', { state: 'not_connected' })
+
+		for (const [name, app] of [['Claude Code', 'claude-code'], ['Codex', 'codex']]) {
+			await page.getByRole('button', { name, exact: true }).click()
+			await expect(page.getByRole('link', { name: 'Open YOLO setup' })).toHaveAttribute('href', new RegExp(`yolop_app=${app}$`))
+			await expect(page.locator('.cs-connect-ai-address')).toHaveCount(0)
+		}
 	})
 })
