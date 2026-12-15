@@ -84,7 +84,7 @@ const OpenInLink: React.FC<{ prompt: string, app: OpenInApp, disabled?: boolean,
 			{...app.isWeb ? { target: '_blank', rel: 'noopener noreferrer' } : {}}
 		>
 			{sprintf(
-				// translators: %s: AI app name, such as Claude (web).
+				// translators: %s: short AI app name, such as Claude.ai. Keep this short: it must fit on one line on a small card.
 				__('Open in %s', 'code-snippets'),
 				app.name
 			)}

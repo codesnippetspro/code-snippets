@@ -37,8 +37,9 @@ screen while the button is shown (`yolop_show_first_run_notice`).
 ## Prompts
 
 Once an AI app is connected, each prompt in the sidebar has an **Open in** split button beside **Copy prompt**. It opens
-the prompt in the app with the text filled in and not sent: Claude (web, desktop, Cowork, Code), the ChatGPT desktop
-app (`codex://`) and Cursor. ChatGPT on the web is left out because its `?q=` link sends the prompt as soon as the page
+the prompt in the app with the text filled in and not sent: Claude.ai, the Claude app, Cowork, Claude Code, Codex (the
+ChatGPT desktop app, `codex://`) and Cursor. The names are kept that short so the button fits on one line on the
+narrowest card; below 500px wide the cards go to one column for the same reason. ChatGPT on the web is left out because its `?q=` link sends the prompt as soon as the page
 opens. The button offers the app last chosen (kept in the browser), else the connected app (from YOLO's slug for it,
 else from the connection's name), else Claude on the web.
 When ChatGPT is the connected app, nothing is offered until the person picks one, as no ChatGPT link both reaches the

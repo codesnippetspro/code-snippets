@@ -859,7 +859,8 @@
 	border-radius: var(--cs-yolo-card-radius);
 	box-shadow: 0 1px 2px rgb(8 15 53 / 4%);
 
-	@media screen and (width <= 420px) {
+	/* Below the sidebar's full width, two columns would squeeze the Open in button onto two lines. */
+	@media screen and (width <= 500px) {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }

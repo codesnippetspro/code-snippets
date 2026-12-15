@@ -119,7 +119,7 @@ test.describe('Connect your AI prompts', () => {
 		await openSidebar(page, baseURL ?? '')
 
 		const open = page.locator('.cs-connect-ai-open').first()
-		await expect(open).toContainText('Open in Claude (web)')
+		await expect(open).toContainText('Open in Claude.ai')
 		await expect(open).toHaveAttribute('href', /^https:\/\/claude\.ai\/new\?q=/)
 		await expect(open).toHaveAttribute('target', '_blank')
 
@@ -149,7 +149,7 @@ test.describe('Connect your AI prompts', () => {
 		await page.evaluate(key => window.localStorage.setItem(key, 'gone'), STORAGE_KEY)
 		await openSidebar(page, baseURL ?? '', { agentLabel: 'My MCP client' })
 
-		await expect(page.locator('.cs-connect-ai-open').first()).toContainText('Open in Claude (web)')
+		await expect(page.locator('.cs-connect-ai-open').first()).toContainText('Open in Claude.ai')
 	})
 
 	test('offers the connected app when nothing was chosen', async ({ page, baseURL }) => {
@@ -162,7 +162,7 @@ test.describe('Connect your AI prompts', () => {
 		await openSidebar(page, baseURL ?? '', { agentLabel: 'Work laptop', connectedApp: 'claude-desktop' })
 
 		const open = page.locator('.cs-connect-ai-open').first()
-		await expect(open).toContainText('Open in Claude desktop app')
+		await expect(open).toContainText('Open in Claude app')
 		await expect(open).toHaveAttribute('href', /^claude:\/\/claude\.ai\/new\?q=/)
 	})
 
@@ -174,9 +174,36 @@ test.describe('Connect your AI prompts', () => {
 		await expect(page.locator('a.cs-connect-ai-open[href]')).toHaveCount(0)
 
 		await open.click()
-		await page.getByRole('menuitemradio', { name: 'ChatGPT desktop app (Codex)' }).click()
-		await expect(open).toContainText('Open in ChatGPT desktop app (Codex)')
+		await page.getByRole('menuitemradio', { name: 'Codex' }).click()
+		await expect(open).toContainText('Open in Codex')
 		await expect(open).toHaveAttribute('href', /^codex:\/\/new\?prompt=/)
+	})
+
+	test('fits each app name on one line on every card', async ({ page, baseURL }) => {
+		const appIds = ['claude-web', 'claude-desktop', 'claude-cowork', 'claude-code', 'codex', 'cursor']
+
+		for (const width of [1280, 460, 320]) {
+			await page.setViewportSize({ width, height: 900 })
+
+			for (const appId of appIds) {
+				await page.evaluate(([key, id]) => window.localStorage.setItem(key, id), [STORAGE_KEY, appId])
+				await openSidebar(page, baseURL ?? '')
+
+				const links = page.locator('.cs-connect-ai-open')
+				await expect(links).toHaveCount(6)
+
+				// The label is the link's first text node; each line it takes up has its own box.
+				const wrapped = await links.evaluateAll(elements => elements
+					.filter(link => {
+						const range = document.createRange()
+						range.selectNodeContents(link.firstChild ?? link)
+						return 1 < new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size
+					})
+					.map(link => link.firstChild?.textContent))
+
+				expect(wrapped, `${appId} at ${width}px`).toEqual([])
+			}
+		}
 	})
 
 	test('keeps text from the site inside its quotes', async ({ page, baseURL }) => {
@@ -205,7 +232,7 @@ test.describe('Connect your AI prompts', () => {
 
 		await openSidebar(page, baseURL ?? '')
 		const open = page.locator('.cs-connect-ai-open').first()
-		await expect(open).toContainText('Open in Claude (web)')
+		await expect(open).toContainText('Open in Claude.ai')
 
 		await chooseApp(page, 'Cursor')
 		await expect(open).toContainText('Open in Cursor')

@@ -10,6 +10,8 @@ export type OpenInAppId =
 
 export interface OpenInApp {
 	id: OpenInAppId
+
+	/** Short name, shown as "Open in <name>", which must fit on one line on the narrowest prompt card. */
 	name: string
 
 	/** Whether the link opens a web page, rather than an app installed on the computer. */
@@ -26,11 +28,11 @@ const link = (base: string) => (prompt: string): string => `${base}${encodeURICo
  * ChatGPT on the web is left out, as its link sends the prompt as soon as the page opens.
  */
 export const getOpenInApps = (): OpenInApp[] => [
-	{ id: 'claude-web', name: __('Claude (web)', 'code-snippets'), isWeb: true, getUrl: link('https://claude.ai/new?q=') },
-	{ id: 'claude-desktop', name: __('Claude desktop app', 'code-snippets'), isWeb: false, getUrl: link('claude://claude.ai/new?q=') },
-	{ id: 'claude-cowork', name: __('Claude Cowork', 'code-snippets'), isWeb: false, getUrl: link('claude://cowork/new?q=') },
+	{ id: 'claude-web', name: __('Claude.ai', 'code-snippets'), isWeb: true, getUrl: link('https://claude.ai/new?q=') },
+	{ id: 'claude-desktop', name: __('Claude app', 'code-snippets'), isWeb: false, getUrl: link('claude://claude.ai/new?q=') },
+	{ id: 'claude-cowork', name: __('Cowork', 'code-snippets'), isWeb: false, getUrl: link('claude://cowork/new?q=') },
 	{ id: 'claude-code', name: __('Claude Code', 'code-snippets'), isWeb: false, getUrl: link('claude://code/new?q=') },
-	{ id: 'codex', name: __('ChatGPT desktop app (Codex)', 'code-snippets'), isWeb: false, getUrl: link('codex://new?prompt=') },
+	{ id: 'codex', name: __('Codex', 'code-snippets'), isWeb: false, getUrl: link('codex://new?prompt=') },
 	{ id: 'cursor', name: __('Cursor', 'code-snippets'), isWeb: false, getUrl: link('cursor://anysphere.cursor-deeplink/prompt?text=') }
 ]
 
