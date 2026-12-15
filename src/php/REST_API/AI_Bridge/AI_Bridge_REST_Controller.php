@@ -3,6 +3,7 @@
 namespace Code_Snippets\REST_API\AI_Bridge;
 
 use Code_Snippets\AI_Bridge\AI_Bridge;
+use Code_Snippets\API\Crash_Recorder;
 use Code_Snippets\REST_API\REST_Controller;
 use WP_Error;
 use WP_REST_Request;
@@ -10,7 +11,8 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * REST routes behind the "Connect your AI" sidebar: its state, and installing and activating YOLO.
+ * REST routes behind the "Connect your AI" sidebar: its state, installing and activating YOLO, and dismissing the last
+ * snippet error.
  *
  * Every route requires a logged-in user with the matching capability. Requests
  * authenticated by cookie also carry the `wp_rest` nonce, which WordPress
@@ -82,6 +84,16 @@ final class AI_Bridge_REST_Controller extends REST_Controller {
 				'permission_callback' => static fn(): bool => current_user_can( 'activate_plugins' ),
 			]
 		);
+
+		register_rest_route(
+			$this->namespace,
+			'/' . self::BASE_ROUTE . '/last-crash',
+			[
+				'methods'             => WP_REST_Server::DELETABLE,
+				'callback'            => [ $this, 'dismiss_last_crash' ],
+				'permission_callback' => [ $this, 'permission_callback' ],
+			]
+		);
 	}
 
 	/**
@@ -102,6 +114,16 @@ final class AI_Bridge_REST_Controller extends REST_Controller {
 	 */
 	public function get_status(): WP_REST_Response {
 		return new WP_REST_Response( $this->bridge->get_screen_data() );
+	}
+
+	/**
+	 * Forget the last snippet error, so the sidebar stops offering to fix it.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function dismiss_last_crash(): WP_REST_Response {
+		Crash_Recorder::clear();
+		return $this->get_status();
 	}
 
 	/**

@@ -2,6 +2,7 @@
 
 namespace Code_Snippets\REST_API\AI_Bridge;
 
+use Code_Snippets\API\Crash_Recorder;
 use Code_Snippets\UnitTestCase;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -59,6 +60,7 @@ class AI_Bridge_REST_Controller_Test extends UnitTestCase {
 		remove_all_filters( 'code_snippets/ai_bridge/plugin_state' );
 		remove_all_filters( 'code_snippets/ai_bridge/install_package' );
 		\Code_Snippets\code_snippets()->ai_bridge->flush_plugin_state();
+		Crash_Recorder::clear();
 		parent::tear_down();
 	}
 
@@ -205,5 +207,53 @@ class AI_Bridge_REST_Controller_Test extends UnitTestCase {
 		$this->assertSame( 400, $response->get_status() );
 		$this->assertSame( 'code_snippets_ai_bridge_install_unavailable', $response->get_data()['code'] );
 		$this->assertFalse( $this->dispatch( 'GET', '/status' )->get_data()['canInstall'] );
+	}
+
+	/**
+	 * Record an error from a snippet, as the sidebar would show it.
+	 *
+	 * @return void
+	 */
+	private function record_crash(): void {
+		update_option(
+			Crash_Recorder::OPTION,
+			[
+				'snippet_id' => 12,
+				'message'    => 'Something broke',
+				'line'       => 3,
+				'fatal'      => true,
+				'time'       => gmdate( 'c' ),
+			],
+			false
+		);
+	}
+
+	/**
+	 * Dismissing the error card clears the error record.
+	 *
+	 * @return void
+	 */
+	public function test_dismiss_last_crash_clears_it(): void {
+		$this->record_crash();
+		wp_set_current_user( self::$admin_id );
+
+		$response = $this->dispatch( 'DELETE', '/last-crash' );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertNull( $response->get_data()['lastCrash'] );
+		$this->assertNull( Crash_Recorder::get() );
+	}
+
+	/**
+	 * Only site administrators can dismiss the error.
+	 *
+	 * @return void
+	 */
+	public function test_dismiss_last_crash_forbidden_for_editor(): void {
+		$this->record_crash();
+		wp_set_current_user( self::$editor_id );
+
+		$this->assertSame( 403, $this->dispatch( 'DELETE', '/last-crash' )->get_status() );
+		$this->assertNotNull( Crash_Recorder::get() );
 	}
 }
