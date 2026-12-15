@@ -953,7 +953,6 @@
 	display: grid;
 	grid-template-columns: 42% minmax(0, 1fr);
 	margin: 0;
-	overflow: hidden;
 	background: #fff;
 	border: 1px solid var(--cs-yolo-line);
 	border-radius: var(--cs-yolo-card-radius);
@@ -971,6 +970,15 @@
 	justify-content: center;
 	min-block-size: 130px;
 	padding: 16px;
+
+	// The panel rounds its own corners, as the card does not clip its contents: the app list opens over the card.
+	border-start-start-radius: calc(var(--cs-yolo-card-radius) - 1px);
+	border-end-start-radius: calc(var(--cs-yolo-card-radius) - 1px);
+
+	@media screen and (width <= 500px) {
+		border-start-end-radius: calc(var(--cs-yolo-card-radius) - 1px);
+		border-end-start-radius: 0;
+	}
 
 	.cs-connect-ai-prompt--snippets & {
 		background: #dbe9ff;
@@ -1054,8 +1062,8 @@
 
 .cs-connect-ai-open-group {
 	display: flex;
+	position: relative;
 	flex-direction: column;
-	gap: 6px;
 }
 
 .cs-connect-ai-open-split {
@@ -1121,15 +1129,27 @@
 }
 
 .cs-connect-ai-open-menu {
+	position: absolute;
+	z-index: 10;
+	inset-block-start: calc(100% + 6px);
+	inset-inline-start: 0;
+	inline-size: max(100%, 180px);
 	padding: 4px;
 	background: #fff;
 	border: 1px solid var(--cs-yolo-line);
 	border-radius: 12px;
-	box-shadow: 0 6px 18px rgb(8 15 53 / 10%);
+	box-shadow: 0 10px 28px rgb(8 15 53 / 18%);
 
 	.components-menu-item__button {
+		inline-size: 100%;
 		min-block-size: 34px;
 		font-family: var(--cs-yolo-font);
+	}
+
+	// WordPress gives each item a minimum width meant for wider menus, which pushes the tick out of this one.
+	.components-menu-item__item {
+		flex: 1;
+		min-inline-size: 0;
 	}
 }
 

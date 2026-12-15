@@ -206,6 +206,46 @@ test.describe('Connect your AI prompts', () => {
 		}
 	})
 
+	test('opens the app list over the card without resizing it', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '')
+
+		for (const card of await page.locator('.cs-connect-ai-prompt, .cs-connect-ai-error, .cs-connect-ai-ask').all()) {
+			const before = await card.boundingBox()
+			await card.getByRole('button', { name: 'Choose the AI app' }).click()
+
+			const menu = card.getByRole('menu')
+			await expect(menu).toBeVisible()
+			expect((await card.boundingBox())?.height).toBe(before?.height)
+
+			// The list is on top: the point at the centre of its last item belongs to the list, not to what is under it.
+			// The tick beside the chosen app stays inside the list.
+			const isOnTop = await menu.getByRole('menuitemradio').last().evaluate(item => {
+				item.scrollIntoView({ block: 'nearest' })
+				const box = item.getBoundingClientRect()
+				const right = item.closest('[role="menu"]')?.getBoundingClientRect().right ?? 0
+				return item.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) &&
+					[...item.querySelectorAll('svg')].every(icon => icon.getBoundingClientRect().right <= right)
+			})
+			expect(isOnTop).toBe(true)
+
+			// Escape closes only the list, not the sidebar.
+			await page.keyboard.press('Escape')
+			await expect(menu).toHaveCount(0)
+			await expect(page.locator('.cs-connect-ai-sidebar')).toBeVisible()
+		}
+	})
+
+	test('closes the app list on a click outside it', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '')
+
+		await page.getByRole('button', { name: 'Choose the AI app' }).first().click()
+		await expect(page.getByRole('menu')).toBeVisible()
+
+		await page.getByRole('heading', { name: 'Fix the last error' }).click()
+		await expect(page.getByRole('menu')).toHaveCount(0)
+		await expect(page.locator('.cs-connect-ai-sidebar')).toBeVisible()
+	})
+
 	test('keeps text from the site inside its quotes', async ({ page, baseURL }) => {
 		await openSidebar(page, baseURL ?? '', {
 			crashName: 'My "snippet"',

@@ -50,22 +50,13 @@ interface AppMenuProps {
 	menuId: string
 	openIn: OpenInAppController
 	onChoose: (id: string) => void
-	onClose: VoidFunction
 }
 
-const AppMenu: React.FC<AppMenuProps> = ({ menuId, openIn, onChoose, onClose }) =>
+const AppMenu: React.FC<AppMenuProps> = ({ menuId, openIn, onChoose }) =>
 	<NavigableMenu
 		id={menuId}
 		className="cs-connect-ai-open-menu"
 		aria-label={__('Open prompts in', 'code-snippets')}
-		onKeyDown={event => {
-			// Escape closes the list, not the whole sidebar.
-			if ('Escape' === event.key) {
-				event.preventDefault()
-				event.stopPropagation()
-				onClose()
-			}
-		}}
 	>
 		<MenuItemsChoice
 			choices={openIn.apps.map(listed => ({ value: listed.id, label: listed.name }))}
@@ -100,6 +91,40 @@ const OpenInButton: React.FC<{ prompt: string, openIn: OpenInAppController, disa
 		const menuId = useId()
 		const [isChoosing, setIsChoosing] = useState(false)
 		const toggleRef = useRef<HTMLButtonElement>(null)
+		const groupRef = useRef<HTMLDivElement>(null)
+
+		// The list floats over the card, so a click anywhere else closes it. Escape closes the list, not the whole sidebar,
+		// wherever focus is in the group.
+		useEffect(() => {
+			const group = groupRef.current
+
+			if (!isChoosing || !group) {
+				return undefined
+			}
+
+			const closeOnOutsideClick = (event: MouseEvent) => {
+				if (event.target instanceof Node && !group.contains(event.target)) {
+					setIsChoosing(false)
+				}
+			}
+
+			const closeOnEscape = (event: KeyboardEvent) => {
+				if ('Escape' === event.key) {
+					event.preventDefault()
+					event.stopPropagation()
+					setIsChoosing(false)
+					window.requestAnimationFrame(() => toggleRef.current?.focus())
+				}
+			}
+
+			document.addEventListener('mousedown', closeOnOutsideClick)
+			group.addEventListener('keydown', closeOnEscape)
+
+			return () => {
+				document.removeEventListener('mousedown', closeOnOutsideClick)
+				group.removeEventListener('keydown', closeOnEscape)
+			}
+		}, [isChoosing])
 
 		// The list closes once a choice is made; focus goes back to the button that opened it, once it has rendered.
 		const closeMenu = () => {
@@ -121,7 +146,7 @@ const OpenInButton: React.FC<{ prompt: string, openIn: OpenInAppController, disa
 		}
 
 		return (
-			<div className="cs-connect-ai-open-group">
+			<div ref={groupRef} className="cs-connect-ai-open-group">
 				{app
 					? <div className="cs-connect-ai-open-split">
 						<OpenInLink prompt={prompt} app={app} disabled={disabled} context={context} />
@@ -136,7 +161,7 @@ const OpenInButton: React.FC<{ prompt: string, openIn: OpenInAppController, disa
 						<span className="screen-reader-text"> {context}</span>
 					</button>}
 
-				{isChoosing && <AppMenu menuId={menuId} openIn={openIn} onChoose={choose} onClose={closeMenu} />}
+				{isChoosing && <AppMenu menuId={menuId} openIn={openIn} onChoose={choose} />}
 			</div>
 		)
 	}
