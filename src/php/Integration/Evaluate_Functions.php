@@ -2,9 +2,11 @@
 
 namespace Code_Snippets\Integration;
 
+use Code_Snippets\API\Crash_Recorder;
 use Code_Snippets\Core\DB;
 use Code_Snippets\Flat_Files\Snippet_Files;
 use Code_Snippets\REST_API\Snippets\Snippets_REST_Controller;
+use Throwable;
 use WP_User;
 use function Code_Snippets\clean_active_snippets_cache;
 use function Code_Snippets\clean_snippets_cache;
@@ -277,10 +279,17 @@ class Evaluate_Functions {
 		}
 
 		if ( apply_filters( 'code_snippets/allow_execute_snippet', true, $snippet_id, $table_name ) ) {
-			if ( is_null( $file_path ) ) {
-				execute_snippet( $code, $snippet_id );
-			} else {
-				execute_snippet_from_flat_file( $code, $file_path, $snippet_id );
+			$is_site_snippet = $this->db->table === $table_name;
+			Crash_Recorder::start( $is_site_snippet ? (int) $snippet_id : null );
+
+			$result = is_null( $file_path )
+				? execute_snippet( $code, $snippet_id )
+				: execute_snippet_from_flat_file( $code, $file_path, $snippet_id );
+
+			Crash_Recorder::finish();
+
+			if ( $is_site_snippet && $result instanceof Throwable ) {
+				Crash_Recorder::record_error( (int) $snippet_id, $result );
 			}
 		}
 	}

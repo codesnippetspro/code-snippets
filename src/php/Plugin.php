@@ -7,6 +7,7 @@ use Code_Snippets\Admin\Feedback_Error_Capture;
 use Code_Snippets\Admin\Feedback_Panel;
 use Code_Snippets\Admin\Menus\Manage\Manage_Menu;
 use Code_Snippets\AI_Bridge\AI_Bridge;
+use Code_Snippets\API\Crash_Recorder;
 use Code_Snippets\Client\Docs_Client;
 use Code_Snippets\Client\Feedback_Client;
 use Code_Snippets\Controller\Cloud_Search_Controller;
@@ -151,6 +152,7 @@ class Plugin {
 		$this->cloud_connection = new Basic_Cloud_Connection();
 		$this->ai_bridge = new AI_Bridge();
 
+		Crash_Recorder::register();
 		new Evaluate_Content( $this->db );
 		new Evaluate_Functions( $this->db );
 
