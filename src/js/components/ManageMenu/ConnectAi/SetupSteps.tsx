@@ -81,6 +81,25 @@ const PluginStepBody: React.FC<{ controller: ConnectAiController }> = ({ control
 		return null
 	}
 
+	if ('needs_update' === state) {
+		return (
+			<>
+				<p className="cs-connect-ai-step__text">
+					{data.urls.update
+						? __('This version of YOLO is too old for Code Snippets to read. Update YOLO to version 1.0 or later, then come back here.', 'code-snippets')
+						: __('This version of YOLO is too old for Code Snippets to read. Ask a site administrator to update YOLO to version 1.0 or later.', 'code-snippets')}
+				</p>
+
+				{data.urls.update &&
+					<div className="cs-connect-ai-step__actions">
+						<a className="cs-connect-ai-button cs-connect-ai-button--dark" href={data.urls.update}>
+							{__('Update YOLO', 'code-snippets')}
+						</a>
+					</div>}
+			</>
+		)
+	}
+
 	if (isInstalled ? !data.canActivate : !data.canInstall) {
 		return (
 			<p className="cs-connect-ai-step__text">
@@ -145,6 +164,24 @@ const PickAppBody: React.FC<{ controller: ConnectAiController }> = ({ controller
 		return null
 	}
 
+	// Without sign-in, an app that pastes the address cannot connect; YOLO's own setup connects it with a key instead.
+	const usesAddress = 'address' === app.method && data.signin.available
+	const setupUrl = data.setupUrls[app.id] ?? data.urls.setup
+
+	const getHint = (): string => {
+		if (0 < data.connections.waiting) {
+			return __('Your AI app is set up. Ask it anything about this site, and this step completes once it makes its first call.', 'code-snippets')
+		}
+
+		return notConnectedYet
+			? sprintf(
+				// translators: %s: AI app name, such as Claude.
+				__('Not connected yet. Finish the steps in %s, then check again.', 'code-snippets'),
+				app.name
+			)
+			: __('This step also completes by itself once your AI makes its first call.', 'code-snippets')
+	}
+
 	return (
 		<>
 			<div className="cs-connect-ai-apps" role="group" aria-labelledby={groupLabelId}>
@@ -162,11 +199,26 @@ const PickAppBody: React.FC<{ controller: ConnectAiController }> = ({ controller
 					</button>)}
 			</div>
 
-			<ol className="cs-connect-ai-app-steps" aria-live="polite">
-				{app.steps.map(step => <li key={step}>{step}</li>)}
-			</ol>
+			{usesAddress || 'address' !== app.method
+				? <ol className="cs-connect-ai-app-steps" aria-live="polite">
+					{app.steps.map(step => <li key={step}>{step}</li>)}
+				</ol>
+				: <div className="cs-connect-ai-inline-notice cs-connect-ai-inline-notice--error" aria-live="polite">
+					<p>{data.signin.reason || __('An AI app can’t sign in to this site right now.', 'code-snippets')}</p>
+					<p>
+						{sprintf(
+							// translators: %s: AI app name, such as Claude.
+							__('Open YOLO’s setup and choose %s to connect it another way.', 'code-snippets'),
+							app.name
+						)}
+						{data.signin.fixUrl && <>
+							{' '}
+							<a href={data.signin.fixUrl}>{__('Fix sign-in', 'code-snippets')}</a>
+						</>}
+					</p>
+				</div>}
 
-			{'address' === app.method && data.mcpUrl &&
+			{usesAddress && data.mcpUrl &&
 				<div className="cs-connect-ai-address">
 					<label htmlFor={addressId} className="screen-reader-text">
 						{__('Address to paste into your AI app', 'code-snippets')}
@@ -190,8 +242,8 @@ const PickAppBody: React.FC<{ controller: ConnectAiController }> = ({ controller
 				</div>}
 
 			<div className="cs-connect-ai-step__actions">
-				{'yolo-setup' === app.method && data.urls.setup &&
-					<a className="cs-connect-ai-button cs-connect-ai-button--dark" href={data.urls.setup}>
+				{!usesAddress && setupUrl &&
+					<a className="cs-connect-ai-button cs-connect-ai-button--dark" href={setupUrl}>
 						{__('Open YOLO setup', 'code-snippets')}
 					</a>}
 
@@ -199,7 +251,7 @@ const PickAppBody: React.FC<{ controller: ConnectAiController }> = ({ controller
 					type="button"
 					className={classnames(
 						'cs-connect-ai-button',
-						'yolo-setup' === app.method ? 'cs-connect-ai-button--outline' : 'cs-connect-ai-button--dark'
+						usesAddress ? 'cs-connect-ai-button--dark' : 'cs-connect-ai-button--outline'
 					)}
 					disabled={isChecking}
 					onClick={checkConnection}
@@ -210,13 +262,7 @@ const PickAppBody: React.FC<{ controller: ConnectAiController }> = ({ controller
 			</div>
 
 			<p className="cs-connect-ai-step__hint" aria-live="polite">
-				{notConnectedYet
-					? sprintf(
-						// translators: %s: AI app name, such as Claude.
-						__('Not connected yet. Finish the steps in %s, then check again.', 'code-snippets'),
-						app.name
-					)
-					: __('This step also completes by itself once your AI makes its first call.', 'code-snippets')}
+				{getHint()}
 			</p>
 
 			<ErrorNotice controller={controller} />
@@ -229,7 +275,7 @@ const PickAppBody: React.FC<{ controller: ConnectAiController }> = ({ controller
  */
 export const SetupSteps: React.FC<{ controller: ConnectAiController }> = ({ controller }) => {
 	const headingId = useId()
-	const reached = 'not_installed' === controller.state || 'inactive' === controller.state ? STEPS.plugin : STEPS.app
+	const reached = ['not_installed', 'inactive', 'needs_update'].includes(controller.state) ? STEPS.plugin : STEPS.app
 
 	const getStatus = (index: number): StepStatus => {
 		if (index < reached) {
@@ -244,7 +290,11 @@ export const SetupSteps: React.FC<{ controller: ConnectAiController }> = ({ cont
 			<h3 id={headingId} className="cs-connect-ai-section__heading">{__('Connect your AI', 'code-snippets')}</h3>
 
 			<ol className="cs-connect-ai-steps">
-				<StepCard number={1} title={__('One-click install and activate', 'code-snippets')} status={getStatus(STEPS.plugin)}>
+				<StepCard
+					number={1}
+					title={'needs_update' === controller.state ? __('Update YOLO', 'code-snippets') : __('One-click install and activate', 'code-snippets')}
+					status={getStatus(STEPS.plugin)}
+				>
 					{'current' === getStatus(STEPS.plugin) && <PluginStepBody controller={controller} />}
 				</StepCard>
 

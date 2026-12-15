@@ -52,6 +52,11 @@ const Banner: React.FC<{ controller: ConnectAiController }> = ({ controller }) =
 					__('Almost there', 'code-snippets'),
 					__('YOLO is active. Connect your AI to finish.', 'code-snippets')
 				]
+			case 'needs_update':
+				return [
+					__('Update YOLO to connect your AI', 'code-snippets'),
+					__('YOLO is active, but this version is older than 1.0, so Code Snippets can’t see your AI connection or its changes.', 'code-snippets')
+				]
 			case 'inactive':
 				return [
 					__('Your AI isn’t connected yet', 'code-snippets'),
@@ -88,7 +93,7 @@ export const ConnectAiSidebar: React.FC<ConnectAiSidebarProps> = ({ controller, 
 	const descriptionId = useId()
 	const { state, data, isLoading, errorMessage } = controller
 	const tone = getTone(state)
-	const openIn = useOpenInApp(data?.agentLabel ?? '')
+	const openIn = useOpenInApp(data?.connectedApp ?? '', data?.agentLabel ?? '')
 
 	return (
 		<Modal
@@ -126,6 +131,17 @@ export const ConnectAiSidebar: React.FC<ConnectAiSidebarProps> = ({ controller, 
 				</div>
 
 				<Banner controller={controller} />
+
+				{data?.yoloError &&
+					<div className="cs-connect-ai-inline-notice cs-connect-ai-inline-notice--error" role="alert">
+						<p>
+							{sprintf(
+								// translators: %s: error message from YOLO.
+								__('YOLO couldn’t be read just now: %s', 'code-snippets'),
+								data.yoloError
+							)}
+						</p>
+					</div>}
 
 				{isLoading && !data &&
 					<p className="cs-connect-ai-loading">
