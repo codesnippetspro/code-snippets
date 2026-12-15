@@ -5,7 +5,8 @@ import { ClaudeLogo } from '../../common/icons/ClaudeLogo'
 import { CursorLogo } from '../../common/icons/CursorLogo'
 import type { ReactNode } from 'react'
 
-export type AiAppId = 'claude' | 'cursor' | 'chatgpt'
+/** The app's ID, the same as YOLO's own, so YOLO's setup link for it can be found. */
+export type AiAppId = 'claude' | 'claude-code' | 'cursor' | 'codex' | 'chatgpt'
 
 export interface AiApp {
 	id: AiAppId
@@ -20,7 +21,8 @@ export interface AiApp {
 }
 
 /**
- * The apps offered in the sidebar, with the steps YOLO's own setup gives for each (YOLO 0.99.38).
+ * The apps offered in the sidebar, with the steps YOLO's own setup gives for each (YOLO 1.0), in words that can be
+ * translated. Apps that connect with a key are sent to YOLO's own setup for that app.
  */
 export const getAiApps = (): AiApp[] => [
 	{
@@ -35,13 +37,33 @@ export const getAiApps = (): AiApp[] => [
 		]
 	},
 	{
+		id: 'claude-code',
+		name: __('Claude Code', 'code-snippets'),
+		logo: <ClaudeLogo />,
+		method: 'yolo-setup',
+		steps: [
+			__('Claude Code connects with a key that YOLO creates for it.', 'code-snippets'),
+			__('Open YOLO’s setup for Claude Code, then follow its steps to add the site to Claude Code.', 'code-snippets')
+		]
+	},
+	{
 		id: 'cursor',
 		name: __('Cursor', 'code-snippets'),
 		logo: <CursorLogo />,
 		method: 'yolo-setup',
 		steps: [
 			__('Cursor connects with a key that YOLO creates for it.', 'code-snippets'),
-			__('Open YOLO’s setup, choose Cursor, then click Add to Cursor and confirm in Cursor.', 'code-snippets')
+			__('Open YOLO’s setup for Cursor, then click Add to Cursor and confirm in Cursor.', 'code-snippets')
+		]
+	},
+	{
+		id: 'codex',
+		name: __('Codex', 'code-snippets'),
+		logo: <ChatGptLogo />,
+		method: 'yolo-setup',
+		steps: [
+			__('Codex connects with a key that YOLO creates for it.', 'code-snippets'),
+			__('Open YOLO’s setup for Codex, then follow its steps to add the site to Codex.', 'code-snippets')
 		]
 	},
 	{
