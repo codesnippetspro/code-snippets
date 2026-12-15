@@ -2,10 +2,12 @@
 
 namespace Code_Snippets\AI_Bridge;
 
+use Code_Snippets\API\Crash_Recorder;
 use Code_Snippets\Settings\Upgrader_Package_Installer;
 use WP_Error;
 use WP_Screen;
 use function Code_Snippets\code_snippets;
+use function Code_Snippets\get_snippet;
 
 /**
  * Connects a person's own AI app to this site through the YOLO plugin.
@@ -516,6 +518,37 @@ class AI_Bridge {
 	}
 
 	/**
+	 * The last error a snippet on this site caused, for the sidebar to offer to the AI to fix.
+	 *
+	 * Nothing is returned once the snippet is trashed or gone, or has been saved since the error, as that save is taken
+	 * as the fix.
+	 *
+	 * @return array{snippetId: int, name: string, message: string, time: string, editUrl: string}|null
+	 */
+	public function get_last_crash(): ?array {
+		$crash = Crash_Recorder::get();
+
+		if ( ! $crash || empty( $crash['snippet_id'] ) ) {
+			return null;
+		}
+
+		$snippet = get_snippet( (int) $crash['snippet_id'], false );
+		$crash_time = strtotime( (string) ( $crash['time'] ?? '' ) );
+
+		if ( ! $snippet || ! $snippet->id || $snippet->trashed || ! $crash_time || $snippet->modified_timestamp > $crash_time ) {
+			return null;
+		}
+
+		return [
+			'snippetId' => $snippet->id,
+			'name'      => $snippet->display_name,
+			'message'   => (string) ( $crash['message'] ?? '' ),
+			'time'      => gmdate( 'c', $crash_time ),
+			'editUrl'   => esc_url_raw( add_query_arg( 'id', $snippet->id, code_snippets()->get_menu_url( 'edit' ) ) ),
+		];
+	}
+
+	/**
 	 * Everything the "Connect your AI" button and sidebar show.
 	 *
 	 * @return array<string, mixed>
@@ -534,6 +567,7 @@ class AI_Bridge {
 			],
 			'activity'    => $this->get_activity(),
 			'undo'        => $this->get_undo(),
+			'lastCrash'   => $this->get_last_crash(),
 			'mcpUrl'      => $this->get_mcp_url(),
 			'siteUrl'     => home_url( '/' ),
 			'canInstall'  => $this->is_install_enabled() && current_user_can( 'install_plugins' ) && current_user_can( 'activate_plugins' ),

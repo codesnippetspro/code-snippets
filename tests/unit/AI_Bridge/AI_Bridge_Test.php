@@ -3,10 +3,16 @@
 namespace Code_Snippets\Tests\AI_Bridge;
 
 use Code_Snippets\Admin\Bootstrap_Admin;
+use Code_Snippets\API\Crash_Recorder;
+use Code_Snippets\Model\Snippet;
 use Code_Snippets\UnitTestCase;
+use RuntimeException;
 use WP_Screen;
 use WP_UnitTest_Factory;
 use function Code_Snippets\code_snippets;
+use function Code_Snippets\delete_snippet;
+use function Code_Snippets\save_snippet;
+use function Code_Snippets\trash_snippet;
 
 /**
  * Tests for who sees the "Connect your AI" button, and where YOLO's own setup notice gives way to it.
@@ -52,6 +58,7 @@ class AI_Bridge_Test extends UnitTestCase {
 	 */
 	public function tear_down() {
 		remove_all_filters( 'code_snippets/ai_bridge/show_button' );
+		Crash_Recorder::clear();
 		parent::tear_down();
 	}
 
@@ -102,5 +109,112 @@ class AI_Bridge_Test extends UnitTestCase {
 
 		add_filter( 'code_snippets/ai_bridge/show_button', '__return_false' );
 		$this->assertTrue( $bridge->filter_first_run_notice( true, $snippets_screen ) );
+	}
+
+	/**
+	 * Save a snippet on this site and record an error from it.
+	 *
+	 * @return Snippet The saved snippet.
+	 */
+	private function record_crash_from_new_snippet(): Snippet {
+		$snippet = save_snippet(
+			new Snippet(
+				[
+					'name' => 'Scroll to top',
+					'code' => 'echo 1;',
+				]
+			)
+		);
+
+		Crash_Recorder::record_error( $snippet->id, new RuntimeException( 'Something broke' ) );
+
+		return $snippet;
+	}
+
+	/**
+	 * Move the recorded error back in time, as if it happened before the snippet was last saved.
+	 *
+	 * @return void
+	 */
+	private function age_recorded_crash(): void {
+		$crash = Crash_Recorder::get();
+		$crash['time'] = gmdate( 'c', time() - HOUR_IN_SECONDS );
+		update_option( Crash_Recorder::OPTION, $crash, false );
+	}
+
+	/**
+	 * The sidebar names the snippet behind the last error, with a link to edit it.
+	 *
+	 * @return void
+	 */
+	public function test_last_crash_names_the_snippet(): void {
+		$snippet = $this->record_crash_from_new_snippet();
+		$crash = code_snippets()->ai_bridge->get_last_crash();
+
+		$this->assertIsArray( $crash );
+		$this->assertSame( [ 'snippetId', 'name', 'message', 'time', 'editUrl' ], array_keys( $crash ) );
+		$this->assertSame( $snippet->id, $crash['snippetId'] );
+		$this->assertSame( 'Scroll to top', $crash['name'] );
+		$this->assertSame( 'Something broke', $crash['message'] );
+		$this->assertStringContainsString( 'id=' . $snippet->id, $crash['editUrl'] );
+		$this->assertArrayHasKey( 'lastCrash', code_snippets()->ai_bridge->get_screen_data() );
+	}
+
+	/**
+	 * With no error recorded there is nothing to show.
+	 *
+	 * @return void
+	 */
+	public function test_no_last_crash_without_record(): void {
+		$this->assertNull( code_snippets()->ai_bridge->get_last_crash() );
+		$this->assertNull( code_snippets()->ai_bridge->get_screen_data()['lastCrash'] );
+	}
+
+	/**
+	 * An error from a snippet that is trashed or gone is not shown.
+	 *
+	 * @return void
+	 */
+	public function test_no_last_crash_for_trashed_or_missing_snippet(): void {
+		$snippet = $this->record_crash_from_new_snippet();
+
+		trash_snippet( $snippet->id );
+		$this->assertNull( code_snippets()->ai_bridge->get_last_crash() );
+
+		delete_snippet( $snippet->id );
+		$this->assertNull( code_snippets()->ai_bridge->get_last_crash() );
+	}
+
+	/**
+	 * An error not caused by a snippet on this site is not shown.
+	 *
+	 * @return void
+	 */
+	public function test_no_last_crash_when_not_a_snippet(): void {
+		update_option(
+			Crash_Recorder::OPTION,
+			[
+				'snippet_id' => null,
+				'message'    => 'Something broke',
+				'line'       => 3,
+				'fatal'      => true,
+				'time'       => gmdate( 'c' ),
+			],
+			false
+		);
+
+		$this->assertNull( code_snippets()->ai_bridge->get_last_crash() );
+	}
+
+	/**
+	 * Once the snippet is saved after the error, the error is taken as dealt with.
+	 *
+	 * @return void
+	 */
+	public function test_no_last_crash_once_saved_again(): void {
+		$this->record_crash_from_new_snippet();
+		$this->age_recorded_crash();
+
+		$this->assertNull( code_snippets()->ai_bridge->get_last_crash() );
 	}
 }

@@ -31,6 +31,22 @@ export interface AiBridgeChange {
 	time: string
 }
 
+export interface AiBridgeCrash {
+	snippetId: number
+
+	/** Snippet name, or a placeholder such as 'Snippet #12'. */
+	name: string
+
+	/** First line of the error, without server paths. */
+	message: string
+
+	/** When the error happened, as an ISO 8601 date. */
+	time: string
+
+	/** Admin URL to edit the snippet. */
+	editUrl: string
+}
+
 export interface AiBridgeScreenData {
 	state: AiBridgeState
 
@@ -47,6 +63,9 @@ export interface AiBridgeScreenData {
 		/** Admin URL that undoes the site's last change. */
 		url: string
 	}
+
+	/** The last error a snippet on this site caused, until it is dismissed or the snippet is saved again. */
+	lastCrash: AiBridgeCrash | null
 
 	/** Address an AI app connects to, once YOLO is active. */
 	mcpUrl: string
