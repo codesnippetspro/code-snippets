@@ -12,8 +12,8 @@ use function Code_Snippets\code_snippets;
  *
  * A snippet is attributed while its own code runs, through a marker around its execution. A fatal error after that,
  * in a hook the snippet added, is attributed only when snippets run from files, whose path names the snippet;
- * otherwise it is recorded without a snippet ID. Network-wide snippets on a multisite network are never attributed,
- * so a site snippet is never blamed for one.
+ * otherwise it is recorded without a snippet ID. An error known to come from a network-wide snippet on a multisite
+ * network is not recorded, as this record belongs to the site and is shown to the people who manage its snippets.
  *
  * Fatal errors are recorded by a shutdown function. WordPress's own fatal error handler runs before it but does not
  * exit, so it still runs, except for an administrator in recovery mode, whom WordPress redirects; that request is not
@@ -172,12 +172,13 @@ class Crash_Recorder {
 	 *
 	 * @param string $file File PHP reported the error in.
 	 *
-	 * @return int|null|false Site snippet ID; null when a snippet caused it but not which site snippet; false when no
-	 *                        snippet caused it.
+	 * @return int|null|false Site snippet ID; null when a snippet caused it but not which one; false when no snippet
+	 *                        or a network-wide snippet caused it.
 	 */
 	private static function find_source( string $file ) {
 		if ( self::$running ) {
-			return end( self::$running );
+			$running = end( self::$running );
+			return null === $running ? false : $running;
 		}
 
 		$snippets_dir = wp_normalize_path( Snippet_Files::get_base_dir() ) . '/';
@@ -185,9 +186,12 @@ class Crash_Recorder {
 
 		if ( 0 === strpos( $file, $snippets_dir ) ) {
 			$site_dir = wp_normalize_path( Snippet_Files::get_base_dir( code_snippets()->db->get_table_name( false ) ) ) . '/';
-			$is_snippet_file = 0 === strpos( $file, $site_dir ) && preg_match( '/^(\d+)\.php$/', basename( $file ), $matches );
 
-			return $is_snippet_file ? (int) $matches[1] : null;
+			if ( 0 !== strpos( $file, $site_dir ) ) {
+				return false;
+			}
+
+			return preg_match( '/^(\d+)\.php$/', basename( $file ), $matches ) ? (int) $matches[1] : null;
 		}
 
 		$is_evaluated_snippet = false !== strpos( $file, 'snippet-ops.php(' ) && false !== strpos( $file, "eval()'d code" );

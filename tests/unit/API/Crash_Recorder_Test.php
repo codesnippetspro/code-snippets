@@ -70,15 +70,28 @@ class Crash_Recorder_Test extends UnitTestCase {
 	}
 
 	/**
-	 * A network-wide snippet is never blamed on a site snippet.
+	 * An error in a network-wide snippet's own code is not recorded for the site.
 	 *
 	 * @return void
 	 */
-	public function test_never_blames_a_site_snippet_for_a_network_one(): void {
+	public function test_ignores_a_running_network_snippet(): void {
 		Crash_Recorder::start( null );
 		Crash_Recorder::record_fatal( self::fatal( '/var/www/wp-includes/plugin.php' ) );
 
-		$this->assertNull( Crash_Recorder::get()['snippet_id'] );
+		$this->assertNull( Crash_Recorder::get() );
+	}
+
+	/**
+	 * A later error in a network-wide snippet run from a file is not recorded for the site.
+	 *
+	 * @return void
+	 */
+	public function test_ignores_a_network_snippet_file(): void {
+		$network_dir = Snippet_Files::get_base_dir( code_snippets()->db->ms_table, 'php' );
+
+		Crash_Recorder::record_fatal( self::fatal( "$network_dir/42.php" ) );
+
+		$this->assertNull( Crash_Recorder::get() );
 	}
 
 	/**
