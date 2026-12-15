@@ -16,6 +16,15 @@ use WP_Error;
 class Cloud_Public_Client_Test extends UnitTestCase {
 
 	/**
+	 * What a description of '<strong>Allowed</strong><script>alert("unsafe")</script>' may become once sanitized.
+	 * WordPress 7.2 removes a script element with its contents; earlier versions keep the text inside it.
+	 *
+	 * @var string[]
+	 */
+	private const SANITIZED_DESCRIPTIONS = [ '<strong>Allowed</strong>', '<strong>Allowed</strong>alert("unsafe")' ];
+
+
+	/**
 	 * Client instance.
 	 *
 	 * @var Cloud_Public_Client
@@ -126,7 +135,7 @@ class Cloud_Public_Client_Test extends UnitTestCase {
 
 		$result = $this->client->get_cloud_snippet( 5 );
 
-		$this->assertSame( '<strong>Allowed</strong>alert("unsafe")', $result->description );
+		$this->assertContains( $result->description, self::SANITIZED_DESCRIPTIONS );
 	}
 
 	/**
