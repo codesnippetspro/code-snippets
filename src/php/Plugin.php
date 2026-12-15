@@ -128,6 +128,7 @@ class Plugin {
 		require_once __DIR__ . '/Utils/requests.php';
 		require_once __DIR__ . '/Settings/settings.php';
 		require_once __DIR__ . '/snippet-ops.php';
+		require_once __DIR__ . '/API/functions.php';
 	}
 
 	/**
