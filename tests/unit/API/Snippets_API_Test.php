@@ -3,6 +3,7 @@
 namespace Code_Snippets\Tests\API;
 
 use Code_Snippets\API\Crash_Recorder;
+use Code_Snippets\Model\Snippet;
 use Code_Snippets\UnitTestCase;
 use WP_Error;
 use WP_UnitTest_Factory;
@@ -12,10 +13,13 @@ use function Code_Snippets\API\deactivate_snippet;
 use function Code_Snippets\API\get_last_crash;
 use function Code_Snippets\API\get_snippet;
 use function Code_Snippets\API\list_snippets;
+use function Code_Snippets\API\restore_snippet;
 use function Code_Snippets\API\save_snippet;
 use function Code_Snippets\API\trash_snippet;
 use function Code_Snippets\clean_snippets_cache;
 use function Code_Snippets\code_snippets;
+use function Code_Snippets\get_snippet as get_snippet_from_database;
+use function Code_Snippets\save_snippet as save_snippet_to_database;
 use function Code_Snippets\set_snippet_locked;
 
 /**
@@ -121,7 +125,7 @@ class Snippets_API_Test extends UnitTestCase {
 		);
 
 		$this->assertSame(
-			[ 'id', 'name', 'description', 'code', 'tags', 'scope', 'type', 'priority', 'active', 'locked', 'trashed', 'network', 'modified' ],
+			[ 'id', 'name', 'description', 'code', 'tags', 'scope', 'condition_id', 'type', 'priority', 'active', 'locked', 'trashed', 'network', 'shared_network', 'modified' ],
 			array_keys( $snippet )
 		);
 		$this->assertGreaterThan( 0, $snippet['id'] );
@@ -131,7 +135,41 @@ class Snippets_API_Test extends UnitTestCase {
 		$this->assertSame( 5, $snippet['priority'] );
 		$this->assertFalse( $snippet['active'] );
 		$this->assertFalse( $snippet['network'] );
+		$this->assertSame( 0, $snippet['condition_id'] );
+		$this->assertFalse( $snippet['shared_network'] );
 		$this->assertSame( $snippet, get_snippet( $snippet['id'] ) );
+	}
+
+	/**
+	 * A snippet tied to a condition names it, and saving through the API keeps it tied.
+	 *
+	 * @return void
+	 */
+	public function test_names_the_condition_a_snippet_runs_under(): void {
+		$condition = save_snippet_to_database(
+			new Snippet(
+				[
+					'name'  => 'Only on Mondays',
+					'scope' => 'condition',
+				]
+			)
+		);
+		$id = $this->save( [ 'name' => 'Conditional' ] )['id'];
+
+		$snippet = get_snippet_from_database( $id, false );
+		$snippet->condition_id = $condition->id;
+		save_snippet_to_database( $snippet );
+
+		$this->assertSame( $condition->id, get_snippet( $id )['condition_id'] );
+		$this->assertSame(
+			$condition->id,
+			$this->save(
+				[
+					'id'   => $id,
+					'name' => 'Renamed',
+				]
+			)['condition_id']
+		);
 	}
 
 	/**
@@ -308,6 +346,7 @@ class Snippets_API_Test extends UnitTestCase {
 		$this->assertApiError( 'code_snippets_api_locked', 409, activate_snippet( $id ) );
 		$this->assertApiError( 'code_snippets_api_locked', 409, deactivate_snippet( $id ) );
 		$this->assertApiError( 'code_snippets_api_locked', 409, trash_snippet( $id ) );
+		$this->assertApiError( 'code_snippets_api_locked', 409, restore_snippet( $id ) );
 	}
 
 	/**
@@ -322,6 +361,40 @@ class Snippets_API_Test extends UnitTestCase {
 		$this->assertTrue( get_snippet( $id )['trashed'] );
 		$this->assertApiError( 'code_snippets_api_not_found', 404, activate_snippet( $id ) );
 		$this->assertApiError( 'code_snippets_api_not_found', 404, trash_snippet( $id ) );
+	}
+
+	/**
+	 * A snippet is taken out of the trash switched off; one not in the trash is returned as it is.
+	 *
+	 * @return void
+	 */
+	public function test_restores_snippets_from_the_trash(): void {
+		$id = $this->save( [ 'name' => 'Restore me' ] )['id'];
+		activate_snippet( $id );
+		trash_snippet( $id );
+
+		$restored = restore_snippet( $id );
+
+		$this->assertIsArray( $restored );
+		$this->assertFalse( $restored['trashed'] );
+		$this->assertFalse( $restored['active'] );
+		$this->assertSame( $restored, get_snippet( $id ) );
+		$this->assertSame( $restored, restore_snippet( $id ) );
+		$this->assertApiError( 'code_snippets_api_not_found', 404, restore_snippet( 0 ) );
+	}
+
+	/**
+	 * A locked snippet stays in the trash.
+	 *
+	 * @return void
+	 */
+	public function test_leaves_locked_snippets_in_the_trash(): void {
+		$id = $this->save( [ 'name' => 'Locked in the trash' ] )['id'];
+		trash_snippet( $id );
+		set_snippet_locked( $id, true, false );
+
+		$this->assertApiError( 'code_snippets_api_locked', 409, restore_snippet( $id ) );
+		$this->assertTrue( get_snippet( $id )['trashed'] );
 	}
 
 	/**
@@ -349,6 +422,7 @@ class Snippets_API_Test extends UnitTestCase {
 		$this->assertApiError( 'code_snippets_api_forbidden', 403, activate_snippet( $id ) );
 		$this->assertApiError( 'code_snippets_api_forbidden', 403, deactivate_snippet( $id ) );
 		$this->assertApiError( 'code_snippets_api_forbidden', 403, trash_snippet( $id ) );
+		$this->assertApiError( 'code_snippets_api_forbidden', 403, restore_snippet( $id ) );
 		$this->assertApiError( 'code_snippets_api_forbidden', 403, get_last_crash() );
 		$this->assertApiError( 'code_snippets_api_forbidden', 403, clear_last_crash() );
 	}
@@ -516,6 +590,24 @@ class Snippets_API_Test extends UnitTestCase {
 			return;
 		}
 
+		$shared = save_snippet_to_database(
+			new Snippet(
+				[
+					'name'           => 'Shared with every site',
+					'network'        => true,
+					'shared_network' => true,
+				]
+			)
+		);
+		$network_only = save_snippet_to_database(
+			new Snippet(
+				[
+					'name'    => 'Network only',
+					'network' => true,
+				]
+			)
+		);
+
 		$site_admin = self::factory()->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $site_admin );
 		$this->assertApiError( 'code_snippets_api_forbidden', 403, list_snippets( [ 'network' => true ] ) );
@@ -527,5 +619,18 @@ class Snippets_API_Test extends UnitTestCase {
 		foreach ( $list['snippets'] as $snippet ) {
 			$this->assertTrue( $snippet['network'] );
 		}
+
+		$shared_by_id = array_column(
+			list_snippets(
+				[
+					'network' => true,
+					'limit'   => 500,
+				]
+			)['snippets'],
+			'shared_network',
+			'id'
+		);
+		$this->assertTrue( $shared_by_id[ $shared->id ] );
+		$this->assertFalse( $shared_by_id[ $network_only->id ] );
 	}
 }

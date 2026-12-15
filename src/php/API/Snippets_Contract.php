@@ -88,15 +88,24 @@ class Snippets_Contract {
 			return self::error( 'code_snippets_api_not_found', __( 'The snippet is in the trash.', 'code-snippets' ), 404 );
 		}
 
-		if ( $snippet->locked ) {
-			return self::error(
+		return self::check_unlocked( $snippet ) ?? $snippet;
+	}
+
+	/**
+	 * Check that a snippet is not locked.
+	 *
+	 * @param Snippet $snippet Snippet.
+	 *
+	 * @return WP_Error|null Null when it is not locked.
+	 */
+	public static function check_unlocked( Snippet $snippet ): ?WP_Error {
+		return $snippet->locked
+			? self::error(
 				'code_snippets_api_locked',
 				__( 'This snippet is locked. Only its owner can unlock it on the Snippets screen.', 'code-snippets' ),
 				409
-			);
-		}
-
-		return $snippet;
+			)
+			: null;
 	}
 
 	/**
@@ -180,24 +189,26 @@ class Snippets_Contract {
 	 * @param Snippet $snippet Snippet.
 	 *
 	 * @return array{id: int, name: string, description: string, code: string, tags: string[], scope: string,
-	 *               type: string, priority: int, active: bool, locked: bool, trashed: bool, network: bool,
-	 *               modified: string|null}
+	 *               condition_id: int, type: string, priority: int, active: bool, locked: bool, trashed: bool,
+	 *               network: bool, shared_network: bool, modified: string|null}
 	 */
 	public static function to_data( Snippet $snippet ): array {
 		return [
-			'id'          => (int) $snippet->id,
-			'name'        => (string) $snippet->name,
-			'description' => (string) $snippet->desc,
-			'code'        => (string) $snippet->code,
-			'tags'        => array_values( (array) $snippet->tags ),
-			'scope'       => (string) $snippet->scope,
-			'type'        => $snippet->get_type(),
-			'priority'    => (int) $snippet->priority,
-			'active'      => (bool) $snippet->active,
-			'locked'      => (bool) $snippet->locked,
-			'trashed'     => (bool) $snippet->trashed,
-			'network'     => (bool) $snippet->network,
-			'modified'    => $snippet->modified_iso,
+			'id'             => (int) $snippet->id,
+			'name'           => (string) $snippet->name,
+			'description'    => (string) $snippet->desc,
+			'code'           => (string) $snippet->code,
+			'tags'           => array_values( (array) $snippet->tags ),
+			'scope'          => (string) $snippet->scope,
+			'condition_id'   => (int) $snippet->condition_id,
+			'type'           => $snippet->get_type(),
+			'priority'       => (int) $snippet->priority,
+			'active'         => (bool) $snippet->active,
+			'locked'         => (bool) $snippet->locked,
+			'trashed'        => (bool) $snippet->trashed,
+			'network'        => (bool) $snippet->network,
+			'shared_network' => (bool) $snippet->shared_network,
+			'modified'       => $snippet->modified_iso,
 		];
 	}
 }

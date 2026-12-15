@@ -5,8 +5,9 @@
  * Their names, arguments, results and errors are a contract, versioned by `CODE_SNIPPETS_API_VERSION`: check it before
  * calling them, as `\Code_Snippets\API\save_snippet()` and so on. Each function checks the Code Snippets capability
  * itself, returns a `WP_Error` with an HTTP status on any failure, changes only this site's own snippets (network-wide
- * ones can be listed, by people who manage them), and refuses to change a locked snippet or one in the trash. Saving never runs code: new snippets
- * are saved switched off, and a PHP snippet's code is checked when it is switched on.
+ * ones can be listed, by people who manage them), and refuses to change a locked snippet. A snippet in the trash can
+ * only be restored. Saving never runs code: new snippets are saved switched off, and a PHP snippet's code is checked
+ * when it is switched on.
  *
  * @package Code_Snippets
  */
@@ -19,6 +20,7 @@ use function Code_Snippets\activate_snippet as activate_snippet_in_database;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\deactivate_snippet as deactivate_snippet_in_database;
 use function Code_Snippets\get_snippets as get_snippets_from_database;
+use function Code_Snippets\restore_snippet as restore_snippet_in_database;
 use function Code_Snippets\save_snippet as save_snippet_to_database;
 use function Code_Snippets\trash_snippet as trash_snippet_in_database;
 
@@ -31,9 +33,11 @@ if ( ! defined( 'CODE_SNIPPETS_API_VERSION' ) ) {
  *
  * @param int $id Snippet ID.
  *
- * @return array{id: int, name: string, description: string, code: string, tags: string[], scope: string, type: string,
- *               priority: int, active: bool, locked: bool, trashed: bool, network: bool, modified: string|null}|WP_Error
- *               The snippet; `modified` is in ISO 8601 UTC.
+ * @return array{id: int, name: string, description: string, code: string, tags: string[], scope: string,
+ *               condition_id: int, type: string, priority: int, active: bool, locked: bool, trashed: bool,
+ *               network: bool, shared_network: bool, modified: string|null}|WP_Error The snippet. `condition_id` is the
+ *               condition snippet it runs under, or 0; `shared_network` is whether a network snippet is shared with
+ *               every site; `modified` is in ISO 8601 UTC.
  */
 function get_snippet( int $id ) {
 	$snippet = Snippets_Contract::find( $id );
@@ -294,7 +298,7 @@ function deactivate_snippet( int $id ) {
 }
 
 /**
- * Move a snippet to the trash, switching it off. It can be restored from the trash on the Snippets screen.
+ * Move a snippet to the trash, switching it off. restore_snippet() takes it out again.
  *
  * @param int $id Snippet ID.
  *
@@ -310,6 +314,35 @@ function trash_snippet( int $id ) {
 	return trash_snippet_in_database( $id, false )
 		? true
 		: Snippets_Contract::error( 'code_snippets_api_failed', __( 'The snippet could not be moved to the trash.', 'code-snippets' ), 500 );
+}
+
+/**
+ * Take a snippet out of the trash. It comes back switched off. A snippet that is not in the trash is returned as it is.
+ *
+ * @param int $id Snippet ID.
+ *
+ * @return array<string, mixed>|WP_Error The snippet, as get_snippet() gives it.
+ */
+function restore_snippet( int $id ) {
+	$snippet = Snippets_Contract::find( $id );
+
+	if ( is_wp_error( $snippet ) ) {
+		return $snippet;
+	}
+
+	$locked = Snippets_Contract::check_unlocked( $snippet );
+
+	if ( $locked ) {
+		return $locked;
+	}
+
+	if ( ! $snippet->trashed ) {
+		return Snippets_Contract::to_data( $snippet );
+	}
+
+	return restore_snippet_in_database( $id, false )
+		? get_snippet( $id )
+		: Snippets_Contract::error( 'code_snippets_api_failed', __( 'The snippet could not be restored from the trash.', 'code-snippets' ), 500 );
 }
 
 /**
