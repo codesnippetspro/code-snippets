@@ -217,4 +217,35 @@ class AI_Bridge_Test extends UnitTestCase {
 
 		$this->assertNull( code_snippets()->ai_bridge->get_last_crash() );
 	}
+
+	/**
+	 * When a saved fix does not work, the same error shows again, rather than being taken as a repeat of the old one.
+	 *
+	 * @return void
+	 */
+	public function test_last_crash_returns_when_error_recurs_after_save(): void {
+		$snippet = save_snippet(
+			new Snippet(
+				[
+					'name' => 'Scroll to top',
+					'code' => 'echo 1;',
+				]
+			)
+		);
+
+		// The same error each time, as when the snippet fails in the same place again.
+		$error = new RuntimeException( 'Something broke' );
+		Crash_Recorder::record_error( $snippet->id, $error );
+
+		// The error was recorded half an hour ago, inside the window where an identical error counts as a repeat.
+		$crash = Crash_Recorder::get();
+		$crash['time'] = gmdate( 'c', time() - 30 * MINUTE_IN_SECONDS );
+		update_option( Crash_Recorder::OPTION, $crash, false );
+
+		$snippet->code = 'echo 2;';
+		save_snippet( $snippet );
+		Crash_Recorder::record_error( $snippet->id, $error );
+
+		$this->assertIsArray( code_snippets()->ai_bridge->get_last_crash() );
+	}
 }

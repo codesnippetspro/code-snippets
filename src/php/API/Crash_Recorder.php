@@ -3,6 +3,7 @@
 namespace Code_Snippets\API;
 
 use Code_Snippets\Flat_Files\Snippet_Files;
+use Code_Snippets\Model\Snippet;
 use Throwable;
 use function Code_Snippets\code_snippets;
 
@@ -59,7 +60,7 @@ class Crash_Recorder {
 	private static bool $recorded_fatal = false;
 
 	/**
-	 * Register the shutdown function that records fatal errors.
+	 * Register the shutdown function that records fatal errors, and forget an error once its snippet is saved.
 	 *
 	 * @return void
 	 */
@@ -70,6 +71,33 @@ class Crash_Recorder {
 
 		self::$registered = true;
 		register_shutdown_function( [ self::class, 'on_shutdown' ] );
+		add_action( 'code_snippets/update_snippet', [ self::class, 'forget_saved_snippet' ], 10, 2 );
+	}
+
+	/**
+	 * Forget the recorded error when its snippet is saved, as the save may be a fix.
+	 *
+	 * If the error happens again, it is then recorded as new, rather than skipped as a repeat of the error before the
+	 * save.
+	 *
+	 * @param mixed  $snippet Snippet that was saved.
+	 * @param string $table   Table it was saved to.
+	 *
+	 * @return void
+	 */
+	public static function forget_saved_snippet( $snippet, $table = '' ): void {
+		$crash = self::get();
+
+		if ( ! $crash || ! $snippet instanceof Snippet || code_snippets()->db->table !== $table ) {
+			return;
+		}
+
+		$saved_id = (int) $snippet->id;
+		$crashed_id = (int) ( $crash['snippet_id'] ?? 0 );
+
+		if ( $saved_id === $crashed_id ) {
+			self::clear();
+		}
 	}
 
 	/**
