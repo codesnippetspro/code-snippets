@@ -32,35 +32,124 @@
 
 /* Toolbar button */
 
-// Neutral, like the other toolbar controls: setup progress is carried by the dot alone.
+// YOLO's navy, inside a slowly turning glow in its colours, so it stands out from the plain toolbar links.
+// Setup progress is carried by the dot, which pulses until an AI app is connected.
+@property --cs-connect-ai-angle {
+	syntax: '<angle>';
+	inherits: false;
+	initial-value: 0deg;
+}
+
+@keyframes cs-connect-ai-turn {
+	to {
+		--cs-connect-ai-angle: 360deg;
+	}
+}
+
+@keyframes cs-connect-ai-pulse {
+	0% {
+		box-shadow: 0 0 0 0 var(--cs-connect-ai-dot);
+	}
+
+	70%,
+	100% {
+		box-shadow: 0 0 0 7px transparent;
+	}
+}
+
 .cs-connect-ai-trigger {
+	--cs-connect-ai-glow: conic-gradient(
+		from var(--cs-connect-ai-angle),
+		var(--cs-yolo-orange),
+		var(--cs-yolo-amber),
+		#ff4f8b,
+		#7a5cf5,
+		#2f6fd6,
+		var(--cs-yolo-orange)
+	);
+
 	display: inline-flex;
+	position: relative;
+	isolation: isolate;
 	align-items: center;
-	gap: 8px;
-	min-block-size: 40px;
+	gap: 9px;
+	min-block-size: 42px;
 	padding-block: 4px;
-	padding-inline: 14px 5px;
-	border: 1px solid var(--cs-color-border);
+	padding-inline: 16px 5px;
+	border: 2px solid transparent;
 	border-radius: 999px;
-	background: var(--cs-color-surface);
-	color: var(--cs-color-text);
-	font-family: inherit;
+	background:
+		linear-gradient(135deg, #1a2160, var(--cs-yolo-navy) 60%) padding-box,
+		var(--cs-connect-ai-glow) border-box;
+	color: #fff;
+	font-family: var(--cs-yolo-font);
 	font-size: 14px;
-	font-weight: 600;
+	font-weight: 800;
+	letter-spacing: -0.01em;
 	line-height: 1;
 	white-space: nowrap;
 	cursor: pointer;
-	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	box-shadow: 0 4px 14px rgb(8 15 53 / 25%);
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+	animation: cs-connect-ai-turn 6s linear infinite;
+
+	// The same colours, blurred, as a soft glow around the button.
+	&::before {
+		position: absolute;
+		z-index: -1;
+		inset: -4px;
+		border-radius: inherit;
+		background: var(--cs-connect-ai-glow);
+		filter: blur(10px);
+		opacity: 0.45;
+		content: '';
+		transition: opacity 0.15s ease;
+		animation: inherit;
+	}
 
 	&:hover {
-		border-color: var(--cs-color-text-muted);
-		box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+		transform: translateY(-1px);
+		box-shadow: 0 6px 20px rgb(8 15 53 / 35%);
+
+		&::before {
+			opacity: 0.8;
+		}
+	}
+
+	&:active {
+		transform: none;
 	}
 
 	&:focus-visible {
 		outline: 2px solid var(--cs-color-accent);
-		outline-offset: 2px;
+		outline-offset: 4px;
 	}
+
+	// Once connected, the glow turns more slowly and calmly.
+	&--success {
+		animation-duration: 14s;
+
+		&::before {
+			opacity: 0.3;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+		animation: none;
+
+		&::before {
+			animation: none;
+		}
+
+		&:hover {
+			transform: none;
+		}
+	}
+}
+
+.cs-connect-ai-trigger__label {
+	text-shadow: 0 1px 1px rgb(0 0 0 / 25%);
 }
 
 .cs-connect-ai-trigger__logos {
@@ -71,9 +160,9 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	inline-size: 28px;
-	block-size: 28px;
-	border: 1px solid var(--cs-color-border-subtle);
+	inline-size: 30px;
+	block-size: 30px;
+	border: 2px solid var(--cs-yolo-navy);
 	border-radius: 50%;
 	background: #fff;
 	color: #000;
@@ -104,18 +193,29 @@
 }
 
 .cs-connect-ai-trigger__dot {
+	--cs-connect-ai-dot: rgb(255 120 16 / 70%);
+
 	flex: none;
 	inline-size: 8px;
 	block-size: 8px;
 	border-radius: 50%;
-	background: var(--cs-color-text-disabled);
+	background: var(--cs-yolo-orange);
+	animation: cs-connect-ai-pulse 1.8s ease-out infinite;
 
 	.cs-connect-ai-trigger--progress & {
-		background: var(--cs-color-warning);
+		--cs-connect-ai-dot: rgb(245 183 43 / 70%);
+
+		background: var(--cs-yolo-amber);
 	}
 
 	.cs-connect-ai-trigger--success & {
-		background: var(--cs-color-success);
+		background: #3ddc84;
+		box-shadow: 0 0 8px #3ddc84;
+		animation: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
 	}
 }
 
