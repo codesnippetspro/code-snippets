@@ -182,6 +182,9 @@ Users with permission to update plugins can open **Snippets > Settings > Advance
 
 == Upgrade Notice ==
 
+= 4.3.0 =
+Adds Connect your AI to the Snippets screen, for connecting Claude, Cursor or ChatGPT to your site through the free YOLO plugin, and functions for other plugins to manage snippets.
+
 = 4.2.0 =
 Security release. Snippet code shown with the source shortcode or block is now hidden until you turn on "Show this code publicly" for that snippet. Check any notices in the Dashboard.
 
