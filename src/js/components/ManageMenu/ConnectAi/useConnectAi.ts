@@ -4,7 +4,7 @@ import { useAiBridgeAPI } from '../../../hooks/useAiBridgeAPI'
 import { unpackErrorResponse } from '../../../utils/errors'
 import type { AiBridgeScreenData, AiBridgeState } from '../../../types/AiBridge'
 
-/** How often the sidebar re-reads the connection while it is open, in milliseconds. */
+/** How often the sidebar re-reads the connection while it is open and setup is unfinished, in milliseconds. */
 const REFRESH_INTERVAL = 10_000
 
 export interface ConnectAiNotice {
@@ -61,18 +61,26 @@ export const useConnectAi = (isOpen: boolean): ConnectAiController => {
 
 	const refresh = useCallback(() => fetchStatus().then(receive), [fetchStatus, receive])
 
-	// The sidebar is read when it first opens, and kept current while it is open, since the AI connects from elsewhere.
+	// The sidebar is read each time it opens. The spinner shows only the first time, when there is nothing to show yet.
 	useEffect(() => {
 		if (!isOpen) {
-			return undefined
+			return
 		}
 
-		if (!hasLoaded.current) {
-			hasLoaded.current = true
-			setIsLoading(true)
-			refresh()
-				.catch((error: unknown) => setErrorMessage(unpackErrorResponse(error)))
-				.finally(() => setIsLoading(false))
+		const isFirstRead = !hasLoaded.current
+		hasLoaded.current = true
+		setIsLoading(isFirstRead)
+
+		refresh()
+			.catch((error: unknown) => setErrorMessage(unpackErrorResponse(error)))
+			.finally(() => setIsLoading(false))
+	}, [isOpen, refresh])
+
+	// Until an AI app connects, which happens elsewhere, the sidebar keeps checking. Once connected it does not, so YOLO's
+	// activity is read only when the sidebar opens.
+	useEffect(() => {
+		if (!isOpen || 'connected' === state) {
+			return undefined
 		}
 
 		const timer = window.setInterval(() => {
@@ -82,7 +90,7 @@ export const useConnectAi = (isOpen: boolean): ConnectAiController => {
 		}, REFRESH_INTERVAL)
 
 		return () => window.clearInterval(timer)
-	}, [isOpen, refresh])
+	}, [isOpen, state, refresh])
 
 	const setUpPlugin = (request: () => Promise<AiBridgeScreenData>, isInstall: boolean) => {
 		setIsWorking(true)

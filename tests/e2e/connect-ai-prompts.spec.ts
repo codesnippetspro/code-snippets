@@ -244,6 +244,43 @@ test.describe('Connect your AI prompts', () => {
 })
 
 test.describe('Connect your AI with YOLO', () => {
+	test('reads a connected site once each time the sidebar opens', async ({ page, baseURL }) => {
+		let reads = 0
+		page.on('request', request => {
+			if (STATUS_ROUTE.test(request.url())) {
+				reads += 1
+			}
+		})
+
+		await page.clock.install()
+		await openSidebar(page, baseURL ?? '', { withCrash: false })
+		await expect(page.locator('.cs-connect-ai-empty')).toBeVisible()
+		expect(reads).toBe(1)
+
+		await page.clock.runFor(60_000)
+		expect(reads).toBe(1)
+
+		await page.keyboard.press('Escape')
+		await page.locator('.cs-connect-ai-trigger').click()
+		await expect.poll(() => reads).toBe(2)
+	})
+
+	test('keeps checking while setup is unfinished', async ({ page, baseURL }) => {
+		let reads = 0
+		page.on('request', request => {
+			if (STATUS_ROUTE.test(request.url())) {
+				reads += 1
+			}
+		})
+
+		await page.clock.install()
+		await openSidebar(page, baseURL ?? '', { state: 'not_connected' })
+		await expect.poll(() => reads).toBe(1)
+
+		await page.clock.runFor(21_000)
+		await expect.poll(() => reads).toBeGreaterThanOrEqual(3)
+	})
+
 	test('undoes one change', async ({ page, baseURL }) => {
 		const base = baseURL ?? ''
 		const newest = change('a', 'Changed site settings')
