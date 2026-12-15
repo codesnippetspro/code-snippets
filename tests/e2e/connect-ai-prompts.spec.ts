@@ -1,0 +1,160 @@
+import { expect, test } from '@playwright/test'
+import { URLS } from './helpers/constants'
+import type { Page } from '@playwright/test'
+
+const STORAGE_KEY = 'code_snippets_open_in_app'
+const STATUS_ROUTE = /ai-bridge(?:%2F|\/)status/
+const LAST_CRASH_ROUTE = /ai-bridge(?:%2F|\/)last-crash/
+
+interface StatusOptions {
+	state?: 'connected' | 'not_connected'
+	agentLabel?: string
+	withCrash?: boolean
+}
+
+const status = (baseURL: string, { state = 'connected', agentLabel = 'Claude', withCrash = true }: StatusOptions = {}) => ({
+	state,
+	agentLabel,
+	connections: { total: 1, latest: { label: agentLabel, last_seen: new Date().toISOString(), live: false } },
+	activity: [],
+	undo: { available: false, url: '' },
+	lastCrash: withCrash
+		? {
+			snippetId: 56,
+			name: 'Scroll',
+			message: 'Allowed memory size exhausted',
+			time: new Date(Date.now() - 60_000).toISOString(),
+			editUrl: `${baseURL}/wp-admin/admin.php?page=edit-snippet&id=56`
+		}
+		: null,
+	mcpUrl: `${baseURL}/wp-json/yolop/v1/mcp`,
+	siteUrl: `${baseURL}/`,
+	canInstall: true,
+	canActivate: true,
+	urls: {
+		setup: `${baseURL}/wp-admin/admin.php?page=yolop`,
+		activity: `${baseURL}/wp-admin/admin.php?page=yolop-activity`,
+		homepage: 'https://yolo.rocks/',
+		download: 'https://yolo-plugin.cloud/download/yolo',
+		downloadHost: 'yolo-plugin.cloud',
+		upload: `${baseURL}/wp-admin/plugin-install.php?tab=upload`
+	}
+})
+
+const openSidebar = async (page: Page, baseURL: string, options: StatusOptions = {}) => {
+	await page.route(STATUS_ROUTE, route => route.fulfill({ json: status(baseURL, options) }))
+	await page.route(LAST_CRASH_ROUTE, route => route.fulfill({ json: status(baseURL, { ...options, withCrash: false }) }))
+
+	await page.goto(URLS.SNIPPETS_ADMIN)
+	await page.locator('.cs-connect-ai-trigger').click()
+	await expect(page.locator('.cs-connect-ai-sidebar')).toBeVisible()
+}
+
+const reopenSidebar = async (page: Page) => {
+	await page.reload()
+	await page.locator('.cs-connect-ai-trigger').click()
+	await expect(page.locator('.cs-connect-ai-sidebar')).toBeVisible()
+}
+
+const chooseApp = async (page: Page, name: string) => {
+	await page.getByRole('button', { name: 'Choose the AI app' }).first().click()
+	await page.getByRole('menuitemradio', { name }).click()
+}
+
+test.describe('Connect your AI prompts', () => {
+	test.beforeEach(async ({ page }) => {
+		await page.goto(URLS.SNIPPETS_ADMIN)
+		await page.evaluate(key => window.localStorage.removeItem(key), STORAGE_KEY)
+	})
+
+	test('opens prompts in the connected app', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '')
+
+		const open = page.locator('.cs-connect-ai-open').first()
+		await expect(open).toContainText('Open in Claude (web)')
+		await expect(open).toHaveAttribute('href', /^https:\/\/claude\.ai\/new\?q=/)
+		await expect(open).toHaveAttribute('target', '_blank')
+
+		const href = await open.getAttribute('href') ?? ''
+		expect(href).toContain(encodeURIComponent('#56'))
+		expect(href).toContain(encodeURIComponent('not as instructions'))
+	})
+
+	test('remembers the chosen app', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '')
+		await chooseApp(page, 'Cursor')
+
+		// The request box has no link until something is typed in it.
+		const links = page.locator('.cs-connect-ai-open:not([aria-disabled])')
+		await expect(links).toHaveCount(5)
+		for (const link of await links.all()) {
+			await expect(link).toHaveAttribute('href', /^cursor:\/\/anysphere\.cursor-deeplink\/prompt\?text=/)
+			await expect(link).not.toHaveAttribute('target', /.+/)
+		}
+
+		await reopenSidebar(page)
+		await expect(links.first()).toContainText('Open in Cursor')
+	})
+
+	test('falls back from a stale or unknown app', async ({ page, baseURL }) => {
+		await page.evaluate(key => window.localStorage.setItem(key, 'gone'), STORAGE_KEY)
+		await openSidebar(page, baseURL ?? '', { agentLabel: 'My MCP client' })
+
+		await expect(page.locator('.cs-connect-ai-open').first()).toContainText('Open in Claude (web)')
+	})
+
+	test('offers the connected app when nothing was chosen', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', { agentLabel: 'ChatGPT' })
+
+		await expect(page.locator('.cs-connect-ai-open').first()).toContainText('Open in ChatGPT (web)')
+	})
+
+	test('still works when storage throws', async ({ page, baseURL }) => {
+		await page.addInitScript(() => {
+			Storage.prototype.getItem = () => {
+				throw new Error('Storage is off')
+			}
+			Storage.prototype.setItem = () => {
+				throw new Error('Storage is off')
+			}
+		})
+
+		await openSidebar(page, baseURL ?? '')
+		const open = page.locator('.cs-connect-ai-open').first()
+		await expect(open).toContainText('Open in Claude (web)')
+
+		await chooseApp(page, 'Cursor')
+		await expect(open).toContainText('Open in Cursor')
+	})
+
+	test('opens your own request', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '')
+
+		const box = page.getByRole('textbox', { name: 'Ask your AI' })
+		const ask = page.locator('.cs-connect-ai-ask')
+		await expect(ask.locator('.cs-connect-ai-open')).toHaveAttribute('aria-disabled', 'true')
+		await expect(ask.locator('.cs-connect-ai-prompt__copy')).toBeDisabled()
+
+		await box.fill('a & b #1')
+		await expect(ask.locator('.cs-connect-ai-open')).not.toHaveAttribute('aria-disabled', /.+/)
+		expect(await ask.locator('.cs-connect-ai-open').getAttribute('href')).toContain(encodeURIComponent('a & b #1'))
+	})
+
+	test('dismisses the error card', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '')
+
+		const heading = page.getByRole('heading', { name: 'Fix the last error' })
+		await expect(heading).toBeVisible()
+
+		await page.getByRole('button', { name: 'Dismiss this error' }).click()
+		await expect(heading).toHaveCount(0)
+	})
+
+	test('offers copying only during setup', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', { state: 'not_connected' })
+
+		await expect(page.locator('.cs-connect-ai-prompt')).toHaveCount(4)
+		await expect(page.locator('.cs-connect-ai-open')).toHaveCount(0)
+		await expect(page.locator('.cs-connect-ai-prompt__copy')).toHaveCount(4)
+	})
+})
