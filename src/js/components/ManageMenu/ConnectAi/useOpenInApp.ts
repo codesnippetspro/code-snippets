@@ -32,16 +32,17 @@ export interface OpenInAppController {
 }
 
 /**
- * Which app prompts open in: the one last chosen, else the one connected to the site, else Claude on the web.
+ * Which app prompts open in: the one last chosen, else the one connected to the site (by YOLO's slug for it, else its
+ * name), else Claude on the web.
  * When the connected app has no suitable link, as with ChatGPT, nothing is chosen until the user picks an app.
  */
-export const useOpenInApp = (agentLabel: string): OpenInAppController => {
+export const useOpenInApp = (connectedApp: string, agentLabel: string): OpenInAppController => {
 	const apps = useMemo(getOpenInApps, [])
 	const [chosen, setChosen] = useState<string | null>(readRemembered)
 
 	const app = useMemo(() => {
 		const isListed = (id: string | null | undefined): id is OpenInAppId => apps.some(listed => listed.id === id)
-		const connected = findConnectedApp(agentLabel)
+		const connected = findConnectedApp(connectedApp, agentLabel)
 
 		if (isListed(chosen)) {
 			return apps.find(listed => listed.id === chosen)
@@ -53,7 +54,7 @@ export const useOpenInApp = (agentLabel: string): OpenInAppController => {
 
 		const id = isListed(connected) ? connected : DEFAULT_APP
 		return apps.find(listed => listed.id === id)
-	}, [apps, chosen, agentLabel])
+	}, [apps, chosen, connectedApp, agentLabel])
 
 	const chooseApp = useCallback((id: OpenInAppId) => {
 		setChosen(id)
