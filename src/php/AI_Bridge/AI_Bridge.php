@@ -4,6 +4,8 @@ namespace Code_Snippets\AI_Bridge;
 
 use Code_Snippets\Settings\Upgrader_Package_Installer;
 use WP_Error;
+use WP_Screen;
+use function Code_Snippets\code_snippets;
 
 /**
  * Connects a person's own AI app to this site through the YOLO plugin.
@@ -88,6 +90,7 @@ class AI_Bridge {
 	public function __construct( ?Yolo_Release $release = null ) {
 		$this->release = $release ?? new Yolo_Release();
 		( new Yolo_Adapter() )->register_hooks();
+		add_filter( 'yolop_show_first_run_notice', [ $this, 'filter_first_run_notice' ], 10, 2 );
 	}
 
 	/**
@@ -166,9 +169,29 @@ class AI_Bridge {
 		/**
 		 * Filters whether the "Connect your AI" button is shown on the Snippets screen.
 		 *
+		 * The button can be hidden, but never shown to a user without `manage_options`, whom YOLO would refuse.
+		 *
 		 * @param bool $visible Whether the button is shown.
 		 */
-		return (bool) apply_filters( 'code_snippets/ai_bridge/show_button', $visible );
+		return $visible && apply_filters( 'code_snippets/ai_bridge/show_button', $visible );
+	}
+
+	/**
+	 * Hide YOLO's own first-run notice where the "Connect your AI" button already offers setup.
+	 *
+	 * @param mixed $show   Whether YOLO shows its notice.
+	 * @param mixed $screen Current admin screen.
+	 *
+	 * @return mixed
+	 */
+	public function filter_first_run_notice( $show, $screen ) {
+		$manage_menu = code_snippets()->admin->menus['manage'] ?? null;
+
+		if ( ! $screen instanceof WP_Screen || ! $manage_menu || ! $this->is_visible() ) {
+			return $show;
+		}
+
+		return in_array( $screen->id, $manage_menu->get_hooknames(), true ) ? false : $show;
 	}
 
 	/**
