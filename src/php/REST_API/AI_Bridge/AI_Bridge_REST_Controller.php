@@ -11,8 +11,8 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * REST routes behind the "Connect your AI" sidebar: its state, installing and activating YOLO, and dismissing the last
- * snippet error.
+ * REST routes behind the "Connect your AI" sidebar: its state, installing and activating YOLO, undoing a change made
+ * through YOLO, and dismissing the last snippet error.
  *
  * Every route requires a logged-in user with the matching capability. Requests
  * authenticated by cookie also carry the `wp_rest` nonce, which WordPress
@@ -87,6 +87,23 @@ final class AI_Bridge_REST_Controller extends REST_Controller {
 
 		register_rest_route(
 			$this->namespace,
+			'/' . self::BASE_ROUTE . '/undo',
+			[
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'undo_change' ],
+				'permission_callback' => [ $this, 'permission_callback' ],
+				'args'                => [
+					'opId' => [
+						'type'     => 'string',
+						'required' => true,
+						'pattern'  => '^[a-f0-9]{32}$',
+					],
+				],
+			]
+		);
+
+		register_rest_route(
+			$this->namespace,
 			'/' . self::BASE_ROUTE . '/last-crash',
 			[
 				'methods'             => WP_REST_Server::DELETABLE,
@@ -114,6 +131,28 @@ final class AI_Bridge_REST_Controller extends REST_Controller {
 	 */
 	public function get_status(): WP_REST_Response {
 		return new WP_REST_Response( $this->bridge->get_screen_data() );
+	}
+
+	/**
+	 * Undo one change made through YOLO.
+	 *
+	 * @param WP_REST_Request $request Full data about the request.
+	 *
+	 * @return WP_REST_Response|WP_Error The sidebar's data after the undo, and YOLO's notes about it.
+	 */
+	public function undo_change( WP_REST_Request $request ) {
+		$result = $this->bridge->undo_change( (string) $request->get_param( 'opId' ) );
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		return new WP_REST_Response(
+			[
+				'notes'  => $result['notes'],
+				'status' => $this->bridge->get_screen_data(),
+			]
+		);
 	}
 
 	/**

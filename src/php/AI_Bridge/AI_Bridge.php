@@ -12,11 +12,10 @@ use function Code_Snippets\get_snippet;
 /**
  * Connects a person's own AI app to this site through the YOLO plugin.
  *
- * Code Snippets owns the "Connect your AI" button and sidebar. YOLO reports
- * its connection state through the filters documented on each method below,
- * which `Yolo_Adapter` answers for YOLO releases that do not implement them.
- * When YOLO is missing or inactive, every filter falls back to a disconnected
- * default and the sidebar offers setup instead.
+ * Code Snippets owns the "Connect your AI" button and sidebar. What they show
+ * about YOLO comes from YOLO's public PHP API (YOLO 1.0 and later, see
+ * `Yolo_Api`). When YOLO is missing, inactive or too old for that API, the
+ * sidebar offers setup or an update instead.
  *
  * Trust model: the only remote requests are YOLO's release manifest and
  * package, fetched when a user with the `install_plugins` capability clicks
@@ -62,6 +61,7 @@ class AI_Bridge {
 	 */
 	public const STATE_NOT_INSTALLED = 'not_installed';
 	public const STATE_INACTIVE = 'inactive';
+	public const STATE_NEEDS_UPDATE = 'needs_update';
 	public const STATE_NOT_CONNECTED = 'not_connected';
 	public const STATE_CONNECTED = 'connected';
 
@@ -71,11 +71,28 @@ class AI_Bridge {
 	private const ACTIVITY_LIMIT = 3;
 
 	/**
+	 * How recently an app must have called the site to count as working now, in seconds.
+	 */
+	private const LIVE_WINDOW = 15 * MINUTE_IN_SECONDS;
+
+	/**
+	 * Format of the ID YOLO gives each change.
+	 */
+	private const OP_ID_PATTERN = '/^[a-f0-9]{32}$/';
+
+	/**
 	 * Memoised plugin state for this request.
 	 *
 	 * @var array{installed: bool, active: bool, basename: string|null}|null
 	 */
 	private ?array $plugin_state = null;
+
+	/**
+	 * Memoised answer of YOLO's connection status for this request.
+	 *
+	 * @var array<string, mixed>|WP_Error|null
+	 */
+	private $status = null;
 
 	/**
 	 * Release downloader.
@@ -85,13 +102,21 @@ class AI_Bridge {
 	private Yolo_Release $release;
 
 	/**
+	 * YOLO's public PHP API.
+	 *
+	 * @var Yolo_Api
+	 */
+	private Yolo_Api $api;
+
+	/**
 	 * Class constructor.
 	 *
 	 * @param Yolo_Release|null $release Release downloader.
+	 * @param Yolo_Api|null     $api     YOLO's public PHP API.
 	 */
-	public function __construct( ?Yolo_Release $release = null ) {
+	public function __construct( ?Yolo_Release $release = null, ?Yolo_Api $api = null ) {
 		$this->release = $release ?? new Yolo_Release();
-		( new Yolo_Adapter() )->register_hooks();
+		$this->api = $api ?? new Yolo_Api();
 		add_filter( 'yolop_show_first_run_notice', [ $this, 'filter_first_run_notice' ], 10, 2 );
 	}
 
@@ -155,6 +180,7 @@ class AI_Bridge {
 	 */
 	public function flush_plugin_state(): void {
 		$this->plugin_state = null;
+		$this->status = null;
 	}
 
 	/**
@@ -197,76 +223,123 @@ class AI_Bridge {
 	}
 
 	/**
-	 * Retrieve whether a person's own AI app is connected through YOLO.
+	 * Whether YOLO is active, with a PHP API this plugin can read.
 	 *
-	 * @return array{connected: bool, agent_label: string}
+	 * @return bool
 	 */
-	public function get_status(): array {
-		$default = [
-			'connected'   => false,
-			'agent_label' => '',
-		];
+	private function has_api(): bool {
+		return $this->get_plugin_state()['active'] && $this->api->is_available();
+	}
 
-		if ( ! $this->get_plugin_state()['active'] ) {
-			return $default;
+	/**
+	 * YOLO's connection status, read once per request.
+	 *
+	 * @return array<string, mixed>|WP_Error
+	 */
+	private function read_status() {
+		if ( null === $this->status ) {
+			$this->status = $this->has_api()
+				? $this->api->get_connection_status()
+				: new WP_Error( 'code_snippets_yolo_api_unavailable', '' );
 		}
 
-		/**
-		 * Filters whether an AI app is connected through YOLO.
-		 *
-		 * @param array{connected: bool, agent_label: string} $status {
-		 *     Connection status.
-		 *
-		 *     @type bool   $connected   Whether an AI app has made an authenticated call to this site.
-		 *     @type string $agent_label Name of the most recent app, such as 'Claude'.
-		 * }
-		 */
-		$status = apply_filters( 'code_snippets/ai_bridge/status', $default );
-		$status = is_array( $status ) ? $status : [];
+		return $this->status;
+	}
+
+	/**
+	 * An address from YOLO that is safe to show: only one under this site's content folder, such as an app's logo.
+	 *
+	 * @param mixed $url Address from YOLO.
+	 *
+	 * @return string
+	 */
+	private static function local_content_url( $url ): string {
+		return is_string( $url ) && 0 === strpos( $url, content_url() . '/' ) ? esc_url_raw( $url, [ 'http', 'https' ] ) : '';
+	}
+
+	/**
+	 * An address from YOLO that is safe to link to: only one in this site's admin.
+	 *
+	 * @param mixed $url Address from YOLO.
+	 *
+	 * @return string
+	 */
+	private static function local_admin_url( $url ): string {
+		return is_string( $url ) && 0 === strpos( $url, admin_url() ) ? esc_url_raw( $url, [ 'http', 'https' ] ) : '';
+	}
+
+	/**
+	 * A time from YOLO as an ISO 8601 date, or an empty string.
+	 *
+	 * @param mixed $time Time from YOLO.
+	 *
+	 * @return string
+	 */
+	private static function to_iso( $time ): string {
+		$timestamp = is_string( $time ) && '' !== $time ? strtotime( $time ) : false;
+		return $timestamp ? gmdate( 'c', $timestamp ) : '';
+	}
+
+	/**
+	 * Retrieve whether a person's own AI app is connected through YOLO, and which.
+	 *
+	 * @return array{connected: bool, agent_label: string, app: string}
+	 */
+	public function get_status(): array {
+		$status = $this->read_status();
+
+		if ( is_wp_error( $status ) ) {
+			return [
+				'connected'   => false,
+				'agent_label' => '',
+				'app'         => '',
+			];
+		}
+
+		$latest = is_array( $status['latest'] ?? null ) ? $status['latest'] : [];
 
 		return [
 			'connected'   => ! empty( $status['connected'] ),
-			'agent_label' => isset( $status['agent_label'] ) ? sanitize_text_field( (string) $status['agent_label'] ) : '',
+			'agent_label' => sanitize_text_field( (string) ( $latest['name'] ?? '' ) ),
+			'app'         => sanitize_key( (string) ( $latest['app'] ?? '' ) ),
 		];
 	}
 
 	/**
-	 * Retrieve the AI apps that have called this site through YOLO, most recent first.
+	 * The AI connections that work today: how many have been used, how many are waiting for their first use, and the
+	 * one used last.
 	 *
-	 * @return array<int, array{label: string, last_seen: string, live: bool}>
+	 * @return array{total: int, waiting: int, latest: array{label: string, app: string, logo: string, last_seen: string, live: bool}|null}
 	 */
-	public function get_agents(): array {
-		if ( ! $this->get_plugin_state()['active'] ) {
-			return [];
+	public function get_connections(): array {
+		$status = $this->read_status();
+		$connections = [
+			'total'   => 0,
+			'waiting' => 0,
+			'latest'  => null,
+		];
+
+		if ( is_wp_error( $status ) ) {
+			return $connections;
 		}
 
-		/**
-		 * Filters the AI apps that have called this site through YOLO, most recent first.
-		 *
-		 * @param array<int, array{label: string, last_seen: int, live?: bool}> $agents {
-		 *     One entry per app.
-		 *
-		 *     @type string $label     App or connection name, such as 'Claude'.
-		 *     @type int    $last_seen When the app last called the site, as a Unix timestamp.
-		 *     @type bool   $live      Whether the app is working on the site now.
-		 * }
-		 */
-		$agents = apply_filters( 'code_snippets/ai_bridge/agents', [] );
-		$sanitized = [];
+		$connections['total'] = (int) ( $status['connections'] ?? 0 );
+		$connections['waiting'] = (int) ( $status['waiting'] ?? 0 );
+		$latest = is_array( $status['latest'] ?? null ) ? $status['latest'] : [];
 
-		foreach ( is_array( $agents ) ? $agents : [] as $agent ) {
-			if ( ! is_array( $agent ) || empty( $agent['label'] ) ) {
-				continue;
-			}
+		if ( ! empty( $latest['name'] ) ) {
+			$last_seen = self::to_iso( $latest['last_used'] ?? '' );
 
-			$sanitized[] = [
-				'label'     => sanitize_text_field( (string) $agent['label'] ),
-				'last_seen' => gmdate( 'c', (int) ( $agent['last_seen'] ?? 0 ) ),
-				'live'      => ! empty( $agent['live'] ),
+			$connections['latest'] = [
+				'label'     => sanitize_text_field( (string) $latest['name'] ),
+				'app'       => sanitize_key( (string) ( $latest['app'] ?? '' ) ),
+				'logo'      => self::local_content_url( $latest['logo'] ?? '' ),
+				'last_seen' => $last_seen,
+				'live'      => '' !== $last_seen && time() - strtotime( $last_seen ) <= self::LIVE_WINDOW,
 			];
 		}
 
-		return $sanitized;
+		return $connections;
 	}
 
 	/**
@@ -275,101 +348,173 @@ class AI_Bridge {
 	 * @return string
 	 */
 	public function get_mcp_url(): string {
-		if ( ! $this->get_plugin_state()['active'] ) {
-			return '';
-		}
-
-		/**
-		 * Filters the MCP address an AI app connects to.
-		 *
-		 * @param string $url MCP address.
-		 */
-		$url = apply_filters( 'code_snippets/ai_bridge/mcp_url', rest_url( self::REST_NAMESPACE . '/mcp' ) );
+		$status = $this->read_status();
+		$url = is_array( $status ) ? ( $status['mcp_url'] ?? '' ) : '';
 
 		return is_string( $url ) ? esc_url_raw( $url, [ 'http', 'https' ] ) : '';
 	}
 
 	/**
-	 * Retrieve the most recent changes AI apps made through YOLO.
+	 * Why YOLO won't undo a change from here, in words for the person.
 	 *
-	 * @return array<int, array{summary: string, area: string, agent: string, time: string}>
+	 * @param string $reason   YOLO's reason code.
+	 * @param string $fallback YOLO's own words, for a reason this plugin does not know.
+	 *
+	 * @return string
 	 */
-	public function get_activity(): array {
-		if ( ! $this->get_plugin_state()['active'] ) {
-			return [];
-		}
+	private static function describe_undo_refusal( string $reason, string $fallback ): string {
+		$reasons = [
+			'undone'         => __( 'This change has already been undone.', 'code-snippets' ),
+			'changed_since'  => __( 'Something this change touched was changed again later. Undoing it would throw that away.', 'code-snippets' ),
+			'network_admin'  => __( 'On a WordPress network, only a network admin can undo this change.', 'code-snippets' ),
+			'big_table'      => __( 'Undoing this deletes a large database table. Ask your AI to undo it: YOLO takes a backup and asks for your approval first.', 'code-snippets' ),
+			'network_shared' => __( 'This code runs on every site of the network. Undo it on the main site.', 'code-snippets' ),
+			'protected'      => __( 'Protect mode locks this. To undo it, lift the lock in YOLO → Protect first.', 'code-snippets' ),
+			'theme_in_use'   => __( 'This theme is in use. Switch to another theme first.', 'code-snippets' ),
+			'theme_gone'     => __( 'The theme the site used before is no longer installed.', 'code-snippets' ),
+			'not_found'      => __( 'YOLO has no saved copy of this change any more.', 'code-snippets' ),
+		];
 
-		/**
-		 * Filters the most recent changes AI apps made through YOLO, newest first.
-		 *
-		 * @param array<int, array{summary: string, area?: string, agent?: string, time?: int}> $activity {
-		 *     One entry per change.
-		 *
-		 *     @type string $summary Plain-English description, such as 'Changed site settings'.
-		 *     @type string $area    Part of the site: snippets, code, settings, content, plugins or other.
-		 *     @type string $agent   App or connection that made the change.
-		 *     @type int    $time    When the change was made, as a Unix timestamp.
-		 * }
-		 * @param int $limit Most changes to list.
-		 */
-		$activity = apply_filters( 'code_snippets/ai_bridge/activity', [], self::ACTIVITY_LIMIT );
-		$sanitized = [];
-		$areas = [ 'snippets', 'code', 'settings', 'content', 'plugins', 'other' ];
-
-		foreach ( is_array( $activity ) ? array_slice( $activity, 0, self::ACTIVITY_LIMIT ) : [] as $change ) {
-			if ( ! is_array( $change ) || empty( $change['summary'] ) ) {
-				continue;
-			}
-
-			$sanitized[] = [
-				'summary' => sanitize_text_field( (string) $change['summary'] ),
-				'area'    => in_array( $change['area'] ?? '', $areas, true ) ? $change['area'] : 'other',
-				'agent'   => isset( $change['agent'] ) ? sanitize_text_field( (string) $change['agent'] ) : '',
-				'time'    => empty( $change['time'] ) ? '' : gmdate( 'c', (int) $change['time'] ),
-			];
-		}
-
-		return $sanitized;
+		return $reasons[ $reason ] ?? sanitize_text_field( $fallback );
 	}
 
 	/**
-	 * Retrieve whether the site's last change can be undone, and where to undo it.
+	 * Retrieve the most recent changes AI apps made through YOLO, newest first, each with whether it can be undone here.
 	 *
-	 * @return array{available: bool, url: string}
+	 * @return array<int, array{opId: string, summary: string, app: string, agent: string, time: string, undone: bool, canUndo: bool, reason: string}>
 	 */
-	public function get_undo(): array {
-		$default = [
-			'available' => false,
-			'url'       => '',
-		];
+	public function get_activity(): array {
+		$activity = $this->has_api() ? $this->api->get_recent_activity( self::ACTIVITY_LIMIT ) : [];
+		$changes = [];
 
-		if ( ! $this->get_plugin_state()['active'] ) {
-			return $default;
+		foreach ( is_array( $activity ) ? $activity : [] as $change ) {
+			$op_id = is_array( $change ) && isset( $change['op_id'] ) ? (string) $change['op_id'] : '';
+
+			if ( ! preg_match( self::OP_ID_PATTERN, $op_id ) || empty( $change['summary'] ) ) {
+				continue;
+			}
+
+			$app = is_array( $change['app'] ?? null ) ? $change['app'] : [];
+			$can_undo = ! empty( $change['can_undo'] );
+			$undone = ! empty( $change['undone'] );
+
+			$changes[] = [
+				'opId'    => $op_id,
+				'summary' => sanitize_text_field( (string) $change['summary'] ),
+				'app'     => sanitize_key( (string) ( $app['app'] ?? '' ) ),
+				'agent'   => sanitize_text_field( (string) ( $app['name'] ?? '' ) ),
+				'time'    => self::to_iso( $change['time'] ?? '' ),
+				'undone'  => $undone,
+				'canUndo' => $can_undo,
+				'reason'  => $can_undo || $undone ? '' : self::describe_undo_refusal( (string) ( $change['reason'] ?? '' ), (string) ( $change['reason_text'] ?? '' ) ),
+			];
 		}
 
-		/**
-		 * Filters whether the site's last change can be undone from the sidebar.
-		 *
-		 * @param array{available: bool, url: string} $undo {
-		 *     Undo details.
-		 *
-		 *     @type bool   $available Whether there is a change to undo.
-		 *     @type string $url       Admin URL, on this site, that undoes it.
-		 * }
-		 */
-		$undo = apply_filters( 'code_snippets/ai_bridge/undo', $default );
-		$undo = is_array( $undo ) ? $undo : [];
-		$url = isset( $undo['url'] ) && is_string( $undo['url'] ) ? $undo['url'] : '';
+		return $changes;
+	}
 
-		// Only an address on this site's admin is followed, since the sidebar requests it in the background.
-		if ( '' === $url || 0 !== strpos( $url, admin_url() ) ) {
-			return $default;
+	/**
+	 * Undo one change made through YOLO.
+	 *
+	 * Callers must verify the `manage_options` capability and their nonce; YOLO checks the user again.
+	 *
+	 * @param string $op_id ID of the change.
+	 *
+	 * @return array{notes: string[]}|WP_Error
+	 */
+	public function undo_change( string $op_id ) {
+		if ( ! preg_match( self::OP_ID_PATTERN, $op_id ) ) {
+			return new WP_Error( 'code_snippets_ai_bridge_unknown_change', __( 'YOLO has no saved copy of this change any more.', 'code-snippets' ), [ 'status' => 400 ] );
 		}
 
-		return [
-			'available' => ! empty( $undo['available'] ),
-			'url'       => esc_url_raw( $url ),
+		if ( ! $this->has_api() ) {
+			return new WP_Error( 'code_snippets_yolo_api_unavailable', __( 'This version of YOLO cannot be read by Code Snippets. Update YOLO.', 'code-snippets' ), [ 'status' => 409 ] );
+		}
+
+		$result = $this->api->undo_change( $op_id );
+		$this->status = null;
+
+		if ( is_wp_error( $result ) ) {
+			$reasons = [
+				'yolop_undo_conflict'  => 'changed_since',
+				'yolop_already_undone' => 'undone',
+				'yolop_op_not_found'   => 'not_found',
+			];
+
+			$code = (string) $result->get_error_code();
+			$data = $result->get_error_data();
+
+			return new WP_Error(
+				$code,
+				self::describe_undo_refusal( $reasons[ $code ] ?? '', wp_strip_all_tags( $result->get_error_message() ) ),
+				[ 'status' => is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 500 ]
+			);
+		}
+
+		$notes = array_filter( (array) ( $result['notes'] ?? [] ), 'is_string' );
+
+		return [ 'notes' => array_values( array_map( 'sanitize_text_field', $notes ) ) ];
+	}
+
+	/**
+	 * Whether app sign-in works on this site, and where YOLO's own setup starts for each app.
+	 *
+	 * @return array{signin: array{available: bool, reason: string, fixUrl: string}, setupUrls: array<string, string>}
+	 */
+	public function get_setup(): array {
+		$setup = [
+			'signin'    => [
+				'available' => true,
+				'reason'    => '',
+				'fixUrl'    => '',
+			],
+			'setupUrls' => [],
 		];
+
+		$steps = $this->has_api() ? $this->api->get_setup_steps() : null;
+
+		if ( ! is_array( $steps ) ) {
+			return $setup;
+		}
+
+		$signin = is_array( $steps['signin'] ?? null ) ? $steps['signin'] : [];
+		$reasons = [
+			'permalinks'   => __( 'Signing in from an AI app needs pretty permalinks. Change them in Settings → Permalinks.', 'code-snippets' ),
+			'not_public'   => __( 'This site isn’t on the public internet, so an AI app can’t sign in to it. Use YOLO’s setup to connect with a key instead.', 'code-snippets' ),
+			'switched_off' => __( 'Signing in from an AI app is switched off in YOLO’s settings.', 'code-snippets' ),
+		];
+
+		if ( isset( $signin['available'] ) && ! $signin['available'] ) {
+			$reason = (string) ( $signin['reason'] ?? '' );
+
+			$setup['signin'] = [
+				'available' => false,
+				'reason'    => $reasons[ $reason ] ?? sanitize_text_field( (string) ( $signin['reason_text'] ?? '' ) ),
+				'fixUrl'    => self::local_admin_url( $signin['fix_url'] ?? '' ),
+			];
+		}
+
+		foreach ( is_array( $steps['apps'] ?? null ) ? $steps['apps'] : [] as $app ) {
+			$id = is_array( $app ) ? sanitize_key( (string) ( $app['id'] ?? '' ) ) : '';
+			$way = is_array( $app ) && is_array( $app['ways'][0] ?? null ) ? $app['ways'][0] : [];
+			$url = self::local_admin_url( $way['url'] ?? '' );
+
+			if ( '' !== $id && '' !== $url ) {
+				$setup['setupUrls'][ $id ] = $url;
+			}
+		}
+
+		return $setup;
+	}
+
+	/**
+	 * What went wrong reading YOLO, in words for the person, or an empty string.
+	 *
+	 * @return string
+	 */
+	public function get_yolo_error(): string {
+		$status = $this->has_api() ? $this->read_status() : null;
+		return is_wp_error( $status ) ? wp_strip_all_tags( $status->get_error_message() ) : '';
 	}
 
 	/**
@@ -386,6 +531,10 @@ class AI_Bridge {
 
 		if ( ! $plugin['active'] ) {
 			return self::STATE_INACTIVE;
+		}
+
+		if ( ! $this->api->is_available() ) {
+			return self::STATE_NEEDS_UPDATE;
 		}
 
 		return $this->get_status()['connected'] ? self::STATE_CONNECTED : self::STATE_NOT_CONNECTED;
@@ -556,29 +705,35 @@ class AI_Bridge {
 	public function get_screen_data(): array {
 		$state = $this->get_state();
 		$active = $this->get_plugin_state()['active'];
-		$agents = $this->get_agents();
+		$status = $this->get_status();
+		$setup = self::STATE_NOT_CONNECTED === $state ? $this->get_setup() : null;
 
 		return [
-			'state'       => $state,
-			'agentLabel'  => $this->get_status()['agent_label'],
-			'connections' => [
-				'total'  => count( $agents ),
-				'latest' => $agents[0] ?? null,
+			'state'        => $state,
+			'agentLabel'   => $status['agent_label'],
+			'connectedApp' => $status['app'],
+			'connections'  => $this->get_connections(),
+			'activity'     => $this->get_activity(),
+			'lastCrash'    => $this->get_last_crash(),
+			'mcpUrl'       => $this->get_mcp_url(),
+			'siteUrl'      => home_url( '/' ),
+			'canInstall'   => $this->is_install_enabled() && current_user_can( 'install_plugins' ) && current_user_can( 'activate_plugins' ),
+			'canActivate'  => current_user_can( 'activate_plugins' ),
+			'signin'       => $setup['signin'] ?? [
+				'available' => true,
+				'reason'    => '',
+				'fixUrl'    => '',
 			],
-			'activity'    => $this->get_activity(),
-			'undo'        => $this->get_undo(),
-			'lastCrash'   => $this->get_last_crash(),
-			'mcpUrl'      => $this->get_mcp_url(),
-			'siteUrl'     => home_url( '/' ),
-			'canInstall'  => $this->is_install_enabled() && current_user_can( 'install_plugins' ) && current_user_can( 'activate_plugins' ),
-			'canActivate' => current_user_can( 'activate_plugins' ),
-			'urls'        => [
+			'setupUrls'    => $setup['setupUrls'] ?? [],
+			'yoloError'    => $this->get_yolo_error(),
+			'urls'         => [
 				'setup'        => $active ? esc_url_raw( admin_url( 'admin.php?page=yolop' ) ) : '',
 				'activity'     => $active ? esc_url_raw( admin_url( 'admin.php?page=yolop-activity' ) ) : '',
 				'homepage'     => self::HOMEPAGE_URL,
 				'download'     => self::DOWNLOAD_URL,
 				'downloadHost' => self::DOWNLOAD_HOST,
 				'upload'       => current_user_can( 'install_plugins' ) ? esc_url_raw( self_admin_url( 'plugin-install.php?tab=upload' ) ) : '',
+				'update'       => current_user_can( 'update_plugins' ) ? esc_url_raw( self_admin_url( 'plugins.php' ) ) : '',
 			],
 		];
 	}

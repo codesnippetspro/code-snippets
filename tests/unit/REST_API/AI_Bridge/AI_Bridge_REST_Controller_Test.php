@@ -137,13 +137,12 @@ class AI_Bridge_REST_Controller_Test extends UnitTestCase {
 		$this->assertSame( '', $data['mcpUrl'] );
 		$this->assertSame( [], $data['activity'] );
 		$this->assertNull( $data['connections']['latest'] );
-		$this->assertFalse( $data['undo']['available'] );
 		$this->assertSame( '', $data['urls']['setup'] );
 		$this->assertSame( 'yolo-plugin.cloud', $data['urls']['downloadHost'] );
 	}
 
 	/**
-	 * Each stage of setup is reported as its own state.
+	 * Each stage of setup is reported as its own state. A YOLO without its PHP API, as in these tests, needs an update.
 	 *
 	 * @return void
 	 */
@@ -155,42 +154,34 @@ class AI_Bridge_REST_Controller_Test extends UnitTestCase {
 
 		$this->fake_plugin_state( true );
 		$data = $this->dispatch( 'GET', '/status' )->get_data();
-		$this->assertSame( 'not_connected', $data['state'] );
-		$this->assertStringEndsWith( 'yolop/v1/mcp', $data['mcpUrl'] );
-
-		$connected = static fn(): array => [
-			'connected'   => true,
-			'agent_label' => 'Claude',
-		];
-
-		add_filter( 'code_snippets/ai_bridge/status', $connected, 20 );
-		$data = $this->dispatch( 'GET', '/status' )->get_data();
-		remove_filter( 'code_snippets/ai_bridge/status', $connected, 20 );
-
-		$this->assertSame( 'connected', $data['state'] );
-		$this->assertSame( 'Claude', $data['agentLabel'] );
+		$this->assertSame( 'needs_update', $data['state'] );
+		$this->assertStringContainsString( 'plugins.php', $data['urls']['update'] );
 	}
 
 	/**
-	 * An undo address that points away from this site's admin is never offered.
+	 * Undoing a change needs a site administrator.
 	 *
 	 * @return void
 	 */
-	public function test_undo_only_offers_this_sites_admin(): void {
+	public function test_undo_requires_an_administrator(): void {
+		wp_set_current_user( self::$editor_id );
+		$request = new WP_REST_Request( 'POST', self::ROUTE . '/undo' );
+		$request->set_param( 'opId', str_repeat( 'a', 32 ) );
+
+		$this->assertSame( 403, rest_do_request( $request )->get_status() );
+	}
+
+	/**
+	 * An undo request names a change in YOLO's format.
+	 *
+	 * @return void
+	 */
+	public function test_undo_refuses_a_bad_id(): void {
 		wp_set_current_user( self::$admin_id );
-		$this->fake_plugin_state( true );
+		$request = new WP_REST_Request( 'POST', self::ROUTE . '/undo' );
+		$request->set_param( 'opId', '../etc' );
 
-		$elsewhere = static fn(): array => [
-			'available' => true,
-			'url'       => 'https://example.org/undo',
-		];
-
-		add_filter( 'code_snippets/ai_bridge/undo', $elsewhere, 20 );
-		$undo = $this->dispatch( 'GET', '/status' )->get_data()['undo'];
-		remove_filter( 'code_snippets/ai_bridge/undo', $elsewhere, 20 );
-
-		$this->assertFalse( $undo['available'] );
-		$this->assertSame( '', $undo['url'] );
+		$this->assertSame( 400, rest_do_request( $request )->get_status() );
 	}
 
 	/**
