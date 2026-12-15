@@ -10,6 +10,9 @@ const REFRESH_INTERVAL = 10_000
 export interface ConnectAiNotice {
 	type: 'success' | 'error'
 	message: string
+
+	/** More about it, such as what YOLO could not put back. */
+	notes?: string[]
 }
 
 export interface ConnectAiController {
@@ -26,32 +29,19 @@ export interface ConnectAiController {
 	errorMessage: string | undefined
 	installFailed: boolean
 	undoNotice: ConnectAiNotice | undefined
+
+	/** The change being undone, by its ID. */
+	undoingId: string | undefined
 	refresh: () => Promise<void>
 	checkConnection: VoidFunction
 	installPlugin: VoidFunction
 	activatePlugin: VoidFunction
-	undoLastChange: VoidFunction
+	undoChange: (opId: string) => void
 	dismissLastCrash: VoidFunction
 }
 
-/**
- * Read how YOLO's undo went from the address it redirected to.
- */
-const readUndoResult = (url: string): ConnectAiNotice => {
-	const result = new URL(url, window.location.href).searchParams
-
-	switch (result.get('undone')) {
-		case '1':
-			return { type: 'success', message: __('Undone. The last change was put back.', 'code-snippets') }
-		case 'conflict':
-			return { type: 'error', message: result.get('msg') ?? __('That change could not be undone, because it has changed since.', 'code-snippets') }
-		default:
-			return { type: 'error', message: __('There was no change to undo.', 'code-snippets') }
-	}
-}
-
 export const useConnectAi = (isOpen: boolean): ConnectAiController => {
-	const { fetchStatus, installPlugin, activatePlugin, dismissLastCrash } = useAiBridgeAPI()
+	const { fetchStatus, installPlugin, activatePlugin, undoChange, dismissLastCrash } = useAiBridgeAPI()
 	const [data, setData] = useState<AiBridgeScreenData>()
 	const [state, setState] = useState<AiBridgeState>(() => window.CODE_SNIPPETS_MANAGE?.aiBridge?.state ?? 'not_installed')
 	const [isLoading, setIsLoading] = useState(false)
@@ -61,6 +51,7 @@ export const useConnectAi = (isOpen: boolean): ConnectAiController => {
 	const [errorMessage, setErrorMessage] = useState<string>()
 	const [installFailed, setInstallFailed] = useState(false)
 	const [undoNotice, setUndoNotice] = useState<ConnectAiNotice>()
+	const [undoingId, setUndoingId] = useState<string>()
 	const hasLoaded = useRef(false)
 
 	const receive = useCallback((received: AiBridgeScreenData) => {
@@ -121,21 +112,21 @@ export const useConnectAi = (isOpen: boolean): ConnectAiController => {
 			.finally(() => setIsChecking(false))
 	}
 
-	const undoLastChange = () => {
-		if (!data?.undo.url) {
-			return
-		}
-
-		setIsWorking(true)
+	const undo = (opId: string) => {
+		setUndoingId(opId)
 		setUndoNotice(undefined)
 
-		// YOLO's own undo action answers by redirecting to its Activity screen, with the result in the address.
-		fetch(data.undo.url, { credentials: 'same-origin' })
-			.then(response => setUndoNotice(readUndoResult(response.url)))
-			.catch(() => setUndoNotice({ type: 'error', message: __('The change could not be undone. Please try again.', 'code-snippets') }))
-			.then(refresh)
+		undoChange(opId)
+			.then(({ notes, status }) => {
+				receive(status)
+				setUndoNotice({ type: 'success', message: __('Undone. The change was put back.', 'code-snippets'), notes })
+			})
+			.catch((error: unknown) => {
+				setUndoNotice({ type: 'error', message: unpackErrorResponse(error) })
+				return refresh()
+			})
 			.catch(() => undefined)
-			.finally(() => setIsWorking(false))
+			.finally(() => setUndoingId(undefined))
 	}
 
 	// The card goes at once; if the server keeps the error, the next read brings it back.
@@ -158,11 +149,12 @@ export const useConnectAi = (isOpen: boolean): ConnectAiController => {
 		errorMessage,
 		installFailed,
 		undoNotice,
+		undoingId,
 		refresh,
 		checkConnection,
 		installPlugin: () => setUpPlugin(installPlugin, true),
 		activatePlugin: () => setUpPlugin(activatePlugin, false),
-		undoLastChange,
+		undoChange: undo,
 		dismissLastCrash: dismissCrash
 	}
 }

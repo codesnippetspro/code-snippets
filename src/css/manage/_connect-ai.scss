@@ -739,6 +739,12 @@
 	color: #fff;
 }
 
+.cs-connect-ai-connection__logo {
+	inline-size: 56px;
+	block-size: 56px;
+	object-fit: contain;
+}
+
 .cs-connect-ai-connection__prompt {
 	color: var(--cs-yolo-orange);
 }
@@ -785,23 +791,10 @@
 	block-size: 8px;
 	margin-block-start: 7px;
 	border-radius: 50%;
-	background: #8a90a6;
+	background: var(--cs-yolo-orange);
 
-	&--snippets,
-	&--code {
-		background: var(--cs-yolo-orange);
-	}
-
-	&--settings {
-		background: #2f6fd6;
-	}
-
-	&--content {
-		background: var(--cs-yolo-green);
-	}
-
-	&--plugins {
-		background: #7a5cf5;
+	.cs-connect-ai-activity__item--undone & {
+		background: #8a90a6;
 	}
 }
 
@@ -815,6 +808,18 @@
 }
 
 .cs-connect-ai-activity__meta {
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-activity__reason {
+	margin-block-start: 4px;
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-activity__status {
+	flex: none;
 	font-size: 13px;
 	color: var(--cs-yolo-muted);
 }

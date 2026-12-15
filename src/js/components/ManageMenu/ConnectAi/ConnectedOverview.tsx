@@ -2,17 +2,8 @@ import { Spinner } from '@wordpress/components'
 import { __, _n, sprintf } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useId } from 'react'
-import type { AiBridgeArea, AiBridgeChange } from '../../../types/AiBridge'
+import type { AiBridgeChange } from '../../../types/AiBridge'
 import type { ConnectAiController } from './useConnectAi'
-
-const AREA_LABELS: Record<AiBridgeArea, string> = {
-	snippets: __('Snippets', 'code-snippets'),
-	code: __('Custom code', 'code-snippets'),
-	settings: __('Site settings', 'code-snippets'),
-	content: __('Content', 'code-snippets'),
-	plugins: __('Plugins and themes', 'code-snippets'),
-	other: __('Site', 'code-snippets')
-}
 
 const MS_PER_SECOND = 1000
 const MINUTE = 60
@@ -104,10 +95,12 @@ const LatestConnection: React.FC<{ controller: ConnectAiController }> = ({ contr
 
 			<div className="cs-connect-ai-card cs-connect-ai-connection">
 				<div className="cs-connect-ai-connection__art" aria-hidden="true">
-					<span className="cs-connect-ai-connection__terminal">
-						<span className="cs-connect-ai-connection__prompt">&gt;_</span>
-						<span>{'{ }'}</span>
-					</span>
+					{latest.logo
+						? <img className="cs-connect-ai-connection__logo" src={latest.logo} alt="" width="56" height="56" />
+						: <span className="cs-connect-ai-connection__terminal">
+							<span className="cs-connect-ai-connection__prompt">&gt;_</span>
+							<span>{'{ }'}</span>
+						</span>}
 				</div>
 
 				<div className="cs-connect-ai-connection__details">
@@ -115,13 +108,14 @@ const LatestConnection: React.FC<{ controller: ConnectAiController }> = ({ contr
 						{latest.live ? __('Working now', 'code-snippets') : __('Most recent', 'code-snippets')}
 					</p>
 					<p className="cs-connect-ai-connection__name">{latest.label}</p>
-					<p className="cs-connect-ai-connection__meta">
-						{sprintf(
-							// translators: %s: when the connection was last used, such as "today, 12:23".
-							__('Used: %s', 'code-snippets'),
-							formatLastUsed(latest.last_seen)
-						)}
-					</p>
+					{latest.last_seen &&
+						<p className="cs-connect-ai-connection__meta">
+							{sprintf(
+								// translators: %s: when the connection was last used, such as "today, 12:23".
+								__('Last used: %s', 'code-snippets'),
+								formatLastUsed(latest.last_seen)
+							)}
+						</p>}
 					{data.urls.setup &&
 						<a className="cs-connect-ai-link" href={data.urls.setup}>
 							{__('Details', 'code-snippets')}
@@ -139,21 +133,60 @@ const LatestConnection: React.FC<{ controller: ConnectAiController }> = ({ contr
 	)
 }
 
-const ActivityItem: React.FC<{ change: AiBridgeChange, undo?: React.ReactNode }> = ({ change, undo }) =>
-	<li className="cs-connect-ai-activity__item">
-		<span className={classnames('cs-connect-ai-activity__dot', `cs-connect-ai-activity__dot--${change.area}`)} aria-hidden="true" />
+const UndoAction: React.FC<{ change: AiBridgeChange, controller: ConnectAiController }> = ({ change, controller }) => {
+	const { undoingId, undoChange } = controller
+
+	if (change.undone) {
+		return <span className="cs-connect-ai-activity__status">{__('Undone', 'code-snippets')}</span>
+	}
+
+	if (!change.canUndo) {
+		return null
+	}
+
+	return (
+		<button
+			type="button"
+			className="cs-connect-ai-link cs-connect-ai-activity__undo"
+			disabled={undefined !== undoingId}
+			onClick={() => undoChange(change.opId)}
+		>
+			{change.opId === undoingId ? <Spinner /> : __('Undo', 'code-snippets')}
+			<span className="screen-reader-text">
+				{' '}
+				{sprintf(
+					// translators: %s: description of the change, such as "Changed site settings".
+					__('the change: %s', 'code-snippets'),
+					change.summary
+				)}
+			</span>
+		</button>
+	)
+}
+
+const ActivityItem: React.FC<{ change: AiBridgeChange, controller: ConnectAiController }> = ({ change, controller }) =>
+	<li className={classnames('cs-connect-ai-activity__item', { 'cs-connect-ai-activity__item--undone': change.undone })}>
+		<span className="cs-connect-ai-activity__dot" aria-hidden="true" />
 		<div className="cs-connect-ai-activity__text">
 			<p className="cs-connect-ai-activity__summary">{change.summary}</p>
 			<p className="cs-connect-ai-activity__meta">
-				{[AREA_LABELS[change.area], change.agent, formatRelative(change.time)].filter(Boolean).join(' · ')}
+				{[change.agent, formatRelative(change.time)].filter(Boolean).join(' · ')}
 			</p>
+			{change.reason &&
+				<p className="cs-connect-ai-activity__reason">
+					{sprintf(
+						// translators: %s: why the change cannot be undone.
+						__('Can’t undo here: %s', 'code-snippets'),
+						change.reason
+					)}
+				</p>}
 		</div>
-		{undo}
+		<UndoAction change={change} controller={controller} />
 	</li>
 
 const Activity: React.FC<{ controller: ConnectAiController }> = ({ controller }) => {
 	const headingId = useId()
-	const { data, isWorking, undoNotice, undoLastChange } = controller
+	const { data, undoNotice } = controller
 
 	if (!data) {
 		return null
@@ -171,23 +204,8 @@ const Activity: React.FC<{ controller: ConnectAiController }> = ({ controller })
 
 			{data.activity.length
 				? <ul className="cs-connect-ai-card cs-connect-ai-activity">
-					{data.activity.map((change, index) =>
-						<ActivityItem
-							key={`${change.time}-${change.summary}`}
-							change={change}
-							undo={0 === index && data.undo.available
-								// YOLO undoes the site's last change, so Undo is offered on the newest change only.
-								? <button
-									type="button"
-									className="cs-connect-ai-link cs-connect-ai-activity__undo"
-									disabled={isWorking}
-									onClick={undoLastChange}
-								>
-									{isWorking ? <Spinner /> : __('Undo', 'code-snippets')}
-									<span className="screen-reader-text"> {__('the last change', 'code-snippets')}</span>
-								</button>
-								: undefined}
-						/>)}
+					{data.activity.map(change =>
+						<ActivityItem key={change.opId} change={change} controller={controller} />)}
 				</ul>
 				: <p className="cs-connect-ai-card cs-connect-ai-empty">
 					{__('No changes yet. When your AI changes something, it shows up here with an undo.', 'code-snippets')}
@@ -199,6 +217,7 @@ const Activity: React.FC<{ controller: ConnectAiController }> = ({ controller })
 					role={'error' === undoNotice.type ? 'alert' : 'status'}
 				>
 					<p>{undoNotice.message}</p>
+					{undoNotice.notes?.map(note => <p key={note}>{note}</p>)}
 				</div>}
 		</section>
 	)
