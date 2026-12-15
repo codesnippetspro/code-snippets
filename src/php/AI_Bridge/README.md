@@ -12,7 +12,9 @@ The Snippets screen shows a **Connect your AI** button that opens a sidebar for 
 - `Yolo_Api` calls YOLO's PHP API (`yolop_get_connection_status()`, `yolop_get_recent_activity()`,
   `yolop_undo_change()`, `yolop_get_setup_steps()`). It is used only when `YOLOP_PHP_API_VERSION` has major version 1;
   any other YOLO, including releases before 1.0, puts the sidebar in the `needs_update` state, which links to the
-  Plugins screen. An error from YOLO, such as `yolop_api_not_ready`, is shown in the sidebar.
+  Plugins screen. An error from YOLO, such as `yolop_api_not_ready`, is shown in the sidebar. Nothing else of YOLO's
+  is read: no classes, tables or options. Links to YOLO's screens are the `setup_url` and `activity_url` its status
+  gives, and its version comes from WordPress's list of plugins.
 - `REST_API\AI_Bridge\AI_Bridge_REST_Controller` serves `code-snippets/v1/ai-bridge/status`, `install`, `activate`,
   `undo` (`POST` with `opId`) and `last-crash` (`DELETE` dismisses the last snippet error). Every route needs
   `manage_options` and the REST nonce.
@@ -26,8 +28,13 @@ screen while the button is shown (`yolop_show_first_run_notice`).
 - **Connection**: the most recently used app, with YOLO's slug for it (such as `claude-desktop`), its logo and when it
   was last used. A connection used in the last 15 minutes shows as working now. Logos are shown only from this site's
   content folder.
+- **Version**: YOLO saves and switches on snippets through `Code_Snippets\API` from 1.0.1; before that it only reads
+  them. Until then (`yoloChangesSnippets` false), the sidebar says the AI can read snippets rather than manage them,
+  and the last-error prompt asks the AI how to fix the snippet rather than to fix it.
 - **Setup**: whether an AI app can sign in to the site, and if not why (`permalinks`, `not_public`, `switched_off`, in
-  this plugin's own words), and YOLO's setup screen for each app. Without sign-in, the sidebar sends the person to
+  this plugin's own words), and YOLO's setup screen for each app. Claude, Cursor, ChatGPT, Claude Code and Codex are
+  offered, with steps in this plugin's own translated words; the apps that connect with a key (Cursor, Claude Code,
+  Codex) open YOLO's setup for that app. Without sign-in, the sidebar sends the person to
   YOLO's setup to connect with a key. Links are used only when they point into this site's admin. While a connection
   waits for its first call, the sidebar says so.
 - **Activity**: the last changes, each with an **Undo** button, or a reason when YOLO cannot undo it from here. The
@@ -59,5 +66,5 @@ Besides the example prompts, the sidebar has:
 | Filter | Purpose |
 |---|---|
 | `code_snippets/ai_bridge/show_button` | Whether the button is shown. Default: users with `manage_options`, outside the network admin. It can hide the button, but not show it to anyone else. |
-| `code_snippets/ai_bridge/plugin_state` | Override detection: `{ installed, active, basename }`. |
+| `code_snippets/ai_bridge/plugin_state` | Override detection: `{ installed, active, basename, version }`. |
 | `code_snippets/ai_bridge/install_package` | Install this HTTPS URL or local zip instead of the verified release; an empty string disables installing. |

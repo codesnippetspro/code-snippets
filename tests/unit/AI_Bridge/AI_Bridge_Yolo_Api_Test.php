@@ -43,6 +43,13 @@ class AI_Bridge_Yolo_Api_Test extends UnitTestCase {
 	private AI_Bridge $bridge;
 
 	/**
+	 * Version of the pretend YOLO, from its plugin header.
+	 *
+	 * @var string
+	 */
+	private string $yolo_version = '1.0.0';
+
+	/**
 	 * Create the fixture users.
 	 *
 	 * @param WP_UnitTest_Factory $factory Factory object.
@@ -68,10 +75,11 @@ class AI_Bridge_Yolo_Api_Test extends UnitTestCase {
 
 		add_filter(
 			'code_snippets/ai_bridge/plugin_state',
-			static fn(): array => [
+			fn(): array => [
 				'installed' => true,
 				'active'    => true,
 				'basename'  => 'yolop/yolop.php',
+				'version'   => $this->yolo_version,
 			]
 		);
 
@@ -109,8 +117,57 @@ class AI_Bridge_Yolo_Api_Test extends UnitTestCase {
 				'last_used' => $last_used,
 				'logo'      => content_url( 'plugins/yolop/includes/admin/img/apps/claude-desktop.svg' ),
 			],
-			'mcp_url'     => rest_url( 'yolop/v1/mcp' ),
+			'mcp_url'      => rest_url( 'yolop/v1/mcp' ),
+			'setup_url'    => admin_url( 'admin.php?page=yolop' ),
+			'activity_url' => admin_url( 'admin.php?page=yolop-activity' ),
 		];
+	}
+
+	/**
+	 * The links to YOLO's setup and activity screens are the ones YOLO gives, and only when they are in this admin.
+	 *
+	 * @return void
+	 */
+	public function test_links_to_yolo_come_from_yolo(): void {
+		$status = $this->connected_status( gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$status['setup_url'] = admin_url( 'admin.php?page=yolo-setup-moved' );
+		$status['activity_url'] = 'https://example.org/wp-admin/admin.php?page=yolop-activity';
+		$this->api->status = $status;
+
+		$urls = $this->bridge->get_screen_data()['urls'];
+
+		$this->assertSame( admin_url( 'admin.php?page=yolo-setup-moved' ), $urls['setup'] );
+		$this->assertSame( '', $urls['activity'] );
+	}
+
+	/**
+	 * Without YOLO's PHP API there are no links into YOLO, as there is nothing to say where its screens are.
+	 *
+	 * @return void
+	 */
+	public function test_no_links_to_yolo_without_the_php_api(): void {
+		$this->api->available = false;
+		$urls = $this->bridge->get_screen_data()['urls'];
+
+		$this->assertSame( '', $urls['setup'] );
+		$this->assertSame( '', $urls['activity'] );
+	}
+
+	/**
+	 * YOLO changes snippets, through this plugin's API, from version 1.0.1; before that it only reads them.
+	 *
+	 * @return void
+	 */
+	public function test_says_whether_yolo_changes_snippets(): void {
+		$this->api->status = $this->connected_status( gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$this->assertFalse( $this->bridge->get_screen_data()['yoloChangesSnippets'] );
+
+		$this->yolo_version = '1.0.1';
+		$this->bridge->flush_plugin_state();
+		$this->assertTrue( $this->bridge->get_screen_data()['yoloChangesSnippets'] );
+
+		$this->api->available = false;
+		$this->assertFalse( $this->bridge->get_screen_data()['yoloChangesSnippets'] );
 	}
 
 	/**

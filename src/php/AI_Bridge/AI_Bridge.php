@@ -37,9 +37,9 @@ class AI_Bridge {
 	private const PLUGIN_TEXT_DOMAIN = 'yolop';
 
 	/**
-	 * REST namespace of YOLO.
+	 * First YOLO release that saves and switches on snippets through this plugin's API, rather than only reading them.
 	 */
-	public const REST_NAMESPACE = 'yolop/v1';
+	private const SNIPPET_WRITING_VERSION = '1.0.1';
 
 	/**
 	 * YOLO's website, home of its docs and extensions.
@@ -123,7 +123,7 @@ class AI_Bridge {
 	/**
 	 * Locate YOLO and whether it is active.
 	 *
-	 * @return array{installed: bool, active: bool, basename: string|null}
+	 * @return array{installed: bool, active: bool, basename: string|null, version: string}
 	 */
 	public function get_plugin_state(): array {
 		if ( null !== $this->plugin_state ) {
@@ -152,12 +152,13 @@ class AI_Bridge {
 			'installed' => null !== $basename,
 			'active'    => null !== $basename && is_plugin_active( $basename ),
 			'basename'  => $basename,
+			'version'   => null !== $basename ? (string) ( $plugins[ $basename ]['Version'] ?? '' ) : '',
 		];
 
 		/**
-		 * Filters where YOLO was found and whether it is active.
+		 * Filters where YOLO was found, whether it is active and its version.
 		 *
-		 * @param array{installed: bool, active: bool, basename: string|null} $state Detected plugin state.
+		 * @param array{installed: bool, active: bool, basename: string|null, version: string} $state Detected plugin state.
 		 */
 		$filtered = apply_filters( 'code_snippets/ai_bridge/plugin_state', $state );
 
@@ -166,6 +167,7 @@ class AI_Bridge {
 				'installed' => ! empty( $filtered['installed'] ),
 				'active'    => ! empty( $filtered['installed'] ) && ! empty( $filtered['active'] ),
 				'basename'  => isset( $filtered['basename'] ) && is_string( $filtered['basename'] ) ? $filtered['basename'] : $basename,
+				'version'   => isset( $filtered['version'] ) && is_string( $filtered['version'] ) ? $filtered['version'] : $state['version'],
 			];
 		}
 
@@ -698,14 +700,39 @@ class AI_Bridge {
 	}
 
 	/**
+	 * Links to YOLO's own setup and activity screens, as YOLO gives them, when they are in this site's admin.
+	 *
+	 * @return array{setup: string, activity: string}
+	 */
+	private function get_yolo_links(): array {
+		$status = $this->has_api() ? $this->read_status() : null;
+
+		return [
+			'setup'    => is_array( $status ) ? self::local_admin_url( $status['setup_url'] ?? '' ) : '',
+			'activity' => is_array( $status ) ? self::local_admin_url( $status['activity_url'] ?? '' ) : '',
+		];
+	}
+
+	/**
+	 * Whether the active YOLO saves and switches on snippets through this plugin's API. Earlier releases only read
+	 * snippets, so the sidebar does not promise more.
+	 *
+	 * @return bool
+	 */
+	public function yolo_changes_snippets(): bool {
+		$version = $this->get_plugin_state()['version'];
+		return $this->has_api() && '' !== $version && version_compare( $version, self::SNIPPET_WRITING_VERSION, '>=' );
+	}
+
+	/**
 	 * Everything the "Connect your AI" button and sidebar show.
 	 *
 	 * @return array<string, mixed>
 	 */
 	public function get_screen_data(): array {
 		$state = $this->get_state();
-		$active = $this->get_plugin_state()['active'];
 		$status = $this->get_status();
+		$links = $this->get_yolo_links();
 		$setup = self::STATE_NOT_CONNECTED === $state ? $this->get_setup() : null;
 
 		return [
@@ -725,10 +752,11 @@ class AI_Bridge {
 				'fixUrl'    => '',
 			],
 			'setupUrls'    => $setup['setupUrls'] ?? [],
-			'yoloError'    => $this->get_yolo_error(),
+			'yoloError'           => $this->get_yolo_error(),
+			'yoloChangesSnippets' => $this->yolo_changes_snippets(),
 			'urls'         => [
-				'setup'        => $active ? esc_url_raw( admin_url( 'admin.php?page=yolop' ) ) : '',
-				'activity'     => $active ? esc_url_raw( admin_url( 'admin.php?page=yolop-activity' ) ) : '',
+				'setup'        => $links['setup'],
+				'activity'     => $links['activity'],
 				'homepage'     => self::HOMEPAGE_URL,
 				'download'     => self::DOWNLOAD_URL,
 				'downloadHost' => self::DOWNLOAD_HOST,
