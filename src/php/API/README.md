@@ -16,7 +16,7 @@ if ( defined( 'CODE_SNIPPETS_API_VERSION' ) && version_compare( CODE_SNIPPETS_AP
   data (`[ 'status' => 409 ]`).
 - It changes only this site's own snippets. `list_snippets()` can also list the network's snippets, for people who
   manage network snippets; nothing changes them.
-- A locked snippet, or one in the trash, can be read but not changed.
+- A locked snippet can be read but not changed. A snippet in the trash can be read and restored, but not changed.
 - Saving never runs code. A new snippet is saved switched off, and a PHP snippet's code is checked when it is switched
   on. Switching on does not run the code in that request: it runs from the next page load.
 
@@ -29,16 +29,23 @@ if ( defined( 'CODE_SNIPPETS_API_VERSION' ) && version_compare( CODE_SNIPPETS_AP
 | `save_snippet( array $fields )` | The saved snippet. Leave out `id` to create one. |
 | `activate_snippet( int $id )` | The snippet, switched on. |
 | `deactivate_snippet( int $id )` | The snippet, switched off. |
-| `trash_snippet( int $id )` | `true`. The owner can restore it from the trash. |
+| `trash_snippet( int $id )` | `true`. |
+| `restore_snippet( int $id )` | The snippet, out of the trash and switched off. |
 | `get_last_crash()` | The last error a site snippet caused, or `null`. |
 | `clear_last_crash()` | `true`. |
 
-All are in the `Code_Snippets\API` namespace. Switching a snippet on or off when it already is changes nothing and
-returns it as it is.
+All are in the `Code_Snippets\API` namespace. Switching a snippet on or off when it already is, or restoring one that
+is not in the trash, changes nothing and returns it as it is.
 
-A snippet is `{ id, name, description, code, tags[], scope, type, priority, active, locked, trashed, network,
-modified }`, with `modified` in ISO 8601 UTC and `type` one of `php`, `html`, `css` or `js`. A `condition` snippet is
-never active: it decides where other snippets run.
+A snippet is `{ id, name, description, code, tags[], scope, condition_id, type, priority, active, locked, trashed,
+network, shared_network, modified }`:
+
+- `type` is one of `php`, `html`, `css` or `js`.
+- `condition_id` is the ID of the `condition` snippet that decides where this snippet runs, or `0` when it has none. A
+  `condition` snippet is never active.
+- `shared_network` is true for a network snippet shared with every site on the network, and always false for a site's
+  own snippets.
+- `modified` is in ISO 8601 UTC.
 
 `list_snippets()` lists snippets oldest first. It accepts only:
 
@@ -64,13 +71,19 @@ code is checked before it runs. CSS and JavaScript scopes need Code Snippets Pro
 | Code | Status | When |
 |---|---|---|
 | `code_snippets_api_forbidden` | 403 | The current user cannot manage snippets, or listing network snippets without managing them. |
-| `code_snippets_api_not_found` | 404 | No such snippet, or it is in the trash. |
+| `code_snippets_api_not_found` | 404 | No such snippet, or it is in the trash (except for `get_snippet()` and `restore_snippet()`). |
 | `code_snippets_api_invalid` | 400 | A field that cannot be saved, a new snippet without a name, a scope that does not exist, or a list argument that is not known or out of range. |
 | `code_snippets_api_needs_pro` | 403 | A CSS or JavaScript scope without Code Snippets Pro. |
 | `code_snippets_api_locked` | 409 | The snippet is locked. |
 | `code_snippets_api_active` | 409 | Changing the code or scope of a snippet that is switched on. |
 | `code_snippets_api_code_error` | 400 | The PHP code failed its check, so the snippet stayed off. |
 | `code_snippets_api_failed` | 500 | The database refused the change. |
+
+## Changes to this contract
+
+Functions and fields may be added without changing `CODE_SNIPPETS_API_VERSION`. What the existing functions do will
+not change without raising it, including how `save_snippet()` tidies the code it stores and when the last crash is
+recorded or cleared.
 
 ## Finding the snippet that broke the site
 
