@@ -58,14 +58,27 @@
 }
 
 .cs-connect-ai-trigger {
+	// One band of colour, shading in and out of the plain border, travels around the button.
+	--cs-connect-ai-base: var(--cs-color-border);
 	--cs-connect-ai-glow: conic-gradient(
 		from var(--cs-connect-ai-angle),
-		var(--cs-yolo-orange),
-		var(--cs-yolo-amber),
-		#ff4f8b,
-		#7a5cf5,
-		#2f6fd6,
-		var(--cs-yolo-orange)
+		var(--cs-connect-ai-base) 0deg 150deg,
+		var(--cs-yolo-amber) 200deg,
+		var(--cs-yolo-orange) 235deg,
+		#ff4f8b 270deg,
+		#7a5cf5 305deg,
+		#2f6fd6 335deg,
+		var(--cs-connect-ai-base) 360deg
+	);
+	--cs-connect-ai-shade: conic-gradient(
+		from var(--cs-connect-ai-angle),
+		transparent 0deg 150deg,
+		var(--cs-yolo-amber) 200deg,
+		var(--cs-yolo-orange) 235deg,
+		#ff4f8b 270deg,
+		#7a5cf5 305deg,
+		#2f6fd6 335deg,
+		transparent 360deg
 	);
 
 	display: inline-flex;
@@ -90,17 +103,17 @@
 	cursor: pointer;
 	box-shadow: 0 1px 3px rgb(8 15 53 / 8%);
 	transition: transform 0.15s ease, box-shadow 0.15s ease;
-	animation: cs-connect-ai-turn 6s linear infinite;
+	animation: cs-connect-ai-turn 5s linear infinite;
 
-	// The same colours, blurred, as a soft glow around the button.
+	// The band's colours, blurred, as a soft shade that travels with it.
 	&::before {
 		position: absolute;
 		z-index: -1;
 		inset: -2px;
 		border-radius: inherit;
-		background: var(--cs-connect-ai-glow);
-		filter: blur(8px);
-		opacity: 0.2;
+		background: var(--cs-connect-ai-shade);
+		filter: blur(6px);
+		opacity: 0.45;
 		content: '';
 		transition: opacity 0.15s ease;
 		animation: inherit;
@@ -111,7 +124,7 @@
 		box-shadow: 0 3px 10px rgb(8 15 53 / 12%);
 
 		&::before {
-			opacity: 0.4;
+			opacity: 0.7;
 		}
 	}
 
@@ -124,12 +137,12 @@
 		outline-offset: 4px;
 	}
 
-	// Once connected, the glow turns more slowly and calmly.
+	// Once connected, the band travels more slowly and its shade is softer.
 	&--success {
-		animation-duration: 14s;
+		animation-duration: 8s;
 
 		&::before {
-			opacity: 0.12;
+			opacity: 0.3;
 		}
 	}
 
