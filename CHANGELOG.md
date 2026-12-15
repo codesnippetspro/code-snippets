@@ -8,6 +8,8 @@
 * A Connect your AI sidebar that walks through connecting Claude, Cursor or ChatGPT. Once connected, prompts open
   straight in the AI app, ready to send, with a prompt to fix the last error a snippet caused and a box for your own
   requests.
+* A list of the changes your AI made, each with its own undo. Connect your AI works with YOLO 1.0 or later and asks you
+  to update an older YOLO.
 * One-click install and activate for YOLO, after a dialog that explains what YOLO is, where it is downloaded from and
   how to remove it. The download is checked against YOLO's signed release before it is installed.
 * Functions for other plugins to view, save, activate, deactivate and trash snippets, with the same permission checks as
