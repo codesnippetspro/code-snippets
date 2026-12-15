@@ -7,7 +7,8 @@ The Snippets screen shows a **Connect your AI** button that opens a sidebar for 
 - `Yolo_Release` downloads the current YOLO release from `yolo-plugin.cloud` and verifies it before installing, as
   YOLO's own updater does: the manifest's `download_url` must be YOLO's own address for that version, the zip must
   hash to the manifest's SHA-256, that hash must carry an Ed25519 signature by one of YOLO's pinned release keys, and
-  `yolop.php` inside must have the signed version. Both requests send `CodeSnippets/<version>` as their user agent,
+  `yolop.php` inside must have the signed version. A genuine release older than `Yolo_Release::MINIMUM_VERSION` is
+  refused before its zip is downloaded. Both requests send `CodeSnippets/<version>` as their user agent,
   never WordPress's own, which names the site.
 - `Yolo_Api` calls YOLO's PHP API (`yolop_get_connection_status()`, `yolop_get_recent_activity()`,
   `yolop_undo_change()`, `yolop_get_setup_steps()`). It is used only when `YOLOP_PHP_API_VERSION` has major version 1;
@@ -16,8 +17,9 @@ The Snippets screen shows a **Connect your AI** button that opens a sidebar for 
   is read: no classes, tables or options. Links to YOLO's screens are the `setup_url` and `activity_url` its status
   gives, and its version comes from WordPress's list of plugins.
 - `REST_API\AI_Bridge\AI_Bridge_REST_Controller` serves `code-snippets/v1/ai-bridge/status`, `install`, `activate`,
-  `undo` (`POST` with `opId`) and `last-crash` (`DELETE` dismisses the last snippet error). Every route needs
-  `manage_options` and the REST nonce.
+  `undo` (`POST` with `opId`) and `last-crash` (`DELETE` dismisses the last snippet error). `status`, `undo` and
+  `last-crash` need `manage_options` and the Code Snippets capability, `install` needs `install_plugins` and
+  `activate_plugins`, `activate` needs `activate_plugins`, and every route needs the REST nonce.
 
 Installing only happens after the person confirms a dialog that says what YOLO is, that it is downloaded from YOLO's
 own servers rather than WordPress.org, and how to remove it. YOLO's own first-run notice is hidden on the Snippets
@@ -65,6 +67,6 @@ Besides the example prompts, the sidebar has:
 
 | Filter | Purpose |
 |---|---|
-| `code_snippets/ai_bridge/show_button` | Whether the button is shown. Default: users with `manage_options`, outside the network admin. It can hide the button, but not show it to anyone else. |
+| `code_snippets/ai_bridge/show_button` | Whether the button is shown. Default: users with `manage_options` and the Code Snippets capability, outside the network admin. It can hide the button, but not show it to anyone else. |
 | `code_snippets/ai_bridge/plugin_state` | Override detection: `{ installed, active, basename, version }`. |
 | `code_snippets/ai_bridge/install_package` | Install this HTTPS URL or local zip instead of the verified release; an empty string disables installing. |
