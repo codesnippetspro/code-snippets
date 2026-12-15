@@ -87,6 +87,7 @@ test.describe('Connect your AI prompts', () => {
 		// The request box has no link until something is typed in it.
 		const links = page.locator('.cs-connect-ai-open:not([aria-disabled])')
 		await expect(links).toHaveCount(5)
+		await expect(page.getByRole('menuitemradio')).toHaveCount(0)
 		for (const link of await links.all()) {
 			await expect(link).toHaveAttribute('href', /^cursor:\/\/anysphere\.cursor-deeplink\/prompt\?text=/)
 			await expect(link).not.toHaveAttribute('target', /.+/)
@@ -106,7 +107,7 @@ test.describe('Connect your AI prompts', () => {
 	test('offers the connected app when nothing was chosen', async ({ page, baseURL }) => {
 		await openSidebar(page, baseURL ?? '', { agentLabel: 'ChatGPT' })
 
-		await expect(page.locator('.cs-connect-ai-open').first()).toContainText('Open in ChatGPT (web)')
+		await expect(page.locator('.cs-connect-ai-open').first()).toContainText('Open in ChatGPT desktop app (Codex)')
 	})
 
 	test('still works when storage throws', async ({ page, baseURL }) => {
