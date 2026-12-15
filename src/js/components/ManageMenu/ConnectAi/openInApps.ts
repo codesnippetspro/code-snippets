@@ -37,13 +37,18 @@ export const getOpenInApps = (): OpenInApp[] => [
 /**
  * The app to offer first for an AI client connected through YOLO, from the name the client gave itself.
  * Web versions are offered where they exist, as they work without anything installed.
+ *
+ * @returns The app's ID; null for a known app with no link that leaves the prompt unsent (ChatGPT, whose AI is not the
+ * one in the Codex app); undefined for an app not recognised.
  */
-export const findConnectedApp = (label: string): OpenInAppId | undefined => {
+export const findConnectedApp = (label: string): OpenInAppId | null | undefined => {
 	const name = label.toLowerCase()
 
 	switch (true) {
-		case name.includes('codex') || name.includes('chatgpt') || name.includes('openai'):
+		case name.includes('codex'):
 			return 'codex'
+		case name.includes('chatgpt') || name.includes('openai'):
+			return null
 		case name.includes('cursor'):
 			return 'cursor'
 		case name.includes('claude'):

@@ -10,9 +10,17 @@ interface StatusOptions {
 	state?: 'connected' | 'not_connected'
 	agentLabel?: string
 	withCrash?: boolean
+	crashName?: string
+	crashMessage?: string
 }
 
-const status = (baseURL: string, { state = 'connected', agentLabel = 'Claude', withCrash = true }: StatusOptions = {}) => ({
+const status = (baseURL: string, {
+	state = 'connected',
+	agentLabel = 'Claude',
+	withCrash = true,
+	crashName = 'Scroll',
+	crashMessage = 'Allowed memory size exhausted'
+}: StatusOptions = {}) => ({
 	state,
 	agentLabel,
 	connections: { total: 1, latest: { label: agentLabel, last_seen: new Date().toISOString(), live: false } },
@@ -21,8 +29,8 @@ const status = (baseURL: string, { state = 'connected', agentLabel = 'Claude', w
 	lastCrash: withCrash
 		? {
 			snippetId: 56,
-			name: 'Scroll',
-			message: 'Allowed memory size exhausted',
+			name: crashName,
+			message: crashMessage,
 			time: new Date(Date.now() - 60_000).toISOString(),
 			editUrl: `${baseURL}/wp-admin/admin.php?page=edit-snippet&id=56`
 		}
@@ -105,9 +113,22 @@ test.describe('Connect your AI prompts', () => {
 	})
 
 	test('offers the connected app when nothing was chosen', async ({ page, baseURL }) => {
-		await openSidebar(page, baseURL ?? '', { agentLabel: 'ChatGPT' })
+		await openSidebar(page, baseURL ?? '', { agentLabel: 'Cursor' })
 
-		await expect(page.locator('.cs-connect-ai-open').first()).toContainText('Open in ChatGPT desktop app (Codex)')
+		await expect(page.locator('.cs-connect-ai-open').first()).toContainText('Open in Cursor')
+	})
+
+	test('asks which app to use when the connected app has no prompt link', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', { agentLabel: 'openai-mcp' })
+
+		const open = page.locator('.cs-connect-ai-open').first()
+		await expect(open).toContainText('Open in…')
+		await expect(page.locator('a.cs-connect-ai-open[href]')).toHaveCount(0)
+
+		await open.click()
+		await page.getByRole('menuitemradio', { name: 'ChatGPT desktop app (Codex)' }).click()
+		await expect(open).toContainText('Open in ChatGPT desktop app (Codex)')
+		await expect(open).toHaveAttribute('href', /^codex:\/\/new\?prompt=/)
 	})
 
 	test('still works when storage throws', async ({ page, baseURL }) => {

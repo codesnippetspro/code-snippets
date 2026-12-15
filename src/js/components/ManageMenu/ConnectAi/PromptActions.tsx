@@ -2,7 +2,7 @@ import { MenuItemsChoice, NavigableMenu } from '@wordpress/components'
 import { __, sprintf } from '@wordpress/i18n'
 import React, { useEffect, useId, useRef, useState } from 'react'
 import type { OpenInAppController } from './useOpenInApp'
-import type { OpenInAppId } from './openInApps'
+import type { OpenInApp, OpenInAppId } from './openInApps'
 
 const COPIED_TIMEOUT = 2000
 
@@ -69,11 +69,29 @@ const AppMenu: React.FC<AppMenuProps> = ({ menuId, openIn, onChoose, onClose }) 
 	>
 		<MenuItemsChoice
 			choices={openIn.apps.map(listed => ({ value: listed.id, label: listed.name }))}
-			value={openIn.app.id}
+			value={openIn.app?.id ?? ''}
 			onSelect={onChoose}
-			onHover={() => undefined}
 		/>
 	</NavigableMenu>
+
+const OpenInLink: React.FC<{ prompt: string, app: OpenInApp, disabled?: boolean, context: string }> =
+	({ prompt, app, disabled, context }) =>
+		<a
+			className="cs-connect-ai-open"
+			href={disabled ? undefined : app.getUrl(prompt)}
+			aria-disabled={disabled ? true : undefined}
+			{...app.isWeb ? { target: '_blank', rel: 'noopener noreferrer' } : {}}
+		>
+			{sprintf(
+				// translators: %s: AI app name, such as Claude (web).
+				__('Open in %s', 'code-snippets'),
+				app.name
+			)}
+			<span className="screen-reader-text">
+				{' '}{context}
+				{app.isWeb && ` ${__('(opens in a new tab)', 'code-snippets')}`}
+			</span>
+		</a>
 
 const OpenInButton: React.FC<{ prompt: string, openIn: OpenInAppController, disabled?: boolean, context: string }> =
 	({ prompt, openIn, disabled, context }) => {
@@ -82,10 +100,10 @@ const OpenInButton: React.FC<{ prompt: string, openIn: OpenInAppController, disa
 		const [isChoosing, setIsChoosing] = useState(false)
 		const toggleRef = useRef<HTMLButtonElement>(null)
 
-		// The list closes once a choice is made; focus goes back to the button that opened it.
+		// The list closes once a choice is made; focus goes back to the button that opened it, once it has rendered.
 		const closeMenu = () => {
 			setIsChoosing(false)
-			toggleRef.current?.focus()
+			window.requestAnimationFrame(() => toggleRef.current?.focus())
 		}
 
 		const choose = (id: string) => {
@@ -93,37 +111,29 @@ const OpenInButton: React.FC<{ prompt: string, openIn: OpenInAppController, disa
 			closeMenu()
 		}
 
+		const toggleProps = {
+			'ref': toggleRef,
+			'type': 'button' as const,
+			'aria-expanded': isChoosing,
+			'aria-controls': menuId,
+			'onClick': () => setIsChoosing(!isChoosing)
+		}
+
 		return (
 			<div className="cs-connect-ai-open-group">
-				<div className="cs-connect-ai-open-split">
-					<a
-						className="cs-connect-ai-open"
-						href={disabled ? undefined : app.getUrl(prompt)}
-						aria-disabled={disabled ? true : undefined}
-						{...app.isWeb ? { target: '_blank', rel: 'noopener noreferrer' } : {}}
-					>
-						{sprintf(
-							// translators: %s: AI app name, such as Claude (web).
-							__('Open in %s', 'code-snippets'),
-							app.name
-						)}
-						<span className="screen-reader-text">
-							{' '}{context}
-							{app.isWeb && ` ${__('(opens in a new tab)', 'code-snippets')}`}
-						</span>
-					</a>
-					<button
-						ref={toggleRef}
-						type="button"
-						className="cs-connect-ai-open-toggle"
-						aria-label={__('Choose the AI app', 'code-snippets')}
-						aria-expanded={isChoosing}
-						aria-controls={menuId}
-						onClick={() => setIsChoosing(!isChoosing)}
-					>
-						<span className="dashicons dashicons-arrow-down-alt2" aria-hidden="true" />
-					</button>
-				</div>
+				{app
+					? <div className="cs-connect-ai-open-split">
+						<OpenInLink prompt={prompt} app={app} disabled={disabled} context={context} />
+						<button {...toggleProps} className="cs-connect-ai-open-toggle" aria-label={__('Choose the AI app', 'code-snippets')}>
+							<span className="dashicons dashicons-arrow-down-alt2" aria-hidden="true" />
+						</button>
+					</div>
+
+					// With no app chosen yet, the only button opens the list.
+					: <button {...toggleProps} className="cs-connect-ai-open cs-connect-ai-open--choose">
+						{__('Open in…', 'code-snippets')}
+						<span className="screen-reader-text"> {context}</span>
+					</button>}
 
 				{isChoosing && <AppMenu menuId={menuId} openIn={openIn} onChoose={choose} onClose={closeMenu} />}
 			</div>
