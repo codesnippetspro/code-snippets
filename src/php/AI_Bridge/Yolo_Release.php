@@ -16,7 +16,8 @@ use const Code_Snippets\PLUGIN_VERSION;
  * keys pinned below, and the plugin inside is the version that was signed:
  * the same checks YOLO's own updater makes. A tampered manifest, a swapped
  * zip or a compromised download host therefore cannot get code installed
- * through Code Snippets.
+ * through Code Snippets. A release older than the minimum below is refused
+ * even when genuine, so an old signed release cannot be served instead.
  *
  * Both addresses are a stable contract YOLO keeps for Code Snippets. Neither
  * request sends WordPress's usual user agent, which names the site, so YOLO
@@ -35,6 +36,11 @@ class Yolo_Release {
 	 * Where each release is downloaded from, followed by its version.
 	 */
 	public const DOWNLOAD_BASE = 'https://yolo-plugin.cloud/download/yolo/';
+
+	/**
+	 * Oldest release installed. A genuine but older release, which may have flaws fixed since, is refused.
+	 */
+	public const MINIMUM_VERSION = '1.0.1';
 
 	/**
 	 * Main plugin file inside the package, whose header carries the version.
@@ -296,6 +302,13 @@ class Yolo_Release {
 			return new WP_Error(
 				'code_snippets_yolo_signature_invalid',
 				__( 'The YOLO release could not be verified as genuine, so it was not installed.', 'code-snippets' )
+			);
+		}
+
+		if ( version_compare( $manifest['version'], self::MINIMUM_VERSION, '<' ) ) {
+			return new WP_Error(
+				'code_snippets_yolo_release_too_old',
+				__( 'The YOLO release offered was older than Code Snippets installs, so it was not downloaded.', 'code-snippets' )
 			);
 		}
 

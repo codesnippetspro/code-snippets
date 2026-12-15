@@ -16,9 +16,20 @@ use const Code_Snippets\PLUGIN_VERSION;
 class Yolo_Release_Test extends UnitTestCase {
 
 	/**
-	 * Signed fields of YOLO 0.99.38, as published in YOLO's release manifest.
+	 * Signed fields of YOLO 1.0.1, as published in YOLO's release manifest.
 	 */
 	private const RELEASE = [
+		'version'      => '1.0.1',
+		'download_url' => 'https://yolo-plugin.cloud/download/yolo/1.0.1',
+		'sha256'       => 'b921a5f31671d2d62f84118be4f01113bf784d3ab9ae2addb35a0c2e7bf509bb',
+		'signature'    => 'XS1r9ANAQp+xtu80xBd3ouKCISk5o2JYbbxjYmuqXqutdkNuufNQcc5DWTcHS9aQ9OesZESZkI28aT82VoH2AQ==',
+		'key_id'       => '7185e06a7fe0efd5',
+	];
+
+	/**
+	 * Signed fields of YOLO 0.99.38, a genuine release older than Code Snippets installs.
+	 */
+	private const OLD_RELEASE = [
 		'version'      => '0.99.38',
 		'download_url' => 'https://yolo-plugin.cloud/download/yolo/0.99.38',
 		'sha256'       => '90b2e035b4c66be4cefbdf15c5e557fe3dc86094e4c661dee2a39b85f9fb637f',
@@ -148,9 +159,27 @@ class Yolo_Release_Test extends UnitTestCase {
 	 */
 	public function test_rejects_a_tampered_release(): void {
 		$this->assertFalse( Yolo_Release::is_signature_valid( array_merge( self::RELEASE, [ 'sha256' => str_repeat( '0', 64 ) ] ) ) );
-		$this->assertFalse( Yolo_Release::is_signature_valid( array_merge( self::RELEASE, [ 'version' => '0.99.39' ] ) ) );
+		$this->assertFalse( Yolo_Release::is_signature_valid( array_merge( self::RELEASE, [ 'version' => '1.0.2' ] ) ) );
 		$this->assertFalse( Yolo_Release::is_signature_valid( array_merge( self::RELEASE, [ 'key_id' => '63fee247d59e0898' ] ) ) );
 		$this->assertFalse( Yolo_Release::is_signature_valid( array_merge( self::RELEASE, [ 'key_id' => '0000000000000000' ] ) ) );
+	}
+
+	/**
+	 * A genuine release older than Code Snippets installs is refused before its package is downloaded.
+	 *
+	 * @return void
+	 */
+	public function test_refuses_an_older_genuine_release(): void {
+		$this->assertTrue( Yolo_Release::is_signature_valid( self::OLD_RELEASE ) );
+
+		$requests = $this->fake_http( static fn() => self::response( 200, (string) wp_json_encode( self::OLD_RELEASE ) ) );
+
+		$result = ( new Yolo_Release() )->download();
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'code_snippets_yolo_release_too_old', $result->get_error_code() );
+		$this->assertCount( 1, $requests );
+		$this->assertSame( Yolo_Release::MANIFEST_URL, $requests[0]['url'] );
 	}
 
 	/**
@@ -177,9 +206,9 @@ class Yolo_Release_Test extends UnitTestCase {
 	 * @return void
 	 */
 	public function test_refuses_a_package_anywhere_else(): void {
-		$this->assertNull( Yolo_Release::parse_manifest( array_merge( self::RELEASE, [ 'download_url' => 'https://example.org/download/yolo/0.99.38' ] ) ) );
-		$this->assertNull( Yolo_Release::parse_manifest( array_merge( self::RELEASE, [ 'download_url' => 'https://yolo-plugin.cloud/download/yolo/0.99.37' ] ) ) );
-		$this->assertNull( Yolo_Release::parse_manifest( array_merge( self::RELEASE, [ 'download_url' => 'http://yolo-plugin.cloud/download/yolo/0.99.38' ] ) ) );
+		$this->assertNull( Yolo_Release::parse_manifest( array_merge( self::RELEASE, [ 'download_url' => 'https://example.org/download/yolo/1.0.1' ] ) ) );
+		$this->assertNull( Yolo_Release::parse_manifest( array_merge( self::RELEASE, [ 'download_url' => 'https://yolo-plugin.cloud/download/yolo/1.0.0' ] ) ) );
+		$this->assertNull( Yolo_Release::parse_manifest( array_merge( self::RELEASE, [ 'download_url' => 'http://yolo-plugin.cloud/download/yolo/1.0.1' ] ) ) );
 
 		$missing = self::RELEASE;
 		unset( $missing['download_url'] );
