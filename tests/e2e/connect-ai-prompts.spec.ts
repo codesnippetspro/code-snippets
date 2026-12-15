@@ -5,27 +5,63 @@ import type { Page } from '@playwright/test'
 const STORAGE_KEY = 'code_snippets_open_in_app'
 const STATUS_ROUTE = /ai-bridge(?:%2F|\/)status/
 const LAST_CRASH_ROUTE = /ai-bridge(?:%2F|\/)last-crash/
+const UNDO_ROUTE = /ai-bridge(?:%2F|\/)undo/
+
+interface Change {
+	opId: string
+	summary: string
+	app: string
+	agent: string
+	time: string
+	undone: boolean
+	canUndo: boolean
+	reason: string
+}
 
 interface StatusOptions {
-	state?: 'connected' | 'not_connected'
+	state?: 'connected' | 'not_connected' | 'needs_update'
 	agentLabel?: string
+	connectedApp?: string
+	waiting?: number
+	activity?: Change[]
+	signin?: { available: boolean, reason: string, fixUrl: string }
 	withCrash?: boolean
 	crashName?: string
 	crashMessage?: string
 }
 
+const change = (opId: string, summary: string, overrides: Partial<Change> = {}): Change => ({
+	opId: opId.repeat(32),
+	summary,
+	app: 'claude-desktop',
+	agent: 'Claude',
+	time: new Date(Date.now() - 120_000).toISOString(),
+	undone: false,
+	canUndo: true,
+	reason: '',
+	...overrides
+})
+
 const status = (baseURL: string, {
 	state = 'connected',
 	agentLabel = 'Claude',
+	connectedApp = '',
+	waiting = 0,
+	activity = [],
+	signin = { available: true, reason: '', fixUrl: '' },
 	withCrash = true,
 	crashName = 'Scroll',
 	crashMessage = 'Allowed memory size exhausted'
 }: StatusOptions = {}) => ({
 	state,
 	agentLabel,
-	connections: { total: 1, latest: { label: agentLabel, last_seen: new Date().toISOString(), live: false } },
-	activity: [],
-	undo: { available: false, url: '' },
+	connectedApp,
+	connections: {
+		total: 1,
+		waiting,
+		latest: { label: agentLabel, app: connectedApp, logo: '', last_seen: new Date().toISOString(), live: false }
+	},
+	activity,
 	lastCrash: withCrash
 		? {
 			snippetId: 56,
@@ -39,13 +75,17 @@ const status = (baseURL: string, {
 	siteUrl: `${baseURL}/`,
 	canInstall: true,
 	canActivate: true,
+	signin,
+	setupUrls: { claude: `${baseURL}/wp-admin/admin.php?page=yolop&yolop_app=claude` },
+	yoloError: '',
 	urls: {
 		setup: `${baseURL}/wp-admin/admin.php?page=yolop`,
 		activity: `${baseURL}/wp-admin/admin.php?page=yolop-activity`,
 		homepage: 'https://yolo.rocks/',
 		download: 'https://yolo-plugin.cloud/download/yolo',
 		downloadHost: 'yolo-plugin.cloud',
-		upload: `${baseURL}/wp-admin/plugin-install.php?tab=upload`
+		upload: `${baseURL}/wp-admin/plugin-install.php?tab=upload`,
+		update: `${baseURL}/wp-admin/plugins.php`
 	}
 })
 
@@ -116,6 +156,14 @@ test.describe('Connect your AI prompts', () => {
 		await openSidebar(page, baseURL ?? '', { agentLabel: 'Cursor' })
 
 		await expect(page.locator('.cs-connect-ai-open').first()).toContainText('Open in Cursor')
+	})
+
+	test('offers the app YOLO names over the connection name', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', { agentLabel: 'Work laptop', connectedApp: 'claude-desktop' })
+
+		const open = page.locator('.cs-connect-ai-open').first()
+		await expect(open).toContainText('Open in Claude desktop app')
+		await expect(open).toHaveAttribute('href', /^claude:\/\/claude\.ai\/new\?q=/)
 	})
 
 	test('asks which app to use when the connected app has no prompt link', async ({ page, baseURL }) => {
@@ -192,5 +240,75 @@ test.describe('Connect your AI prompts', () => {
 		await expect(page.locator('.cs-connect-ai-prompt')).toHaveCount(4)
 		await expect(page.locator('.cs-connect-ai-open')).toHaveCount(0)
 		await expect(page.locator('.cs-connect-ai-prompt__copy')).toHaveCount(4)
+	})
+})
+
+test.describe('Connect your AI with YOLO', () => {
+	test('undoes one change', async ({ page, baseURL }) => {
+		const base = baseURL ?? ''
+		const newest = change('a', 'Changed site settings')
+		const older = change('b', 'Added a snippet')
+		const locked = change('c', 'Edited the theme', { canUndo: false, reason: 'Protect mode locks this.' })
+		let undone = ''
+
+		await page.route(UNDO_ROUTE, route => {
+			undone = (<{ opId: string }> route.request().postDataJSON()).opId
+			return route.fulfill({
+				json: {
+					notes: ['The menu was already gone.'],
+					status: status(base, { withCrash: false, activity: [newest, { ...older, undone: true, canUndo: false }, locked] })
+				}
+			})
+		})
+		await openSidebar(page, base, { withCrash: false, activity: [newest, older, locked] })
+
+		const items = page.locator('.cs-connect-ai-activity__item')
+		await expect(items).toHaveCount(3)
+		await expect(items.nth(2)).toContainText('Can’t undo here: Protect mode locks this.')
+		await expect(items.nth(2).getByRole('button')).toHaveCount(0)
+
+		await items.nth(1).getByRole('button', { name: /Undo/ }).click()
+		expect(undone).toBe(older.opId)
+		const notice = page.getByRole('status').filter({ hasText: 'Undone. The change was put back.' })
+		await expect(notice).toContainText('The menu was already gone.')
+		await expect(items.nth(1)).toContainText('Undone')
+		await expect(items.nth(1).getByRole('button')).toHaveCount(0)
+		await expect(items.nth(0).getByRole('button', { name: /Undo/ })).toBeEnabled()
+	})
+
+	test('explains a refused undo', async ({ page, baseURL }) => {
+		await page.route(UNDO_ROUTE, route => route.fulfill({
+			status: 409,
+			json: { code: 'yolop_undo_conflict', message: 'Something this change touched was changed again later.' }
+		}))
+		await openSidebar(page, baseURL ?? '', { withCrash: false, activity: [change('a', 'Changed site settings')] })
+
+		await page.locator('.cs-connect-ai-activity__undo').click()
+		await expect(page.getByRole('alert')).toContainText('Something this change touched was changed again later.')
+	})
+
+	test('asks for a YOLO update', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', { state: 'needs_update' })
+
+		await expect(page.locator('.cs-connect-ai-banner')).toContainText('Update YOLO to connect your AI')
+		await expect(page.getByRole('link', { name: 'Update YOLO' })).toHaveAttribute('href', /\/wp-admin\/plugins\.php$/)
+	})
+
+	test('explains why an app cannot sign in', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', {
+			state: 'not_connected',
+			signin: { available: false, reason: 'This site isn’t on the public internet.', fixUrl: '' }
+		})
+
+		const notice = page.locator('.cs-connect-ai-apps + .cs-connect-ai-inline-notice')
+		await expect(notice).toContainText('This site isn’t on the public internet.')
+		await expect(page.locator('.cs-connect-ai-address')).toHaveCount(0)
+		await expect(page.getByRole('link', { name: 'Open YOLO setup' })).toHaveAttribute('href', /yolop_app=claude$/)
+	})
+
+	test('says when a connection is waiting for its first call', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', { state: 'not_connected', waiting: 1 })
+
+		await expect(page.locator('.cs-connect-ai-step__hint')).toContainText('Your AI app is set up.')
 	})
 })
