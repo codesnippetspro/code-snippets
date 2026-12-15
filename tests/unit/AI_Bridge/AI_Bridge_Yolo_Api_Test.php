@@ -104,7 +104,7 @@ class AI_Bridge_Yolo_Api_Test extends UnitTestCase {
 			'by_type'     => [ 'key' => 2 ],
 			'latest'      => [
 				'app'       => 'claude-desktop',
-				'name'      => 'Atif Mac',
+				'name'      => 'Work laptop',
 				'type'      => 'key',
 				'last_used' => $last_used,
 				'logo'      => content_url( 'plugins/yolop/includes/admin/img/apps/claude-desktop.svg' ),
@@ -139,12 +139,12 @@ class AI_Bridge_Yolo_Api_Test extends UnitTestCase {
 		$data = $this->bridge->get_screen_data();
 
 		$this->assertSame( 'connected', $data['state'] );
-		$this->assertSame( 'Atif Mac', $data['agentLabel'] );
+		$this->assertSame( 'Work laptop', $data['agentLabel'] );
 		$this->assertSame( 'claude-desktop', $data['connectedApp'] );
 		$this->assertSame( 2, $data['connections']['total'] );
 		$this->assertSame( 1, $data['connections']['waiting'] );
 		$this->assertSame( 'claude-desktop', $data['connections']['latest']['app'] );
-		$this->assertSame( 'Atif Mac', $data['connections']['latest']['label'] );
+		$this->assertSame( 'Work laptop', $data['connections']['latest']['label'] );
 		$this->assertTrue( $data['connections']['latest']['live'] );
 		$this->assertStringEndsWith( 'claude-desktop.svg', $data['connections']['latest']['logo'] );
 		$this->assertStringEndsWith( 'yolop/v1/mcp', $data['mcpUrl'] );
@@ -181,7 +181,7 @@ class AI_Bridge_Yolo_Api_Test extends UnitTestCase {
 				'summary'     => 'Edited page “About”',
 				'app'         => [
 					'app' => 'claude-desktop',
-					'name' => 'Atif Mac',
+					'name' => 'Work laptop',
 				],
 				'time'        => '2026-12-15T09:30:00Z',
 				'undone'      => false,
@@ -219,7 +219,7 @@ class AI_Bridge_Yolo_Api_Test extends UnitTestCase {
 		$this->assertCount( 2, $activity );
 		$this->assertSame( self::OP_ID, $activity[0]['opId'] );
 		$this->assertSame( 'Edited page “About”', $activity[0]['summary'] );
-		$this->assertSame( 'Atif Mac', $activity[0]['agent'] );
+		$this->assertSame( 'Work laptop', $activity[0]['agent'] );
 		$this->assertSame( 'claude-desktop', $activity[0]['app'] );
 		$this->assertTrue( $activity[0]['canUndo'] );
 		$this->assertSame( '', $activity[0]['reason'] );
