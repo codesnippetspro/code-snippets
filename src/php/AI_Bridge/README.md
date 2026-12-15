@@ -11,12 +11,26 @@ The Snippets screen shows a **Connect your AI** button that opens a sidebar for 
   never WordPress's own, which names the site.
 - `Yolo_Adapter` reads YOLO's own state (connections, activity, undo) for YOLO releases that do not answer the filters
   below themselves. It runs at priority 5, so a YOLO callback at the default priority replaces it.
-- `REST_API\AI_Bridge\AI_Bridge_REST_Controller` serves `code-snippets/v1/ai-bridge/status`, `install` and
-  `activate`.
+- `REST_API\AI_Bridge\AI_Bridge_REST_Controller` serves `code-snippets/v1/ai-bridge/status`, `install`,
+  `activate` and `last-crash` (`DELETE` dismisses the last snippet error).
 
 Installing only happens after the person confirms a dialog that says what YOLO is, that it is downloaded from YOLO's
 own servers rather than WordPress.org, and how to remove it. YOLO's own first-run notice is hidden on the Snippets
 screen while the button is shown (`yolop_show_first_run_notice`).
+
+## Prompts
+
+Once an AI app is connected, each prompt in the sidebar has an **Open in** split button beside **Copy prompt**. It opens
+the prompt in the app with the text filled in and not sent: Claude (web, desktop, Cowork, Code), the ChatGPT desktop
+app (`codex://`) and Cursor. ChatGPT on the web is left out because its `?q=` link sends the prompt as soon as the page
+opens. The button offers the app last chosen (kept in the browser), else the connected app, else Claude on the web.
+
+Besides the example prompts, the sidebar has:
+
+- **Fix the last error**, from `lastCrash` in the status data. This is the last error a snippet on this site caused, as
+  recorded by `API\Crash_Recorder`. It is left out once the snippet is trashed or deleted, or saved after the error.
+  The error text is quoted in the prompt, and the AI is told to treat it as error output, not instructions.
+- **Ask your AI**, a box for the person's own request.
 
 ## Filters YOLO can implement
 
