@@ -24,6 +24,8 @@ use function Code_Snippets\restore_snippet as restore_snippet_in_database;
 use function Code_Snippets\save_snippet as save_snippet_to_database;
 use function Code_Snippets\trash_snippet as trash_snippet_in_database;
 
+defined( 'ABSPATH' ) || exit;
+
 if ( ! defined( 'CODE_SNIPPETS_API_VERSION' ) ) {
 	define( 'CODE_SNIPPETS_API_VERSION', '1.0' );
 }
