@@ -304,7 +304,7 @@ export const SetupSteps: React.FC<{ controller: ConnectAiController }> = ({ cont
 
 				<StepCard number={3} title={__('Give your AI its first job', 'code-snippets')} status={getStatus(STEPS.firstJob)}>
 					<p className="cs-connect-ai-step__text">
-						{__('Ask in plain English. It can tidy your snippets, change settings, build pages and add extensions, and every change can be undone. Start with a prompt below.', 'code-snippets')}
+						{__('Ask in plain English. It can look after your snippets, change settings, build pages and add extensions, and most changes can be undone. Start with a prompt below.', 'code-snippets')}
 					</p>
 				</StepCard>
 			</ol>

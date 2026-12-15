@@ -30,7 +30,7 @@ export const InstallConsentDialog: React.FC<InstallConsentDialogProps> = ({ urls
 		<ul className="cs-connect-ai-consent__facts">
 			<li>
 				<strong>{__('What YOLO is.', 'code-snippets')}</strong>{' '}
-				{__('A separate plugin from the Code Snippets team. It connects an AI app you choose, such as Claude, Cursor or ChatGPT, to this site so it can manage your snippets, settings and content.', 'code-snippets')}
+				{__('A separate plugin from the Code Snippets team. It connects an AI app you choose, such as Claude, Cursor or ChatGPT, to this site so it can work with your snippets and manage your settings and content.', 'code-snippets')}
 			</li>
 			<li>
 				<strong>{__('Where it comes from.', 'code-snippets')}</strong>{' '}
@@ -38,11 +38,11 @@ export const InstallConsentDialog: React.FC<InstallConsentDialogProps> = ({ urls
 			</li>
 			<li>
 				<strong>{__('What it can do.', 'code-snippets')}</strong>{' '}
-				{__('Nothing changes until you connect an AI app and approve it. After that, the app can make changes you ask for. Every change is logged and can be undone.', 'code-snippets')}
+				{__('Your AI can’t do anything on this site until you connect it and approve it. After that, it can make the changes you ask for. Every change is logged, and most can be undone.', 'code-snippets')}
 			</li>
 			<li>
 				<strong>{__('What it costs.', 'code-snippets')}</strong>{' '}
-				{__('The plugin is free. YOLO Cloud is an optional paid service, and you do not need it.', 'code-snippets')}
+				{__('The plugin is free. YOLO Cloud is an optional service, and you do not need it.', 'code-snippets')}
 			</li>
 			<li>
 				<strong>{__('How to remove it.', 'code-snippets')}</strong>{' '}

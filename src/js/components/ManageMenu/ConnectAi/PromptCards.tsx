@@ -64,7 +64,7 @@ const getPromptCards = (): PromptCard[] => [
 	{
 		id: 'extensions',
 		title: __('Swap plugins for extensions', 'code-snippets'),
-		prompt: __('Find a YOLO extension that can replace my booking plugin, and switch it over.', 'code-snippets'),
+		prompt: __('Find a YOLO extension that could replace my booking plugin.', 'code-snippets'),
 		art: <ExtensionsArt />
 	}
 ]
