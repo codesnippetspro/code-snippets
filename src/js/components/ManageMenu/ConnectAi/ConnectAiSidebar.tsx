@@ -2,9 +2,12 @@ import { Modal, Spinner } from '@wordpress/components'
 import { __, sprintf } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useId } from 'react'
+import { AskYourAi } from './AskYourAi'
 import { ConnectedOverview } from './ConnectedOverview'
+import { LastErrorCard } from './LastErrorCard'
 import { PromptCards } from './PromptCards'
 import { ExternalLink, SetupSteps } from './SetupSteps'
+import { useOpenInApp } from './useOpenInApp'
 import type { AiBridgeState } from '../../../types/AiBridge'
 import type { ConnectAiController } from './useConnectAi'
 
@@ -85,6 +88,7 @@ export const ConnectAiSidebar: React.FC<ConnectAiSidebarProps> = ({ controller, 
 	const descriptionId = useId()
 	const { state, data, isLoading, errorMessage } = controller
 	const tone = getTone(state)
+	const openIn = useOpenInApp(data?.agentLabel ?? '')
 
 	return (
 		<Modal
@@ -134,10 +138,18 @@ export const ConnectAiSidebar: React.FC<ConnectAiSidebarProps> = ({ controller, 
 						<p>{errorMessage}</p>
 					</div>}
 
-				{/* Once connected, what to ask comes first; during setup, the steps do. */}
+				{/* Once connected, what to ask comes first, opened straight in the AI app; during setup, the steps do. */}
 				{data && 'connected' === state
 					? <>
-						<PromptCards siteUrl={data.siteUrl} />
+						{data.lastCrash &&
+							<LastErrorCard
+								crash={data.lastCrash}
+								siteUrl={data.siteUrl}
+								openIn={openIn}
+								onDismiss={controller.dismissLastCrash}
+							/>}
+						<AskYourAi siteUrl={data.siteUrl} openIn={openIn} />
+						<PromptCards siteUrl={data.siteUrl} openIn={openIn} />
 						<ConnectedOverview controller={controller} />
 					</>
 					: <>

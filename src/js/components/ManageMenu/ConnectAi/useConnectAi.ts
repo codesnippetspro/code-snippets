@@ -31,6 +31,7 @@ export interface ConnectAiController {
 	installPlugin: VoidFunction
 	activatePlugin: VoidFunction
 	undoLastChange: VoidFunction
+	dismissLastCrash: VoidFunction
 }
 
 /**
@@ -50,7 +51,7 @@ const readUndoResult = (url: string): ConnectAiNotice => {
 }
 
 export const useConnectAi = (isOpen: boolean): ConnectAiController => {
-	const { fetchStatus, installPlugin, activatePlugin } = useAiBridgeAPI()
+	const { fetchStatus, installPlugin, activatePlugin, dismissLastCrash } = useAiBridgeAPI()
 	const [data, setData] = useState<AiBridgeScreenData>()
 	const [state, setState] = useState<AiBridgeState>(() => window.CODE_SNIPPETS_MANAGE?.aiBridge?.state ?? 'not_installed')
 	const [isLoading, setIsLoading] = useState(false)
@@ -137,6 +138,16 @@ export const useConnectAi = (isOpen: boolean): ConnectAiController => {
 			.finally(() => setIsWorking(false))
 	}
 
+	// The card goes at once; if the server keeps the error, the next read brings it back.
+	const dismissCrash = () => {
+		setData(current => current && { ...current, lastCrash: null })
+
+		dismissLastCrash()
+			.then(receive)
+			.catch(() => refresh())
+			.catch(() => undefined)
+	}
+
 	return {
 		state,
 		data,
@@ -151,6 +162,7 @@ export const useConnectAi = (isOpen: boolean): ConnectAiController => {
 		checkConnection,
 		installPlugin: () => setUpPlugin(installPlugin, true),
 		activatePlugin: () => setUpPlugin(activatePlugin, false),
-		undoLastChange
+		undoLastChange,
+		dismissLastCrash: dismissCrash
 	}
 }

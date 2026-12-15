@@ -1,8 +1,8 @@
 import { __, sprintf } from '@wordpress/i18n'
-import React, { useEffect, useId, useState } from 'react'
+import React, { useId } from 'react'
+import { PromptActions } from './PromptActions'
 import type { ReactNode } from 'react'
-
-const COPIED_TIMEOUT = 2000
+import type { OpenInAppController } from './useOpenInApp'
 
 interface PromptCard {
 	id: 'snippets' | 'settings' | 'content' | 'extensions'
@@ -70,9 +70,9 @@ const getPromptCards = (): PromptCard[] => [
 ]
 
 /**
- * The prompt as copied: it names this site, since an AI app may be connected to more than one.
+ * The prompt as sent to the AI app: it names this site, since an AI app may be connected to more than one.
  */
-const getPromptForSite = (prompt: string, siteUrl: string): string => {
+export const getPromptForSite = (prompt: string, siteUrl: string): string => {
 	const host = siteUrl ? new URL(siteUrl).host : ''
 
 	return host
@@ -81,31 +81,8 @@ const getPromptForSite = (prompt: string, siteUrl: string): string => {
 		: prompt
 }
 
-const PromptCardItem: React.FC<{ card: PromptCard, siteUrl: string }> = ({ card, siteUrl }) => {
+const PromptCardItem: React.FC<{ card: PromptCard, siteUrl: string, openIn?: OpenInAppController }> = ({ card, siteUrl, openIn }) => {
 	const titleId = useId()
-	const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
-
-	useEffect(() => {
-		if ('idle' === status) {
-			return undefined
-		}
-
-		const timer = window.setTimeout(() => setStatus('idle'), COPIED_TIMEOUT)
-		return () => window.clearTimeout(timer)
-	}, [status])
-
-	const copy = () => {
-		const clipboard = window.navigator.clipboard as Clipboard | undefined
-
-		if (!clipboard) {
-			setStatus('failed')
-			return
-		}
-
-		clipboard.writeText(getPromptForSite(card.prompt, siteUrl))
-			.then(() => setStatus('copied'))
-			.catch(() => setStatus('failed'))
-	}
 
 	return (
 		<li className={`cs-connect-ai-prompt cs-connect-ai-prompt--${card.id}`} aria-labelledby={titleId}>
@@ -114,24 +91,17 @@ const PromptCardItem: React.FC<{ card: PromptCard, siteUrl: string }> = ({ card,
 			<div className="cs-connect-ai-prompt__body">
 				<h4 id={titleId} className="cs-connect-ai-prompt__title">{card.title}</h4>
 				<p className="cs-connect-ai-prompt__text">“{card.prompt}”</p>
-				<button type="button" className="cs-connect-ai-prompt__copy" onClick={copy}>
-					{'copied' === status ? __('Copied', 'code-snippets') : __('Copy prompt', 'code-snippets')}
-					<span aria-hidden="true">{'copied' === status ? ' ✓' : ' →'}</span>
-					<span className="screen-reader-text"> {card.title}</span>
-				</button>
-				<span className="screen-reader-text" role="status">
-					{'copied' === status && __('Prompt copied to the clipboard.', 'code-snippets')}
-					{'failed' === status && __('The prompt could not be copied. Select the text and copy it instead.', 'code-snippets')}
-				</span>
+				<PromptActions prompt={getPromptForSite(card.prompt, siteUrl)} openIn={openIn} context={card.title} />
 			</div>
 		</li>
 	)
 }
 
 /**
- * Example requests to paste into an AI app: snippets, settings, content and extensions.
+ * Example requests for an AI app: snippets, settings, content and extensions.
+ * Once an app is connected, they can be opened in it; until then, they can be copied.
  */
-export const PromptCards: React.FC<{ siteUrl: string }> = ({ siteUrl }) => {
+export const PromptCards: React.FC<{ siteUrl: string, openIn?: OpenInAppController }> = ({ siteUrl, openIn }) => {
 	const headingId = useId()
 
 	return (
@@ -139,7 +109,7 @@ export const PromptCards: React.FC<{ siteUrl: string }> = ({ siteUrl }) => {
 			<h3 id={headingId} className="cs-connect-ai-section__heading">{__('Try asking your AI', 'code-snippets')}</h3>
 
 			<ul className="cs-connect-ai-prompts">
-				{getPromptCards().map(card => <PromptCardItem key={card.id} card={card} siteUrl={siteUrl} />)}
+				{getPromptCards().map(card => <PromptCardItem key={card.id} card={card} siteUrl={siteUrl} openIn={openIn} />)}
 			</ul>
 		</section>
 	)

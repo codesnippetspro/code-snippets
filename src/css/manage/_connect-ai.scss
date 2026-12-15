@@ -924,6 +924,166 @@
 	}
 }
 
+.cs-connect-ai-prompt__copy:disabled {
+	color: var(--cs-yolo-muted);
+	text-decoration: none;
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+/* Open a prompt in the AI app */
+
+.cs-connect-ai-prompt-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 10px 16px;
+	margin-block-start: 6px;
+
+	.cs-connect-ai-prompt__copy {
+		margin-block-start: 0;
+		min-block-size: 34px;
+	}
+}
+
+.cs-connect-ai-open-group {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.cs-connect-ai-open-split {
+	display: inline-flex;
+	align-items: stretch;
+}
+
+.cs-connect-ai-open {
+	padding-inline: 14px 12px;
+	border-start-start-radius: 999px;
+	border-end-start-radius: 999px;
+
+	&[aria-disabled='true'] {
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+}
+
+.cs-connect-ai-open-toggle {
+	padding-inline: 8px 10px;
+	border-inline-start: 1px solid rgb(255 255 255 / 25%);
+	border-start-end-radius: 999px;
+	border-end-end-radius: 999px;
+
+	.dashicons {
+		inline-size: 16px;
+		block-size: 16px;
+		font-size: 16px;
+	}
+}
+
+.cs-connect-ai-open,
+.cs-connect-ai-open-toggle {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 34px;
+	border: 0;
+	background: var(--cs-yolo-navy);
+	color: #fff;
+	font-family: var(--cs-yolo-font);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+
+	&:hover,
+	&:focus {
+		background: var(--cs-yolo-navy-soft);
+		color: #fff;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+		box-shadow: none;
+	}
+}
+
+.cs-connect-ai-open-menu {
+	padding: 4px;
+	background: #fff;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: 12px;
+	box-shadow: 0 6px 18px rgb(8 15 53 / 10%);
+
+	.components-menu-item__button {
+		min-block-size: 34px;
+		font-family: var(--cs-yolo-font);
+	}
+}
+
+/* Fix the last error */
+
+.cs-connect-ai-error {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px;
+	border-color: #f0c4c8;
+}
+
+.cs-connect-ai .cs-connect-ai-error__summary {
+	margin: 0;
+	font-weight: 700;
+}
+
+.cs-connect-ai .cs-connect-ai-error__message {
+	margin: 0;
+
+	code {
+		display: block;
+		padding-block: 8px;
+		padding-inline: 10px;
+		border-radius: 8px;
+		background: #fcf0f1;
+		font-size: 12px;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+}
+
+.cs-connect-ai-error__links {
+	display: flex;
+	gap: 16px;
+}
+
+/* Ask your AI */
+
+.cs-connect-ai-ask {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 14px;
+}
+
+.cs-connect-ai .cs-connect-ai-ask__field {
+	inline-size: 100%;
+	min-block-size: 72px;
+	padding-block: 10px;
+	padding-inline: 12px;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: 12px;
+	font-family: inherit;
+	font-size: 14px;
+	resize: vertical;
+
+	&:focus {
+		border-color: var(--cs-color-accent);
+		box-shadow: 0 0 0 1px var(--cs-color-accent);
+		outline: 2px solid transparent;
+	}
+}
+
 // Small illustrations in the style of YOLO's own cards.
 .cs-connect-ai-art__card {
 	display: flex;

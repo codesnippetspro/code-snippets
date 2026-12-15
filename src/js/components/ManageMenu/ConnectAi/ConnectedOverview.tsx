@@ -22,7 +22,7 @@ const DAY = 86400
 /**
  * A short, relative description of when something happened, such as "9 min ago".
  */
-const formatRelative = (iso: string): string => {
+export const formatRelative = (iso: string): string => {
 	const time = Date.parse(iso)
 
 	if (Number.isNaN(time)) {
