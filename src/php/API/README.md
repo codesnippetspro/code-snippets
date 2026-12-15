@@ -92,6 +92,7 @@ recorded or cleared.
 - `fatal` is true when the error stopped the page loading, false when it only stopped the snippet's own code.
 - `snippet_id` is the snippet whose code was running. It is `null` when a snippet caused the error but it is not known
   which: an error in a hook the snippet added, after its own code ran, can only be traced when snippets run from files.
+- An error known to come from a network-wide snippet is not recorded.
 - `message` is the first line of PHP's message, without the stack trace or server paths.
 - The same error is written at most once an hour.
 
