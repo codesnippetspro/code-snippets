@@ -59,6 +59,8 @@ class AI_Bridge_REST_Controller_Test extends UnitTestCase {
 	public function tear_down() {
 		remove_all_filters( 'code_snippets/ai_bridge/plugin_state' );
 		remove_all_filters( 'code_snippets/ai_bridge/install_package' );
+		remove_all_filters( 'code_snippets_cap' );
+		remove_all_filters( 'code_snippets_network_cap' );
 		\Code_Snippets\code_snippets()->ai_bridge->flush_plugin_state();
 		Crash_Recorder::clear();
 		parent::tear_down();
@@ -110,6 +112,26 @@ class AI_Bridge_REST_Controller_Test extends UnitTestCase {
 
 		wp_set_current_user( self::$admin_id );
 		$this->assertSame( 200, $this->dispatch( 'GET', '/status' )->get_status() );
+	}
+
+	/**
+	 * The sidebar routes also need the Code Snippets capability, where a site limits it further than administrators.
+	 *
+	 * @return void
+	 */
+	public function test_sidebar_routes_require_the_code_snippets_capability(): void {
+		$this->record_crash();
+		wp_set_current_user( self::$admin_id );
+		add_filter( 'code_snippets_cap', static fn(): string => 'do_not_allow' );
+		add_filter( 'code_snippets_network_cap', static fn(): string => 'do_not_allow' );
+
+		$undo = new WP_REST_Request( 'POST', self::ROUTE . '/undo' );
+		$undo->set_param( 'opId', str_repeat( 'a', 32 ) );
+
+		$this->assertSame( 403, $this->dispatch( 'GET', '/status' )->get_status() );
+		$this->assertSame( 403, rest_do_request( $undo )->get_status() );
+		$this->assertSame( 403, $this->dispatch( 'DELETE', '/last-crash' )->get_status() );
+		$this->assertNotNull( Crash_Recorder::get() );
 	}
 
 	/**

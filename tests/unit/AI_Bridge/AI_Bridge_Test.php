@@ -58,6 +58,8 @@ class AI_Bridge_Test extends UnitTestCase {
 	 */
 	public function tear_down() {
 		remove_all_filters( 'code_snippets/ai_bridge/show_button' );
+		remove_all_filters( 'code_snippets_cap' );
+		remove_all_filters( 'code_snippets_network_cap' );
 		Crash_Recorder::clear();
 		parent::tear_down();
 	}
@@ -72,6 +74,20 @@ class AI_Bridge_Test extends UnitTestCase {
 		$this->assertTrue( code_snippets()->ai_bridge->is_visible() );
 
 		add_filter( 'code_snippets/ai_bridge/show_button', '__return_false' );
+		$this->assertFalse( code_snippets()->ai_bridge->is_visible() );
+	}
+
+	/**
+	 * The button is hidden from administrators a site does not let manage snippets.
+	 *
+	 * @return void
+	 */
+	public function test_hides_the_button_without_the_code_snippets_capability(): void {
+		wp_set_current_user( self::$admin_id );
+		add_filter( 'code_snippets_cap', static fn(): string => 'do_not_allow' );
+		add_filter( 'code_snippets_network_cap', static fn(): string => 'do_not_allow' );
+		add_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );
+
 		$this->assertFalse( code_snippets()->ai_bridge->is_visible() );
 	}
 

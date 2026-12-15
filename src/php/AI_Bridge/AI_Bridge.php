@@ -194,12 +194,13 @@ class AI_Bridge {
 	 * @return bool
 	 */
 	public function is_visible(): bool {
-		$visible = current_user_can( 'manage_options' ) && ! is_network_admin();
+		$visible = current_user_can( 'manage_options' ) && code_snippets()->current_user_can() && ! is_network_admin();
 
 		/**
 		 * Filters whether the "Connect your AI" button is shown on the Snippets screen.
 		 *
-		 * The button can be hidden, but never shown to a user without `manage_options`, whom YOLO would refuse.
+		 * The button can be hidden, but never shown to a user without `manage_options`, whom YOLO would refuse, or
+		 * without the Code Snippets capability.
 		 *
 		 * @param bool $visible Whether the button is shown.
 		 */

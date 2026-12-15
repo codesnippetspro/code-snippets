@@ -9,6 +9,7 @@ use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
+use function Code_Snippets\code_snippets;
 
 /**
  * REST routes behind the "Connect your AI" sidebar: its state, installing and activating YOLO, undoing a change made
@@ -114,14 +115,15 @@ final class AI_Bridge_REST_Controller extends REST_Controller {
 	}
 
 	/**
-	 * The sidebar shows YOLO's connections and activity, which YOLO itself shows only to site administrators.
+	 * The sidebar shows YOLO's connections and activity, which YOLO itself shows only to site administrators, and the
+	 * last snippet error, so it also needs the Code Snippets capability.
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
 	 *
 	 * @return bool
 	 */
 	public function permission_callback( WP_REST_Request $request ): bool {
-		return current_user_can( 'manage_options' );
+		return current_user_can( 'manage_options' ) && code_snippets()->current_user_can();
 	}
 
 	/**
