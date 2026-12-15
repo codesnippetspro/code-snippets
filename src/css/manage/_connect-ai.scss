@@ -32,8 +32,8 @@
 
 /* Toolbar button */
 
-// YOLO's navy, inside a slowly turning glow in its colours, so it stands out from the plain toolbar links.
-// Setup progress is carried by the dot, which pulses until an AI app is connected.
+// White like the other toolbar controls, with a thin border in YOLO's colours that slowly turns, so it is noticed
+// without shouting. Setup progress is carried by the dot, which pulses until an AI app is connected.
 @property --cs-connect-ai-angle {
 	syntax: '<angle>';
 	inherits: false;
@@ -79,17 +79,16 @@
 	border: 2px solid transparent;
 	border-radius: 999px;
 	background:
-		linear-gradient(135deg, #1a2160, var(--cs-yolo-navy) 60%) padding-box,
+		linear-gradient(var(--cs-color-surface), var(--cs-color-surface)) padding-box,
 		var(--cs-connect-ai-glow) border-box;
-	color: #fff;
-	font-family: var(--cs-yolo-font);
+	color: var(--cs-color-text);
+	font-family: inherit;
 	font-size: 14px;
-	font-weight: 800;
-	letter-spacing: -0.01em;
+	font-weight: 600;
 	line-height: 1;
 	white-space: nowrap;
 	cursor: pointer;
-	box-shadow: 0 4px 14px rgb(8 15 53 / 25%);
+	box-shadow: 0 1px 3px rgb(8 15 53 / 8%);
 	transition: transform 0.15s ease, box-shadow 0.15s ease;
 	animation: cs-connect-ai-turn 6s linear infinite;
 
@@ -97,11 +96,11 @@
 	&::before {
 		position: absolute;
 		z-index: -1;
-		inset: -4px;
+		inset: -2px;
 		border-radius: inherit;
 		background: var(--cs-connect-ai-glow);
-		filter: blur(10px);
-		opacity: 0.45;
+		filter: blur(8px);
+		opacity: 0.2;
 		content: '';
 		transition: opacity 0.15s ease;
 		animation: inherit;
@@ -109,10 +108,10 @@
 
 	&:hover {
 		transform: translateY(-1px);
-		box-shadow: 0 6px 20px rgb(8 15 53 / 35%);
+		box-shadow: 0 3px 10px rgb(8 15 53 / 12%);
 
 		&::before {
-			opacity: 0.8;
+			opacity: 0.4;
 		}
 	}
 
@@ -130,7 +129,7 @@
 		animation-duration: 14s;
 
 		&::before {
-			opacity: 0.3;
+			opacity: 0.12;
 		}
 	}
 
@@ -148,10 +147,6 @@
 	}
 }
 
-.cs-connect-ai-trigger__label {
-	text-shadow: 0 1px 1px rgb(0 0 0 / 25%);
-}
-
 .cs-connect-ai-trigger__logos {
 	display: inline-flex;
 }
@@ -160,9 +155,9 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	inline-size: 30px;
-	block-size: 30px;
-	border: 2px solid var(--cs-yolo-navy);
+	inline-size: 28px;
+	block-size: 28px;
+	border: 1px solid var(--cs-color-border-subtle);
 	border-radius: 50%;
 	background: #fff;
 	color: #000;
@@ -209,8 +204,8 @@
 	}
 
 	.cs-connect-ai-trigger--success & {
-		background: #3ddc84;
-		box-shadow: 0 0 8px #3ddc84;
+		background: var(--cs-color-success);
+		box-shadow: 0 0 6px var(--cs-color-success);
 		animation: none;
 	}
 
