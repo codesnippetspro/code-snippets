@@ -96,7 +96,7 @@ export const ConnectAiSidebar: React.FC<ConnectAiSidebarProps> = ({ controller, 
 		>
 			<div className="cs-connect-ai">
 				<div className="cs-connect-ai__top">
-					<img className="cs-connect-ai__logo" src={getAssetUrl('yolo-logo.webp')} alt={__('YOLO', 'code-snippets')} width="150" height="33" />
+					<img className="cs-connect-ai__logo" src={getAssetUrl('yolo-rocks-logo.webp')} alt={__('YOLO', 'code-snippets')} width="150" height="32" />
 
 					<span className={classnames('cs-connect-ai-pill', `cs-connect-ai-pill--${tone}`)}>
 						<span className="cs-connect-ai-pill__dot" aria-hidden="true" />
@@ -118,7 +118,7 @@ export const ConnectAiSidebar: React.FC<ConnectAiSidebarProps> = ({ controller, 
 							{__('A free plugin from the Code Snippets team that connects your AI to this site. Every change is logged, with one click to undo.', 'code-snippets')}
 						</p>
 					</div>
-					<img className="cs-connect-ai__robot" src={getAssetUrl('yolo-robot-pointing.webp')} alt="" width="96" height="91" />
+					<img className="cs-connect-ai__robot" src={getAssetUrl('yolo-robot-point.webp')} alt="" width="96" height="91" />
 				</div>
 
 				<Banner controller={controller} />
