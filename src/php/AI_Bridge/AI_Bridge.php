@@ -44,14 +44,14 @@ class AI_Bridge {
 	public const HOMEPAGE_URL = 'https://yolo.rocks/';
 
 	/**
-	 * Where people can download YOLO themselves.
+	 * Where people can download the current YOLO release themselves.
 	 */
-	public const DOWNLOAD_URL = 'https://cloud.yolo.rocks/download/yolo';
+	public const DOWNLOAD_URL = 'https://yolo-plugin.cloud/download/yolo';
 
 	/**
 	 * Host named when telling people where YOLO is downloaded from.
 	 */
-	public const DOWNLOAD_HOST = 'cloud.yolo.rocks';
+	public const DOWNLOAD_HOST = 'yolo-plugin.cloud';
 
 	/**
 	 * Connection states, from least to most connected.

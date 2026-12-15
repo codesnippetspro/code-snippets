@@ -21,9 +21,9 @@ export const InstallConsentDialog: React.FC<InstallConsentDialogProps> = ({ urls
 	>
 		<p>
 			{sprintf(
-				// translators: %s: website YOLO is downloaded from, such as cloud.yolo.rocks.
+				// translators: %s: website YOLO is downloaded from, such as yolo-plugin.cloud.
 				__('This will download the free YOLO plugin from %s, then install and activate it on this site.', 'code-snippets'),
-				urls?.downloadHost ?? 'cloud.yolo.rocks'
+				urls?.downloadHost ?? 'yolo-plugin.cloud'
 			)}
 		</p>
 

@@ -98,7 +98,7 @@ const PluginStepBody: React.FC<{ controller: ConnectAiController }> = ({ control
 				{isInstalled
 					? __('YOLO is installed but switched off.', 'code-snippets')
 					: sprintf(
-						// translators: %s: website YOLO is downloaded from, such as cloud.yolo.rocks.
+						// translators: %s: website YOLO is downloaded from, such as yolo-plugin.cloud.
 						__('Installs the free YOLO plugin from %s. You’ll see what it does before anything is downloaded.', 'code-snippets'),
 						data.urls.downloadHost
 					)}

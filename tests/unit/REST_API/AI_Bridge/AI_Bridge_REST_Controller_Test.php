@@ -137,7 +137,7 @@ class AI_Bridge_REST_Controller_Test extends UnitTestCase {
 		$this->assertNull( $data['connections']['latest'] );
 		$this->assertFalse( $data['undo']['available'] );
 		$this->assertSame( '', $data['urls']['setup'] );
-		$this->assertSame( 'cloud.yolo.rocks', $data['urls']['downloadHost'] );
+		$this->assertSame( 'yolo-plugin.cloud', $data['urls']['downloadHost'] );
 	}
 
 	/**
