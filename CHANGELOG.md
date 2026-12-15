@@ -1,6 +1,6 @@
 # Changelog
 
-## [4.3.0] (2026-12-15)
+## [4.2.1] (2026-12-15)
 
 ### Added
 * A Connect your AI button at the top right of the Snippets screen for administrators, showing whether an AI app is

@@ -182,7 +182,7 @@ Users with permission to update plugins can open **Snippets > Settings > Advance
 
 == Upgrade Notice ==
 
-= 4.3.0 =
+= 4.2.1 =
 Adds Connect your AI to the Snippets screen, for connecting Claude, Cursor or ChatGPT to your site through the free YOLO plugin, and functions for other plugins to manage snippets.
 
 = 4.2.0 =
@@ -199,7 +199,7 @@ Adds the Stats overview and fixes saving feedback, description display, Elemento
 
 == Changelog ==
 
-= 4.3.0 (2026-12-15) =
+= 4.2.1 (2026-12-15) =
 
 __Added__
 
