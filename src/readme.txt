@@ -199,7 +199,7 @@ Adds the Stats overview and fixes saving feedback, description display, Elemento
 
 == Changelog ==
 
-= 4.2.1 (2026-12-15) =
+= 4.2.1 (2026-12-16) =
 
 __Added__
 
@@ -212,8 +212,8 @@ __Added__
   to update an older YOLO.
 * One-click install and activate for YOLO, after a dialog that explains what YOLO is, where it is downloaded from and
   how to remove it. The download is checked against YOLO's signed release before it is installed.
-* Functions for other plugins to list, view, save, activate, deactivate and trash snippets, with the same permission
-  checks as the Snippets screen.
+* Functions for other plugins to list, view, save, activate, deactivate, trash and restore snippets, with the same
+  permission checks as the Snippets screen.
 * A record of which snippet caused the last error on the site, which other plugins can read.
 
 = 4.2.0 (2026-12-07) =

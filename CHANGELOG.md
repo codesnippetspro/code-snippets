@@ -1,6 +1,6 @@
 # Changelog
 
-## [4.2.1] (2026-12-15)
+## [4.2.1] (2026-12-16)
 
 ### Added
 * A Connect your AI button at the top right of the Snippets screen for administrators, showing whether an AI app is
@@ -12,8 +12,8 @@
   to update an older YOLO.
 * One-click install and activate for YOLO, after a dialog that explains what YOLO is, where it is downloaded from and
   how to remove it. The download is checked against YOLO's signed release before it is installed.
-* Functions for other plugins to list, view, save, activate, deactivate and trash snippets, with the same permission
-  checks as the Snippets screen.
+* Functions for other plugins to list, view, save, activate, deactivate, trash and restore snippets, with the same
+  permission checks as the Snippets screen.
 * A record of which snippet caused the last error on the site, which other plugins can read.
 
 ## [4.2.0] (2026-12-07)
