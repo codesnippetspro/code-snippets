@@ -33,6 +33,21 @@ const PILL_LABELS: Record<ConnectAiTone, string> = {
 	success: __('Connected', 'code-snippets')
 }
 
+// Until YOLO saves snippets through Code Snippets (1.0.1), the AI can read snippets but not change them.
+const getConnectedText = (agentLabel: string, canChangeSnippets: boolean): string => {
+	if (canChangeSnippets) {
+		return agentLabel
+			// translators: %s: AI app name, such as Claude.
+			? sprintf(__('%s can manage your snippets, settings and content.', 'code-snippets'), agentLabel)
+			: __('Your AI can manage your snippets, settings and content.', 'code-snippets')
+	}
+
+	return agentLabel
+		// translators: %s: AI app name, such as Claude.
+		? sprintf(__('%s can read your snippets and manage your settings and content.', 'code-snippets'), agentLabel)
+		: __('Your AI can read your snippets and manage your settings and content.', 'code-snippets')
+}
+
 const Banner: React.FC<{ controller: ConnectAiController }> = ({ controller }) => {
 	const { state, data } = controller
 	const tone = getTone(state)
@@ -42,10 +57,7 @@ const Banner: React.FC<{ controller: ConnectAiController }> = ({ controller }) =
 			case 'connected':
 				return [
 					__('Connected', 'code-snippets'),
-					data?.agentLabel
-						// translators: %s: AI app name, such as Claude.
-						? sprintf(__('%s can manage your snippets, settings and content.', 'code-snippets'), data.agentLabel)
-						: __('Your AI can manage your snippets, settings and content.', 'code-snippets')
+					getConnectedText(data?.agentLabel ?? '', data?.yoloChangesSnippets ?? false)
 				]
 			case 'not_connected':
 				return [
@@ -121,10 +133,12 @@ export const ConnectAiSidebar: React.FC<ConnectAiSidebarProps> = ({ controller, 
 					<div>
 						<p className="cs-connect-ai-eyebrow cs-connect-ai-eyebrow--plain">{__('From the makers of Code Snippets', 'code-snippets')}</p>
 						<h2 id={headingId} className="cs-connect-ai__headline">
-							{__('Fully control your snippets, your site and more with YOLO', 'code-snippets')}
+							{data?.yoloChangesSnippets
+								? __('Fully control your snippets, your site and more with YOLO', 'code-snippets')
+								: __('Fully control your site and more with YOLO', 'code-snippets')}
 						</h2>
 						<p id={descriptionId} className="cs-connect-ai__description">
-							{__('A free plugin from the Code Snippets team that connects your AI to this site. Every change is logged, with one click to undo.', 'code-snippets')}
+							{__('A free plugin from the Code Snippets team that connects your AI to this site. Every change is logged, and most can be undone with one click.', 'code-snippets')}
 						</p>
 					</div>
 					<img className="cs-connect-ai__robot" src={getAssetUrl('yolo-robot-point.webp')} alt="" width="96" height="91" />
@@ -162,6 +176,7 @@ export const ConnectAiSidebar: React.FC<ConnectAiSidebarProps> = ({ controller, 
 								crash={data.lastCrash}
 								siteUrl={data.siteUrl}
 								openIn={openIn}
+								canChangeSnippets={data.yoloChangesSnippets}
 								onDismiss={controller.dismissLastCrash}
 							/>}
 						<AskYourAi siteUrl={data.siteUrl} openIn={openIn} />

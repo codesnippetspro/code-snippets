@@ -104,6 +104,9 @@ export interface AiBridgeScreenData {
 
 	/** What went wrong reading YOLO, or empty. */
 	yoloError: string
+
+	/** Whether YOLO saves and switches on snippets (YOLO 1.0.1 and later); before that it only reads them. */
+	yoloChangesSnippets: boolean
 	urls: {
 		setup: string
 		activity: string
