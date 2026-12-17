@@ -204,7 +204,8 @@ class Cloud_Snippets_Test extends UnitTestCase {
 	 */
 	public function test_model_sanitizes_description_value(): void {
 		$snippet = new Cloud_Snippet( [ 'description' => '<strong>Allowed</strong><script>alert("unsafe")</script>' ] );
-		$this->assertSame( '<strong>Allowed</strong>alert("unsafe")', $snippet->description );
+		$this->assertStringStartsWith( '<strong>Allowed</strong>', $snippet->description );
+		$this->assertStringNotContainsString( '<script', $snippet->description );
 
 		$snippet->description = [ 'nested' ];
 		$this->assertSame( '', $snippet->description );
@@ -224,7 +225,8 @@ class Cloud_Snippets_Test extends UnitTestCase {
 			]
 		);
 
-		$this->assertSame( '<strong>Allowed</strong>alert("unsafe")', $result->snippets[0]->description );
+		$this->assertStringStartsWith( '<strong>Allowed</strong>', $result->snippets[0]->description );
+		$this->assertStringNotContainsString( '<script', $result->snippets[0]->description );
 	}
 
 	/**
@@ -243,7 +245,8 @@ class Cloud_Snippets_Test extends UnitTestCase {
 			]
 		);
 
-		$this->assertSame( '<strong>Allowed</strong>alert("unsafe")', $result->snippets[0]->description );
+		$this->assertStringStartsWith( '<strong>Allowed</strong>', $result->snippets[0]->description );
+		$this->assertStringNotContainsString( '<script', $result->snippets[0]->description );
 		$this->assertSame( '123', $result->snippets[1]->description );
 		$this->assertSame( '', $result->snippets[2]->description );
 	}

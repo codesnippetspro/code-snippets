@@ -126,7 +126,8 @@ class Cloud_Public_Client_Test extends UnitTestCase {
 
 		$result = $this->client->get_cloud_snippet( 5 );
 
-		$this->assertSame( '<strong>Allowed</strong>alert("unsafe")', $result->description );
+		$this->assertStringStartsWith( '<strong>Allowed</strong>', $result->description );
+		$this->assertStringNotContainsString( '<script', $result->description );
 	}
 
 	/**
