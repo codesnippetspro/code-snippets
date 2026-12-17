@@ -31,6 +31,16 @@ const clickRowAction = async (row: ReturnType<typeof snippetRowByName>, selector
 	await action.click()
 }
 
+const expectEmptyPagination = async (page: Page) => {
+	const pagination = page.getByRole('navigation', { name: 'Pagination, before the table' })
+	await expect(pagination.getByText('0 items')).toBeVisible()
+	const currentPage = pagination.getByRole('textbox', { name: 'Current Page' })
+	await expect(currentPage).toBeVisible()
+	await expect(currentPage).toBeDisabled()
+	await expect(currentPage).toHaveValue('0')
+	await expect(page.getByRole('navigation', { name: 'Pagination, after the table' })).toHaveCount(0)
+}
+
 test.describe('Code Snippets List Page Actions', () => {
 	let helper: SnippetsTestHelper
 	let snippetName: string
@@ -62,7 +72,34 @@ test.describe('Code Snippets List Page Actions', () => {
 		await searchInput.fill(`${snippetName}-does-not-exist`)
 		await expect(snippetRow).toBeHidden()
 		await expect(searchInput).toBeEnabled()
+
+		const tags = page.getByRole('combobox', { name: 'Filter snippets by tag' })
+		const bulkActions = page.getByRole('combobox', { name: 'Select bulk action' })
+		await expect(tags).toBeVisible()
+		await expect(tags).toBeDisabled()
+		await expect(bulkActions).toHaveCount(1)
+		await expect(bulkActions).toBeVisible()
+		await expect(bulkActions).toBeDisabled()
+		await expectEmptyPagination(page)
+
+		await searchInput.fill(snippetName)
+		await expect(snippetRow).toBeVisible()
+		await expect(bulkActions.first()).toBeEnabled()
 		await expect(search.getByRole('button', { name: 'Search' })).toHaveCount(0)
+	})
+
+	test('Shows the toolbar Select all checkbox only in card view', async ({ page }) => {
+		const selectAll = page.getByRole('checkbox', { name: 'Select all items', exact: true })
+		await expect(selectAll).toHaveCount(0)
+
+		try {
+			await switchSnippetView(page, 'Card view')
+			await expect(selectAll).toBeVisible()
+		} finally {
+			await switchSnippetView(page, 'Table view')
+		}
+
+		await expect(selectAll).toHaveCount(0)
 	})
 
 	test('Displays the filtered snippets list for Pro type URLs', async ({ page }) => {
@@ -101,10 +138,10 @@ test.describe('Code Snippets List Page Actions', () => {
 		const bulkActions = page.getByRole('combobox', { name: 'Select bulk action' })
 		await expect(tags).toBeVisible()
 		await expect(tags).toBeDisabled()
-		await expect(bulkActions).toHaveCount(2)
-		await expect(bulkActions.first()).toBeDisabled()
-		await expect(bulkActions.last()).toBeDisabled()
-		await expect(page.getByRole('checkbox', { name: 'Select all items' })).toBeDisabled()
+		await expect(bulkActions).toHaveCount(1)
+		await expect(bulkActions).toBeDisabled()
+		await expect(page.getByRole('checkbox', { name: 'Select all items' })).toHaveCount(0)
+		await expectEmptyPagination(page)
 		await expect(filter).toBeEnabled()
 
 		await filter.press('ArrowDown')
@@ -142,6 +179,7 @@ test.describe('Code Snippets List Page Actions', () => {
 			await expect(bulk).toBeDisabled()
 			await expect(search).toBeVisible()
 			await expect(search).toBeDisabled()
+			await expectEmptyPagination(page)
 
 			await filter.press('ArrowDown')
 			await page.getByRole('option', { name: /PHP Functions/i }).click()

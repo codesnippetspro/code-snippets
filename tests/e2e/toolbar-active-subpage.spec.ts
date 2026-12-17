@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { URLS } from './helpers/constants'
+import { SnippetsTestHelper } from './helpers/SnippetsTestHelper'
+import { SELECTORS, URLS } from './helpers/constants'
+import { wpCli } from './helpers/wpCli'
 import type { Page } from '@playwright/test'
 
 // The manage screen resolves an absent or unrecognised `subpage` to the first
@@ -12,10 +14,8 @@ const CASES = [
 	{ name: 'a named subpage', query: '&subpage=cloud-community', active: 'cloud-community', body: '.cloud-search' },
 ]
 
-// The Settings tab is highlighted by its own page slug rather than a subpage,
-// so it is excluded here.
 const activeSubpageLinks = (page: Page) =>
-	page.locator('.code-snippets-toolbar-lower a.active-link:not(.settings-link)')
+	page.locator('.code-snippets-toolbar-lower a.active-link')
 
 test.describe('Toolbar active subpage', () => {
 	for (const { name, query, active, body } of CASES) {
@@ -28,7 +28,24 @@ test.describe('Toolbar active subpage', () => {
 		})
 	}
 
-	test('no lower-nav tab is highlighted away from the manage screen', async ({ page }) => {
+	test('Snippets stays highlighted when adding and editing a snippet', async ({ page }) => {
+		const name = SnippetsTestHelper.makeUniqueSnippetName('Toolbar')
+		const id = await SnippetsTestHelper.createSnippetViaCli({ name, active: false, type: 'php' })
+
+		try {
+			await page.goto(URLS.ADD_SNIPPET_ADMIN)
+			await expect(page.locator(SELECTORS.TITLE_INPUT)).toBeVisible()
+			await expect(activeSubpageLinks(page)).toHaveText('Snippets')
+
+			await page.goto(`/wp-admin/admin.php?page=edit-snippet&id=${id}`)
+			await expect(page.locator(SELECTORS.TITLE_INPUT)).toHaveValue(name)
+			await expect(activeSubpageLinks(page)).toHaveText('Snippets')
+		} finally {
+			await wpCli(['eval', `\\Code_Snippets\\delete_snippet( ${id} );`])
+		}
+	})
+
+	test('no subpage is highlighted on Settings', async ({ page }) => {
 		await page.goto(URLS.SETTINGS_ADMIN)
 
 		await expect(page.locator('.code-snippets-toolbar-lower')).toBeVisible()

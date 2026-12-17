@@ -150,7 +150,6 @@ const SnippetsView: React.FC<SnippetsViewProps> = ({
 			doAction={doAction}
 			totalPages={pageCount}
 			extraTableNav={extraTableNav}
-			selectAllControl
 			endTableNav={endTableNav}
 			rowClassName={snippet => getRowClassName(snippet, activeByCondition)}
 			noItems={<NoItemsMessage />}
