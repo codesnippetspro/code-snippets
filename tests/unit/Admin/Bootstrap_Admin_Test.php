@@ -161,11 +161,10 @@ class Bootstrap_Admin_Test extends AdminUnitTestCase {
 
 		$this->assertSame( 'Black Friday', $promo['label'] );
 		$this->assertSame( '40% off Pro yearly and lifetime plans', $promo['text'] );
-		$this->assertStringStartsWith(
-			'Also: <a href="https://translatewp.ai/black-friday/" target="_blank" rel="noopener noreferrer">TranslateWP</a> 50% off',
+		$this->assertSame(
+			'Also: <a href="https://translatewp.ai/black-friday/" target="_blank" rel="noopener noreferrer">TranslateWP</a> 50% offalert(1)',
 			$promo['secondary']
 		);
-		$this->assertStringNotContainsString( '<script', $promo['secondary'] );
 		$this->assertSame( 'Claim 40% off', $promo['actionLabel'] );
 	}
 
