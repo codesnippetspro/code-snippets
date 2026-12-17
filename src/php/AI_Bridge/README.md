@@ -71,6 +71,6 @@ Besides the example prompts, the sidebar has:
 
 | Filter | Purpose |
 |---|---|
-| `code_snippets/ai_bridge/show_button` | Whether the button is shown. Default: users with `manage_options` and the Code Snippets capability, outside the network admin. It can hide the button, but not show it to anyone else. |
+| `code_snippets/ai_bridge/show_button` | Whether the button, and with it the sidebar, is shown. Default: shown, except when `CODE_SNIPPETS_PRO` is true. The routes, YOLO install and snippets API stay available either way. It is never shown to a user without `manage_options` and the Code Snippets capability, or in the network admin. |
 | `code_snippets/ai_bridge/plugin_state` | Override detection: `{ installed, active, basename, version }`. |
 | `code_snippets/ai_bridge/install_package` | Install this HTTPS URL or local zip instead of the verified release; an empty string disables installing. |
