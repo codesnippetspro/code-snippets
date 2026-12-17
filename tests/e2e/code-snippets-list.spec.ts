@@ -31,6 +31,16 @@ const clickRowAction = async (row: ReturnType<typeof snippetRowByName>, selector
 	await action.click()
 }
 
+const expectEmptyPagination = async (page: Page) => {
+	const pagination = page.getByRole('navigation', { name: 'Pagination, before the table' })
+	await expect(pagination.getByText('0 items')).toBeVisible()
+	const currentPage = pagination.getByRole('textbox', { name: 'Current Page' })
+	await expect(currentPage).toBeVisible()
+	await expect(currentPage).toBeDisabled()
+	await expect(currentPage).toHaveValue('0')
+	await expect(page.getByRole('navigation', { name: 'Pagination, after the table' })).toHaveCount(0)
+}
+
 test.describe('Code Snippets List Page Actions', () => {
 	let helper: SnippetsTestHelper
 	let snippetName: string
@@ -70,6 +80,7 @@ test.describe('Code Snippets List Page Actions', () => {
 		await expect(bulkActions).toHaveCount(1)
 		await expect(bulkActions).toBeVisible()
 		await expect(bulkActions).toBeDisabled()
+		await expectEmptyPagination(page)
 
 		await searchInput.fill(snippetName)
 		await expect(snippetRow).toBeVisible()
@@ -111,6 +122,7 @@ test.describe('Code Snippets List Page Actions', () => {
 			await expect(bulk).toBeDisabled()
 			await expect(search).toBeVisible()
 			await expect(search).toBeDisabled()
+			await expectEmptyPagination(page)
 
 			await types.getByRole('link', { name: /Functions/i }).click()
 			await expect(tags).toBeEnabled()

@@ -185,9 +185,10 @@ export const TableNav = <K extends Key, A extends string>({
 	...paginationProps
 }: TableNavProps<K, A>) => {
 	const isTop = 'top' === which
+	const showPagination = 0 < totalPages || isTop && 0 === totalItems
 	const hasBulkActions = (isTop || 0 < totalItems) && actions && doAction
 
-	return isTop && Boolean(extraTableNav ?? endTableNav) || hasBulkActions || 0 < totalPages
+	return isTop && Boolean(extraTableNav ?? endTableNav) || hasBulkActions || showPagination
 		? <div className={`tablenav ${which}`}>
 
 			{hasBulkActions && (
@@ -206,10 +207,15 @@ export const TableNav = <K extends Key, A extends string>({
 
 			{isTop ? extraTableNav?.(which) : null}
 
-			{0 < totalPages || isTop && endTableNav
+			{showPagination || isTop && endTableNav
 				? <div className="tablenav-end-group">
-					{0 < totalPages &&
-						<TablePagination {...{ totalPages, totalItems, which, ...paginationProps }} />}
+					{showPagination && (
+						<TablePagination
+							{...paginationProps}
+							which={which}
+							totalItems={totalItems}
+							totalPages={totalPages}
+						/>)}
 					{isTop ? endTableNav?.(which) : null}
 				</div>
 				: null}
