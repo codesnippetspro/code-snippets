@@ -117,5 +117,11 @@ export interface AiBridgeScreenData {
 
 		/** The Plugins screen, where YOLO is updated, or empty without the capability to update it. */
 		update: string
+
+		/**
+		 * Starts connecting the site to YOLO Cloud, as YOLO's own "Connect to YOLO Cloud" button does, or empty when the
+		 * active YOLO has no such step or the person cannot take it.
+		 */
+		cloudConnect: string
 	}
 }

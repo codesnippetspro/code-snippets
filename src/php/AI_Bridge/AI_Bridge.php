@@ -57,6 +57,12 @@ class AI_Bridge {
 	public const DOWNLOAD_HOST = 'yolo-plugin.cloud';
 
 	/**
+	 * Admin action, and nonce action, of YOLO's own "Connect to YOLO Cloud" button, which sends the person to YOLO Cloud
+	 * to approve the connection.
+	 */
+	private const CLOUD_CONNECT_ACTION = 'yolop_cloud_connect';
+
+	/**
 	 * Connection states, from least to most connected.
 	 */
 	public const STATE_NOT_INSTALLED = 'not_installed';
@@ -715,6 +721,28 @@ class AI_Bridge {
 	}
 
 	/**
+	 * Where connecting this site to YOLO Cloud starts, as YOLO's own "Connect to YOLO Cloud" button does, or an empty
+	 * string when the active YOLO has no such step or the person cannot take it.
+	 *
+	 * @return string
+	 */
+	private function get_cloud_connect_url(): string {
+		if ( ! $this->has_api() || ! has_action( 'admin_post_' . self::CLOUD_CONNECT_ACTION ) || ! current_user_can( 'manage_options' ) ) {
+			return '';
+		}
+
+		return esc_url_raw(
+			add_query_arg(
+				[
+					'action'   => self::CLOUD_CONNECT_ACTION,
+					'_wpnonce' => wp_create_nonce( self::CLOUD_CONNECT_ACTION ),
+				],
+				admin_url( 'admin-post.php' )
+			)
+		);
+	}
+
+	/**
 	 * Whether the active YOLO saves and switches on snippets through this plugin's API. Earlier releases only read
 	 * snippets, so the sidebar does not promise more.
 	 *
@@ -763,6 +791,7 @@ class AI_Bridge {
 				'downloadHost' => self::DOWNLOAD_HOST,
 				'upload'       => current_user_can( 'install_plugins' ) ? esc_url_raw( self_admin_url( 'plugin-install.php?tab=upload' ) ) : '',
 				'update'       => current_user_can( 'update_plugins' ) ? esc_url_raw( self_admin_url( 'plugins.php' ) ) : '',
+				'cloudConnect' => $this->get_cloud_connect_url(),
 			],
 		];
 	}

@@ -3,6 +3,7 @@ import { __, sprintf } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useId, useState } from 'react'
 import { CopyToClipboardButton } from '../../common/CopyToClipboardButton'
+import { YoloLogo } from '../../common/icons/YoloLogo'
 import { getAiApps } from './apps'
 import { InstallConsentDialog } from './InstallConsentDialog'
 import type { ReactNode } from 'react'
@@ -197,6 +198,12 @@ const PickAppBody: React.FC<{ controller: ConnectAiController }> = ({ controller
 						<span className={`cs-connect-ai-app__logo cs-connect-ai-app__logo--${id}`}>{logo}</span>
 						<span className="cs-connect-ai-app__name">{name}</span>
 					</button>)}
+
+				{data.urls.cloudConnect &&
+					<ExternalLink url={data.urls.cloudConnect} className="cs-connect-ai-app cs-connect-ai-app--link">
+						<span className="cs-connect-ai-app__logo"><YoloLogo /></span>
+						<span className="cs-connect-ai-app__name">{__('YOLO AI', 'code-snippets')}</span>
+					</ExternalLink>}
 			</div>
 
 			{usesAddress || 'address' !== app.method
