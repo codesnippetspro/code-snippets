@@ -89,7 +89,8 @@ const status = (baseURL: string, {
 		download: 'https://yolo-plugin.cloud/download/yolo',
 		downloadHost: 'yolo-plugin.cloud',
 		upload: `${baseURL}/wp-admin/plugin-install.php?tab=upload`,
-		update: `${baseURL}/wp-admin/plugins.php`
+		update: `${baseURL}/wp-admin/plugins.php`,
+		cloudConnect: `${baseURL}/wp-admin/admin-post.php?action=yolop_cloud_connect&_wpnonce=0123456789`
 	}
 })
 
@@ -447,5 +448,14 @@ test.describe('Connect your AI with YOLO', () => {
 			await expect(page.getByRole('link', { name: 'Open YOLO setup' })).toHaveAttribute('href', new RegExp(`yolop_app=${app}$`))
 			await expect(page.locator('.cs-connect-ai-address')).toHaveCount(0)
 		}
+	})
+
+	test('starts connecting YOLO Cloud from the YOLO AI app in a new tab', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', { state: 'not_connected' })
+
+		const yolo = page.getByRole('link', { name: /^YOLO AI/ })
+		await expect(yolo).toHaveAttribute('href', /\/wp-admin\/admin-post\.php\?action=yolop_cloud_connect&_wpnonce=/)
+		await expect(yolo).toHaveAttribute('target', '_blank')
+		await expect(yolo).toHaveAttribute('rel', 'noopener noreferrer')
 	})
 })

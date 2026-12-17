@@ -154,6 +154,45 @@ class AI_Bridge_Yolo_Api_Test extends UnitTestCase {
 	}
 
 	/**
+	 * Connecting to YOLO Cloud starts at YOLO's own admin action, with the nonce YOLO checks, when YOLO handles it.
+	 *
+	 * @return void
+	 */
+	public function test_links_to_yolo_cloud_connect_when_yolo_handles_it(): void {
+		$this->assertSame( '', $this->bridge->get_screen_data()['urls']['cloudConnect'] );
+
+		add_action( 'admin_post_yolop_cloud_connect', '__return_null' );
+		$url = $this->bridge->get_screen_data()['urls']['cloudConnect'];
+		remove_all_actions( 'admin_post_yolop_cloud_connect' );
+
+		$this->assertStringStartsWith( admin_url( 'admin-post.php?' ), $url );
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		$this->assertSame( 'yolop_cloud_connect', $query['action'] );
+		$this->assertSame( 1, wp_verify_nonce( $query['_wpnonce'], 'yolop_cloud_connect' ) );
+	}
+
+	/**
+	 * There is no YOLO Cloud link without YOLO's PHP API, or for someone YOLO would turn away.
+	 *
+	 * @return void
+	 */
+	public function test_no_yolo_cloud_link_without_the_api_or_capability(): void {
+		add_action( 'admin_post_yolop_cloud_connect', '__return_null' );
+
+		$this->api->available = false;
+		$without_api = $this->bridge->get_screen_data()['urls']['cloudConnect'];
+
+		$this->api->available = true;
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+		$without_capability = $this->bridge->get_screen_data()['urls']['cloudConnect'];
+
+		remove_all_actions( 'admin_post_yolop_cloud_connect' );
+
+		$this->assertSame( '', $without_api );
+		$this->assertSame( '', $without_capability );
+	}
+
+	/**
 	 * YOLO changes snippets, through this plugin's API, from version 1.0.1; before that it only reads them.
 	 *
 	 * @return void
