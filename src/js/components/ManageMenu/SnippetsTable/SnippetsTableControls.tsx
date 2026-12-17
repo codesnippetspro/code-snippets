@@ -5,6 +5,7 @@ import { useSnippetsList } from '../../../hooks/useSnippetsList'
 import { handleUnknownError } from '../../../utils/errors'
 import { REST_BASES } from '../../../utils/restAPI'
 import { buildUrl } from '../../../utils/urls'
+import { SnippetTypeSelect } from '../../common/SnippetTypeSelect'
 import { SubmitButton } from '../../common/SubmitButton'
 import { SearchArea } from './SnippetsTableSearch'
 import { useFilteredSnippets } from './WithFilteredSnippetsContext'
@@ -78,6 +79,21 @@ const ClearRecentlyActiveButton: React.FC = () => {
 		: null
 }
 
+const FilterByTypeControl = () => {
+	const { currentType, setCurrentType } = useSnippetsFilters()
+
+	return (
+		<div className="alignleft actions">
+			<SnippetTypeSelect
+				label={__('Filter snippets by type', 'code-snippets')}
+				value={currentType}
+				onChange={setCurrentType}
+				onSelectAll={() => setCurrentType()}
+			/>
+		</div>
+	)
+}
+
 interface FilterByTagControlProps {
 	visibleSnippets: Snippet[]
 }
@@ -93,24 +109,26 @@ const FilterByTagControl: React.FC<FilterByTagControlProps> = ({ visibleSnippets
 		}, new Set<string>()),
 		[visibleSnippets])
 
-	return 0 < tagsList.size
-		? <div className="alignleft actions">
+	return (
+		<div className="alignleft actions">
 			<label htmlFor={tagFilterId} className="screen-reader-text">
 				{__('Filter snippets by tag', 'code-snippets')}
 			</label>
 			<select
 				id={tagFilterId}
 				name="tag"
-				value={currentTag}
+				value={currentTag ?? ''}
+				disabled={0 === tagsList.size}
 				aria-label={__('Filter snippets by tag', 'code-snippets')}
 				onChange={event => setCurrentTag(event.target.value)}
 			>
 				<option value="">{__('All Tags', 'code-snippets')}</option>
+				{currentTag && !tagsList.has(currentTag) && <option value={currentTag}>{currentTag}</option>}
 				{[...tagsList].map(tag =>
 					<option key={tag} value={tag}>{tag}</option>)}
 			</select>
 		</div>
-		: null
+	)
 }
 
 export interface SnippetsTableNavigationProps {
@@ -123,6 +141,7 @@ export const SnippetsTableNavigation: React.FC<SnippetsTableNavigationProps> = (
 	visibleSnippets
 }) =>
 	<>
+		{'top' === which && <FilterByTypeControl />}
 		{'top' === which && <FilterByTagControl visibleSnippets={visibleSnippets} />}
 		<ClearRecentlyActiveButton />
 		{'top' === which && <SearchArea />}

@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { expect, test } from '@playwright/test'
 import { DEFAULT_E2E_SNIPPET_BASE_NAME, SnippetsTestHelper } from './helpers/SnippetsTestHelper'
-import { SELECTORS, TIMEOUTS } from './helpers/constants'
+import { SELECTORS, TIMEOUTS, URLS } from './helpers/constants'
 import type { Page, Route } from '@playwright/test'
 
 // The view preference saves through an optimistic background request, so wait
@@ -61,7 +61,98 @@ test.describe('Code Snippets List Page Actions', () => {
 		await expect(snippetRow).toBeVisible()
 		await searchInput.fill(`${snippetName}-does-not-exist`)
 		await expect(snippetRow).toBeHidden()
+		await expect(searchInput).toBeEnabled()
 		await expect(search.getByRole('button', { name: 'Search' })).toHaveCount(0)
+	})
+
+	test('Displays the filtered snippets list for Pro type URLs', async ({ page }) => {
+		const cssName = SnippetsTestHelper.makeUniqueSnippetName()
+		await SnippetsTestHelper.createSnippetViaCli({ name: cssName, active: false, type: 'css' })
+
+		try {
+			for (const type of ['css', 'js', 'cond']) {
+				await page.goto(`${URLS.SNIPPETS_ADMIN}&subpage=snippets&type=${type}`)
+				await expect(page.getByRole('heading', { level: 1, name: 'Local Snippets', exact: true })).toBeVisible()
+				await expect(page.getByRole('combobox', { name: 'Filter snippets by type' })).toBeVisible()
+				await expect(page.getByRole('searchbox', { name: 'Search Snippets:' })).toBeVisible()
+				await expect(snippetRowByName(page, snippetName)).toBeHidden()
+				await expect(snippetRowByName(page, cssName)).toBeVisible({ visible: 'css' === type })
+			}
+		} finally {
+			await helper.cleanupSnippet(cssName)
+		}
+	})
+
+	test('Filters by type from the dropdown while preserving the search query', async ({ page }) => {
+		const filter = page.getByRole('combobox', { name: 'Filter snippets by type' })
+		await expect(page.locator('.snippet-type-nav-wrapper')).toHaveCount(0)
+		const search = page.getByRole('searchbox', { name: 'Search Snippets:' })
+		const row = page.getByRole('row', { name: new RegExp(snippetName) })
+
+		await search.fill(snippetName)
+		await expect(row).toBeVisible()
+		await filter.press('ArrowDown')
+		await expect(page.getByRole('option', { name: /CSS Styles Pro/i })).toBeVisible()
+		await page.getByRole('option', { name: /HTML Content/i }).click()
+		await expect(page).toHaveURL(/[?&]type=html(?:&|$)/)
+		await expect(page.getByRole('heading', { level: 1, name: 'Local Snippets', exact: true })).toBeVisible()
+		await expect(row).toBeHidden()
+		const tags = page.getByRole('combobox', { name: 'Filter snippets by tag' })
+		const bulkActions = page.getByRole('combobox', { name: 'Select bulk action' })
+		await expect(tags).toBeVisible()
+		await expect(tags).toBeDisabled()
+		await expect(bulkActions).toHaveCount(2)
+		await expect(bulkActions.first()).toBeDisabled()
+		await expect(bulkActions.last()).toBeDisabled()
+		await expect(page.getByRole('checkbox', { name: 'Select all items' })).toBeDisabled()
+		await expect(filter).toBeEnabled()
+
+		await filter.press('ArrowDown')
+		await page.getByRole('option', { name: /PHP Functions/i }).click()
+		await expect(page.locator(SELECTORS.SNIPPET_TYPE_SELECT)).toHaveText(/php/i)
+		await expect(page.getByRole('heading', { level: 1, name: 'Local Snippets', exact: true })).toBeVisible()
+		await expect(search).toHaveValue(snippetName)
+		await expect(row).toBeVisible()
+		await expect(bulkActions.first()).toBeEnabled()
+
+		await filter.press('ArrowDown')
+		await page.getByRole('option', { name: 'All Types' }).click()
+		await expect(page).not.toHaveURL(/[?&]type=/)
+		await expect(page.getByRole('heading', { level: 1, name: 'Local Snippets', exact: true })).toBeVisible()
+	})
+
+	test('Card view keeps the selected tag visible when a type has no matches', async ({ page }) => {
+		const name = SnippetsTestHelper.makeUniqueSnippetName()
+		const tag = `filter-${Date.now()}`
+		await SnippetsTestHelper.createSnippetViaCli({ name, active: false, type: 'php', tags: [tag] })
+
+		try {
+			await helper.navigateToSnippetsAdmin()
+			await switchSnippetView(page, 'Card view')
+			const filter = page.getByRole('combobox', { name: 'Filter snippets by type' })
+			const tags = page.getByRole('combobox', { name: 'Filter snippets by tag' })
+			const bulk = page.getByRole('combobox', { name: 'Select bulk action' }).first()
+			const search = page.getByRole('searchbox', { name: 'Search Snippets:' })
+			await tags.selectOption(tag)
+			await filter.press('ArrowDown')
+			await page.getByRole('option', { name: /HTML Content/i }).click()
+			await expect(tags).toBeVisible()
+			await expect(tags).toBeDisabled()
+			await expect(tags).toHaveValue(tag)
+			await expect(bulk).toBeDisabled()
+			await expect(search).toBeVisible()
+			await expect(search).toBeDisabled()
+
+			await filter.press('ArrowDown')
+			await page.getByRole('option', { name: /PHP Functions/i }).click()
+			await expect(tags).toBeEnabled()
+			await expect(tags).toHaveValue(tag)
+			await expect(bulk).toBeEnabled()
+			await expect(search).toBeEnabled()
+		} finally {
+			await switchSnippetView(page, 'Table view')
+			await helper.cleanupSnippet(name)
+		}
 	})
 
 	test('Card action popovers let keyboard focus continue through the document', async ({ page }) => {

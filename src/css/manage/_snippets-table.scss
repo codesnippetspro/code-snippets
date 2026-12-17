@@ -348,6 +348,10 @@
 .snippets-list-view .tablenav {
 	block-size: auto;
 	margin-block-end: 16px;
+
+	.snippet-type-container {
+		--cs-snippet-type-height: var(--cs-control-height);
+	}
 }
 
 .snippets-search-subtitle {

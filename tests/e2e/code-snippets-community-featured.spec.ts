@@ -120,6 +120,39 @@ test.describe('Community Cloud Featured Snippets', () => {
 		}
 	})
 
+	test('Filters by available Cloud type IDs and clears the type without losing the category', async ({ page }) => {
+		const requests: URLSearchParams[] = []
+		await page.route(isFeaturedRequest, route => {
+			requests.push(new URL(route.request().url()).searchParams)
+			return route.fulfill({
+				json: {
+					...makeFeaturedResponse(),
+					available_filters: {
+						categories: [{ id: 7, name: 'Admin' }],
+						types: [{ id: 42, name: 'Javascript' }, { id: 2, name: 'PHP' }]
+					}
+				}
+			})
+		})
+
+		await page.goto(`${URLS.CLOUD_COMMUNITY_ADMIN}&category=7&paged=2`)
+		const picker = page.getByRole('combobox', { name: 'Snippet Type' })
+		await picker.press('ArrowDown')
+		await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
+			'All Types', /php.*Functions/i, /js.*Scripts.*Pro/i
+		])
+		await page.getByRole('option', { name: /JS Scripts Pro/i }).click()
+		await expect.poll(() => requests.at(-1)?.get('type')).toBe('42')
+		await expect(page).toHaveURL(/[?&]type=42(?:&|$)/)
+		expect(requests.at(-1)?.get('page')).toBe('1')
+
+		await picker.press('ArrowDown')
+		await page.getByRole('option', { name: 'All Types' }).click()
+		await expect.poll(() => requests.at(-1)?.get('type')).toBeNull()
+		await expect(page).not.toHaveURL(/[?&]type=/)
+		expect(requests.at(-1)?.get('category')).toBe('7')
+	})
+
 	test('Search overrides featured heading', async ({ page }) => {
 		await openCommunityCloud(page)
 
