@@ -14,7 +14,7 @@ The Snippets screen shows a **Connect your AI** button that opens a sidebar for 
   `yolop_undo_change()`, `yolop_get_setup_steps()`). It is used only when `YOLOP_PHP_API_VERSION` has major version 1;
   any other YOLO, including releases before 1.0, puts the sidebar in the `needs_update` state, which links to the
   Plugins screen. An error from YOLO, such as `yolop_api_not_ready`, is shown in the sidebar. Nothing else of YOLO's
-  is read: no classes, tables or options. Links to YOLO's screens are the `setup_url` and `activity_url` its status
+  is read: no classes, tables or options; the one action of YOLO's this plugin links to is described under YOLO Cloud below. Links to YOLO's screens are the `setup_url` and `activity_url` its status
   gives, and its version comes from WordPress's list of plugins.
 - `REST_API\AI_Bridge\AI_Bridge_REST_Controller` serves `code-snippets/v1/ai-bridge/status`, `install`, `activate`,
   `undo` (`POST` with `opId`) and `last-crash` (`DELETE` dismisses the last snippet error). `status`, `undo` and
@@ -39,6 +39,10 @@ screen while the button is shown (`yolop_show_first_run_notice`).
   Codex) open YOLO's setup for that app. Without sign-in, the sidebar sends the person to
   YOLO's setup to connect with a key. Links are used only when they point into this site's admin. While a connection
   waits for its first call, the sidebar says so.
+- **YOLO Cloud**: a **YOLO AI** app beside the others opens, in a new tab, the same `admin-post.php` action as YOLO's
+  own **Connect to YOLO Cloud** button (`yolop_cloud_connect`, with a nonce for that action), which sends the person
+  to YOLO Cloud to approve the connection. It is offered only while YOLO's PHP API is available, YOLO handles that
+  action, and the person has `manage_options`, as YOLO requires.
 - **Activity**: the last changes, each with an **Undo** button, or a reason when YOLO cannot undo it from here. The
   sidebar undoes a change through its own `undo` route, which checks the ID and calls `yolop_undo_change()`; YOLO's
   notes about the undo are shown with the result.
