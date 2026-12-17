@@ -34,12 +34,20 @@ const managePageSlug = window.CODE_SNIPPETS?.urls.manage
 	? new URL(window.CODE_SNIPPETS.urls.manage).searchParams.get('page')
 	: null
 
-// The manage screen resolves an absent or unrecognised `subpage` to the first subpage, so
-// mirror that fallback here — comparing against the raw param would leave every lower-nav
-// tab inactive on the default Snippets view, which is where the page opens.
-const activeSubpage = searchParams.get('page') === managePageSlug
-	? fetchConstQueryParam('subpage', SUBPAGES) ?? SUBPAGES[0]
-	: null
+const getActiveSubpage = (): SubpageName | null => {
+	const page = searchParams.get('page')
+
+	if ('add-snippet' === page || 'edit-snippet' === page) {
+		return 'snippets'
+	}
+
+	// The manage screen falls back to the first subpage for missing or unknown values.
+	return page === managePageSlug
+		? fetchConstQueryParam('subpage', SUBPAGES) ?? SUBPAGES[0]
+		: null
+}
+
+const activeSubpage = getActiveSubpage()
 
 const isCurrentPage = (url: string): boolean => {
 	const pageSlug = new URL(url).searchParams.get('page')
