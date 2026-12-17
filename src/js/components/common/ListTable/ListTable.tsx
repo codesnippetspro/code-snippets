@@ -128,7 +128,6 @@ export interface ListTableProps<T, K extends Key, A extends string> extends List
 	ListTableRowsProps<T, K> {
 	items: T[]
 	beforeTable?: ReactNode
-	selectAllControl?: boolean
 
 	/** Column and direction to sort by before the reader touches a heading. */
 	initialSort?: { columnId: string, direction: ListTableSortDirection }
@@ -181,7 +180,6 @@ export interface PartialDataListTableProps<T, K extends Key, A extends string>
 	currentPage: number
 	visibleItems: T[]
 	beforeTable?: ReactNode
-	selectAllControl?: boolean
 	setSortColumn: (column: ListTableColumn<T> | undefined) => void
 	sortDirection?: ListTableSortDirection
 	setCurrentPage: (page: number) => void
@@ -204,7 +202,6 @@ export const PartialDataListTable = <T, K extends Key, A extends string>({
 	visibleItems,
 	sortDirection = 'asc',
 	extraTableNav,
-	selectAllControl,
 	setCurrentPage,
 	pageSearchParam,
 	...tableBorderProps
@@ -215,7 +212,6 @@ export const PartialDataListTable = <T, K extends Key, A extends string>({
 		<TableNavigation
 			totalItems={totalItems}
 			selected={getVisibleSelected(visibleItems, getKey, selected)}
-			selectAllKeys={selectAllControl ? visibleItems.map(getKey) : undefined}
 			{...{ actions, doAction, extraTableNav, endTableNav, disabled, currentPage, totalPages }}
 			{...{ pageSearchParam, setSelected, setCurrentPage }}
 		>
