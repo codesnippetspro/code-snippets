@@ -24,7 +24,7 @@ import { KebabMenu, KebabMenuLink } from './KebabMenu'
 import { PromoBanner } from './PromoBanner'
 import { UniversalSearch } from './UniversalSearch/UniversalSearch'
 import { UpsellDialog } from './UpsellDialog'
-import type { PropsWithChildren, SVGProps } from 'react'
+import type { PropsWithChildren, ReactNode, SVGProps } from 'react'
 
 installTooltipPositioning()
 
@@ -145,7 +145,12 @@ const UpgradeButton: React.FC<UpgradeButtonProps> = ({ onClick }) =>
 		</button>
 	</li>
 
-const UpperNav: React.FC = () => {
+interface ToolbarProps {
+	/** Controls shown at the inline-end edge of the upper row, for the current screen only. */
+	actions?: ReactNode
+}
+
+const UpperNav: React.FC<ToolbarProps> = ({ actions }) => {
 	const [isUpsellDialogOpen, setIsUpsellDialogOpen] = useState(false)
 
 	return (
@@ -164,12 +169,15 @@ const UpperNav: React.FC = () => {
 
 			<nav className="toolbar-actions" aria-label={__('Main links', 'code-snippets')}>
 				<ul className="toolbar-actions-list">
-					{shouldShowUpsell() && <UpgradeButton onClick={() => setIsUpsellDialogOpen(true)} />}
+					{/* Screen actions take the upgrade button's place, so the two do not crowd the upper row. */}
+					{shouldShowUpsell() && !actions && <UpgradeButton onClick={() => setIsUpsellDialogOpen(true)} />}
 					<DocsLink />
 					<SettingsLink />
 					<MoreMenu />
 				</ul>
 			</nav>
+
+			{actions && <div className="code-snippets-toolbar-actions">{actions}</div>}
 
 			<UpsellDialog isOpen={isUpsellDialogOpen} setIsOpen={setIsUpsellDialogOpen} />
 		</div>
@@ -254,9 +262,9 @@ const LowerNav = () =>
 		</nav>
 	</div>
 
-export const Toolbar = () =>
+export const Toolbar: React.FC<ToolbarProps> = ({ actions }) =>
 	<div className="code-snippets-toolbar">
 		<PromoBanner />
-		<UpperNav />
+		<UpperNav actions={actions} />
 		<LowerNav />
 	</div>

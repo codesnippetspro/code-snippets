@@ -1,0 +1,1987 @@
+// "Connect your AI": the toolbar button on the Manage screen and the YOLO sidebar it opens.
+// Styled after YOLO's own admin screens: navy and orange, Plus Jakarta Sans at
+// heavy weights with tight tracking, white cards with large rounded corners.
+
+:root {
+	--cs-yolo-navy: #080f35;
+	--cs-yolo-navy-soft: #0b1033;
+	--cs-yolo-orange: #ff7810;
+	--cs-yolo-ink: #080f35;
+	--cs-yolo-muted: #4a5068;
+	--cs-yolo-line: #e3e6ef;
+	--cs-yolo-surface: #f8fafd;
+	--cs-yolo-peach: #ffefe3;
+	--cs-yolo-amber: #f5b72b;
+	--cs-yolo-amber-surface: #fff6dc;
+	--cs-yolo-amber-ink: #5c3b00;
+	--cs-yolo-green: #1a8a4a;
+	--cs-yolo-green-surface: #e7f6ec;
+	--cs-yolo-green-ink: #0f5c30;
+	--cs-yolo-link: #1f4fb5;
+	--cs-yolo-panel: #f4f5fa;
+	--cs-yolo-ring: #c9ccdb;
+	--cs-yolo-dash: #aeb3c8;
+	--cs-yolo-blue: #3f57e1;
+	--cs-yolo-blue-surface: #eef1fd;
+	--cs-yolo-purple: #7b12ad;
+	--cs-yolo-purple-surface: #f5edfb;
+	--cs-yolo-gradient: linear-gradient(90deg, #fc7101, #ff4848 45%, #e1049e 70%, #5b01a6);
+	--cs-yolo-card-radius: 20px;
+	--cs-yolo-font: 'Plus Jakarta Sans', -apple-system, blinkmacsystemfont, 'Segoe UI', roboto, sans-serif;
+	--cs-yolo-sidebar-inline-size: min(500px, 100vw);
+}
+
+// The button sits at the inline-end edge of the toolbar's upper row.
+.code-snippets-toolbar-actions {
+	display: flex;
+	flex: none;
+	align-items: center;
+}
+
+/* Toolbar button */
+
+// White like the other toolbar controls, with a thin border in YOLO's colours that slowly turns, so it is noticed
+// without shouting. Setup progress is carried by the dot, which pulses until an AI app is connected.
+@property --cs-connect-ai-angle {
+	syntax: '<angle>';
+	inherits: false;
+	initial-value: 0deg;
+}
+
+@keyframes cs-connect-ai-turn {
+	to {
+		--cs-connect-ai-angle: 360deg;
+	}
+}
+
+@keyframes cs-connect-ai-pulse {
+	0% {
+		box-shadow: 0 0 0 0 var(--cs-connect-ai-dot);
+	}
+
+	70%,
+	100% {
+		box-shadow: 0 0 0 7px transparent;
+	}
+}
+
+.cs-connect-ai-trigger {
+	// One band of colour, shading in and out of the plain border, travels around the button.
+	--cs-connect-ai-base: var(--cs-color-border);
+	--cs-connect-ai-glow: conic-gradient(
+		from var(--cs-connect-ai-angle),
+		var(--cs-connect-ai-base) 0deg 150deg,
+		var(--cs-yolo-amber) 200deg,
+		var(--cs-yolo-orange) 235deg,
+		#ff4f8b 270deg,
+		#7a5cf5 305deg,
+		#2f6fd6 335deg,
+		var(--cs-connect-ai-base) 360deg
+	);
+	--cs-connect-ai-shade: conic-gradient(
+		from var(--cs-connect-ai-angle),
+		transparent 0deg 150deg,
+		var(--cs-yolo-amber) 200deg,
+		var(--cs-yolo-orange) 235deg,
+		#ff4f8b 270deg,
+		#7a5cf5 305deg,
+		#2f6fd6 335deg,
+		transparent 360deg
+	);
+
+	display: inline-flex;
+	position: relative;
+	isolation: isolate;
+	align-items: center;
+	gap: 9px;
+	min-block-size: 42px;
+	padding-block: 4px;
+	padding-inline: 16px 5px;
+	border: 2px solid transparent;
+	border-radius: 999px;
+	background:
+		linear-gradient(#fff, #fff) padding-box,
+		var(--cs-connect-ai-glow) border-box;
+	color: var(--cs-color-text);
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+	cursor: pointer;
+	box-shadow: 0 1px 3px rgb(8 15 53 / 8%);
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+	animation: cs-connect-ai-turn 5s linear infinite;
+
+	// The band's colours, blurred, as a soft shade that travels with it.
+	&::before {
+		position: absolute;
+		z-index: -1;
+		inset: -2px;
+		border-radius: inherit;
+		background: var(--cs-connect-ai-shade);
+		filter: blur(6px);
+		opacity: 0.45;
+		content: '';
+		transition: opacity 0.15s ease;
+		animation: inherit;
+	}
+
+	// A white fill over the shade, under the label, so the shade shows only outside the border.
+	&::after {
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		border-radius: inherit;
+		background: #fff;
+		content: '';
+	}
+
+	&:hover {
+		transform: translateY(-1px);
+		box-shadow: 0 3px 10px rgb(8 15 53 / 12%);
+
+		&::before {
+			opacity: 0.7;
+		}
+	}
+
+	&:active {
+		transform: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 4px;
+	}
+
+	// Once connected, the band travels more slowly and its shade is softer.
+	&--success {
+		animation-duration: 8s;
+
+		&::before {
+			opacity: 0.3;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+		animation: none;
+
+		&::before {
+			animation: none;
+		}
+
+		&:hover {
+			transform: none;
+		}
+	}
+}
+
+.cs-connect-ai-trigger__logos {
+	display: inline-flex;
+}
+
+.cs-connect-ai-trigger__logo {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 28px;
+	block-size: 28px;
+	border: 1px solid var(--cs-color-border-subtle);
+	border-radius: 50%;
+	background: #fff;
+	color: #000;
+	box-sizing: border-box;
+	position: relative;
+
+	& + & {
+		margin-inline-start: -8px;
+	}
+
+	// The logos overlap, the first on top of the next.
+	&:nth-child(1) {
+		z-index: 3;
+	}
+
+	&:nth-child(2) {
+		z-index: 2;
+	}
+
+	&:nth-child(3) {
+		z-index: 1;
+	}
+
+	svg {
+		inline-size: 16px;
+		block-size: 16px;
+	}
+}
+
+.cs-connect-ai-trigger__dot {
+	--cs-connect-ai-dot: rgb(255 120 16 / 70%);
+
+	flex: none;
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: var(--cs-yolo-orange);
+	animation: cs-connect-ai-pulse 1.8s ease-out infinite;
+
+	.cs-connect-ai-trigger--progress & {
+		--cs-connect-ai-dot: rgb(245 183 43 / 70%);
+
+		background: var(--cs-yolo-amber);
+	}
+
+	.cs-connect-ai-trigger--success & {
+		background: var(--cs-color-success);
+		box-shadow: 0 0 6px var(--cs-color-success);
+		animation: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+// On narrow screens the button keeps its logos and dot; its label stays as the accessible name.
+@media (width <= 960px) {
+	.cs-connect-ai-trigger {
+		padding-inline-start: 10px;
+	}
+
+	.cs-connect-ai-trigger__label {
+		display: none;
+	}
+}
+
+/* Sidebar frame */
+
+.cs-connect-ai-overlay.components-modal__screen-overlay {
+	display: flex;
+	justify-content: flex-end;
+	align-items: stretch;
+	background: rgb(8 15 53 / 35%);
+
+	.admin-bar & {
+		inset-block-start: 32px;
+
+		@media screen and (width <= 782px) {
+			inset-block-start: 46px;
+		}
+	}
+}
+
+.components-modal__frame.cs-connect-ai-sidebar {
+	margin: 0;
+	margin-inline-start: auto;
+	inline-size: var(--cs-yolo-sidebar-inline-size);
+	max-inline-size: 100%;
+	block-size: 100%;
+	max-block-size: 100%;
+	border-radius: 0;
+	background: linear-gradient(160deg, #fff 0%, var(--cs-yolo-surface) 45%, #eef3fb 100%);
+	box-shadow: -12px 0 40px rgb(8 15 53 / 18%);
+	animation: cs-connect-ai-slide-in 0.22s ease-out;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+
+	.components-modal__content {
+		margin: 0;
+		padding: 0;
+	}
+}
+
+@keyframes cs-connect-ai-slide-in {
+	from {
+		transform: translateX(calc(40px * var(--cs-direction-multiplier)));
+		opacity: 0;
+	}
+
+	to {
+		transform: none;
+		opacity: 1;
+	}
+}
+
+/* Sidebar content */
+
+.cs-connect-ai {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	padding-block: 24px 28px;
+	padding-inline: 26px;
+	font-family: var(--cs-yolo-font);
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--cs-yolo-ink);
+
+	p {
+		margin: 0;
+		font-size: inherit;
+		line-height: inherit;
+	}
+
+	h2,
+	h3,
+	h4 {
+		margin: 0;
+		font-family: var(--cs-yolo-font);
+		color: var(--cs-yolo-ink);
+	}
+}
+
+.cs-connect-ai__top {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.cs-connect-ai__logo {
+	inline-size: 120px;
+	block-size: auto;
+}
+
+.cs-connect-ai__close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 36px;
+	block-size: 36px;
+	margin-inline-start: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--cs-yolo-muted);
+	cursor: pointer;
+
+	&:hover {
+		background: rgb(8 15 53 / 6%);
+		color: var(--cs-yolo-ink);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+	}
+}
+
+.cs-connect-ai__hero {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.cs-connect-ai__headline.cs-connect-ai__headline {
+	margin-block: 6px 10px;
+	font-size: 27px;
+	font-weight: 800;
+	line-height: 1.12;
+	letter-spacing: -0.035em;
+}
+
+.cs-connect-ai__description {
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai__robot {
+	flex: none;
+	inline-size: 84px;
+	block-size: auto;
+	margin-block-start: 18px;
+
+	@media screen and (width <= 480px) {
+		display: none;
+	}
+}
+
+.cs-connect-ai-eyebrow {
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--cs-yolo-muted);
+
+	&--plain {
+		font-size: 13px;
+		font-weight: 600;
+		letter-spacing: 0;
+		text-transform: none;
+	}
+}
+
+/* Status pill and banner */
+
+.cs-connect-ai-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding-block: 5px;
+	padding-inline: 12px;
+	border-radius: 999px;
+	font-size: 13px;
+	font-weight: 700;
+
+	&--alert {
+		background: var(--cs-yolo-orange);
+		color: var(--cs-yolo-navy);
+	}
+
+	&--progress {
+		background: var(--cs-yolo-amber-surface);
+		color: var(--cs-yolo-amber-ink);
+	}
+
+	&--success {
+		background: var(--cs-yolo-green-surface);
+		color: var(--cs-yolo-green-ink);
+	}
+}
+
+.cs-connect-ai-pill__dot {
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: currentcolor;
+
+	.cs-connect-ai-pill--progress & {
+		background: var(--cs-yolo-amber);
+	}
+
+	.cs-connect-ai-pill--success & {
+		background: var(--cs-yolo-green);
+	}
+}
+
+.cs-connect-ai-banner {
+	padding-block: 14px;
+	padding-inline: 20px;
+	border: 1px solid;
+	border-inline-start-width: 6px;
+	border-radius: 14px;
+
+	&--alert {
+		padding-block: 18px;
+		background: var(--cs-yolo-peach);
+		border-color: #ffc89e;
+		border-inline-start-color: var(--cs-yolo-orange);
+		box-shadow: 0 6px 20px rgb(255 120 16 / 14%);
+	}
+
+	&--progress {
+		background: var(--cs-yolo-amber-surface);
+		border-color: #f7dd94;
+		border-inline-start-color: var(--cs-yolo-amber);
+	}
+
+	&--success {
+		background: var(--cs-yolo-green-surface);
+		border-color: #b9e2c7;
+		border-inline-start-color: var(--cs-yolo-green);
+	}
+}
+
+.cs-connect-ai-banner__title.cs-connect-ai-banner__title {
+	font-size: 15px;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+
+	.cs-connect-ai-banner--alert & {
+		font-size: 17px;
+	}
+}
+
+/* Sections and cards */
+
+.cs-connect-ai-section {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.cs-connect-ai-section__header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.cs-connect-ai .cs-connect-ai-section__heading {
+	font-size: 19px;
+	font-weight: 800;
+	letter-spacing: -0.025em;
+}
+
+.cs-connect-ai-card {
+	margin: 0;
+	padding: 0;
+	background: #fff;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: var(--cs-yolo-card-radius);
+	box-shadow: 0 1px 2px rgb(8 15 53 / 4%);
+}
+
+.cs-connect-ai-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--cs-yolo-ink);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+
+	&:hover {
+		color: var(--cs-yolo-link);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+		box-shadow: none;
+	}
+}
+
+.cs-connect-ai-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-block-size: 44px;
+	padding-block: 10px;
+	padding-inline: 22px;
+	border: 1.5px solid var(--cs-yolo-navy);
+	border-radius: 999px;
+	font-family: var(--cs-yolo-font);
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+
+	&--dark {
+		background: var(--cs-yolo-navy);
+		color: #fff;
+
+		&:hover,
+		&:focus {
+			background: var(--cs-yolo-navy-soft);
+			color: #fff;
+		}
+	}
+
+	&--outline {
+		background: #fff;
+		color: var(--cs-yolo-navy);
+
+		&:hover,
+		&:focus {
+			background: var(--cs-yolo-surface);
+			color: var(--cs-yolo-navy);
+		}
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+	}
+
+	&:disabled {
+		cursor: wait;
+		opacity: 0.7;
+	}
+}
+
+/* Setup steps */
+
+.cs-connect-ai-steps {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cs-connect-ai-step {
+	margin: 0;
+	padding-block: 18px;
+	padding-inline: 20px;
+	background: #fff;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: var(--cs-yolo-card-radius);
+
+	&--current {
+		border-color: #d4d8e5;
+		box-shadow: 0 6px 18px rgb(8 15 53 / 7%);
+	}
+}
+
+.cs-connect-ai-step__header {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+
+.cs-connect-ai-step__marker {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 30px;
+	block-size: 30px;
+	border-radius: 50%;
+	background: #eef1f6;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--cs-yolo-muted);
+
+	.cs-connect-ai-step--current & {
+		background: var(--cs-yolo-orange);
+		color: var(--cs-yolo-navy);
+	}
+
+	.cs-connect-ai-step--done & {
+		background: var(--cs-yolo-green);
+		color: #fff;
+	}
+}
+
+.cs-connect-ai .cs-connect-ai-step__title {
+	font-size: 16px;
+	font-weight: 800;
+	letter-spacing: -0.015em;
+}
+
+.cs-connect-ai-step__body {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin-block-start: 14px;
+	padding-inline-start: 44px;
+
+	@media screen and (width <= 480px) {
+		padding-inline-start: 0;
+	}
+}
+
+.cs-connect-ai-step__text {
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-step__hint {
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-step__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+
+	.components-spinner {
+		margin: 0;
+	}
+}
+
+.cs-connect-ai-apps {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+}
+
+.cs-connect-ai-app {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding-block: 14px 12px;
+	padding-inline: 8px;
+	border: 1.5px solid var(--cs-yolo-line);
+	border-radius: 14px;
+	background: #fff;
+	font-family: var(--cs-yolo-font);
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--cs-yolo-ink);
+	cursor: pointer;
+
+	&:hover {
+		border-color: #c4c9d8;
+	}
+
+	&[aria-pressed='true'] {
+		border-color: var(--cs-yolo-navy);
+		box-shadow: inset 0 0 0 1px var(--cs-yolo-navy);
+	}
+
+	&--link {
+		text-decoration: none;
+
+		&:hover,
+		&:focus {
+			color: var(--cs-yolo-ink);
+			box-shadow: none;
+		}
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+	}
+}
+
+.cs-connect-ai-app__logo {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 40px;
+	block-size: 40px;
+	border-radius: 10px;
+	background: var(--cs-yolo-surface);
+	color: #000;
+
+	svg {
+		inline-size: 24px;
+		block-size: 24px;
+	}
+}
+
+.cs-connect-ai-app-steps {
+	margin: 0;
+	padding-inline-start: 20px;
+	color: var(--cs-yolo-muted);
+
+	li {
+		margin-block-end: 4px;
+	}
+}
+
+.cs-connect-ai-address {
+	display: flex;
+	align-items: stretch;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: 12px;
+	background: var(--cs-yolo-surface);
+	overflow: hidden;
+}
+
+.cs-connect-ai .cs-connect-ai-address__value {
+	flex: 1;
+	min-inline-size: 0;
+	margin: 0;
+	padding-block: 10px;
+	padding-inline: 14px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	font-family: 'JetBrains Mono', ui-monospace, sfmono-regular, menlo, monospace;
+	font-size: 13px;
+	color: var(--cs-yolo-ink);
+	box-shadow: none;
+
+	&:focus {
+		box-shadow: inset 0 0 0 2px var(--cs-color-accent);
+	}
+}
+
+.cs-connect-ai .cs-connect-ai-address__copy.button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	min-block-size: 0;
+	margin: 0;
+	padding-inline: 16px;
+	border: 0;
+	border-inline-start: 1px solid var(--cs-yolo-line);
+	border-radius: 0;
+	background: #fff;
+	font-weight: 700;
+	color: var(--cs-yolo-ink);
+	text-decoration: underline;
+
+	svg {
+		display: none;
+	}
+}
+
+.cs-connect-ai-inline-notice {
+	padding-block: 10px;
+	padding-inline: 14px;
+	border-radius: 12px;
+	border-inline-start: 4px solid;
+
+	p + p {
+		margin-block-start: 6px;
+	}
+
+	&--error {
+		background: #fcf0f1;
+		border-inline-start-color: var(--cs-color-error);
+	}
+
+	&--success {
+		background: var(--cs-yolo-green-surface);
+		border-inline-start-color: var(--cs-yolo-green);
+	}
+
+	a {
+		font-weight: 700;
+		color: var(--cs-yolo-ink);
+	}
+}
+
+.cs-connect-ai-loading {
+	display: flex;
+	justify-content: center;
+}
+
+/* Connected: latest connection and activity */
+
+.cs-connect-ai-connection {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	padding: 12px;
+}
+
+.cs-connect-ai-connection__art {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 118px;
+	block-size: 92px;
+	border-radius: 14px;
+	background: #f1f3f8;
+}
+
+.cs-connect-ai-connection__terminal {
+	display: inline-flex;
+	gap: 6px;
+	padding-block: 10px;
+	padding-inline: 12px;
+	border-radius: 9px;
+	background: var(--cs-yolo-navy);
+	font-family: 'JetBrains Mono', ui-monospace, sfmono-regular, menlo, monospace;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+
+.cs-connect-ai-connection__logo {
+	inline-size: 56px;
+	block-size: 56px;
+	object-fit: contain;
+}
+
+.cs-connect-ai-connection__prompt {
+	color: var(--cs-yolo-orange);
+}
+
+.cs-connect-ai-connection__details {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-inline-size: 0;
+}
+
+.cs-connect-ai-connection__name.cs-connect-ai-connection__name {
+	font-size: 18px;
+	font-weight: 800;
+	letter-spacing: -0.02em;
+	overflow-wrap: anywhere;
+}
+
+.cs-connect-ai-connection__meta {
+	margin-block-end: 4px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-activity {
+	list-style: none;
+}
+
+.cs-connect-ai-activity__item {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	margin: 0;
+	padding-block: 14px;
+	padding-inline: 18px;
+
+	& + & {
+		border-block-start: 1px solid var(--cs-yolo-line);
+	}
+}
+
+.cs-connect-ai-activity__dot {
+	flex: none;
+	inline-size: 8px;
+	block-size: 8px;
+	margin-block-start: 7px;
+	border-radius: 50%;
+	background: var(--cs-yolo-orange);
+
+	.cs-connect-ai-activity__item--undone & {
+		background: #8a90a6;
+	}
+}
+
+.cs-connect-ai-activity__text {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.cs-connect-ai-activity__summary.cs-connect-ai-activity__summary {
+	font-weight: 600;
+}
+
+.cs-connect-ai-activity__meta {
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-activity__reason {
+	margin-block-start: 4px;
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-activity__status {
+	flex: none;
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-activity__undo {
+	flex: none;
+
+	.components-spinner {
+		margin: 0;
+	}
+}
+
+.cs-connect-ai-empty.cs-connect-ai-empty {
+	padding-block: 16px;
+	padding-inline: 18px;
+	color: var(--cs-yolo-muted);
+}
+
+/* Prompt cards */
+
+.cs-connect-ai-prompts {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cs-connect-ai-prompt {
+	display: grid;
+	grid-template-columns: 42% minmax(0, 1fr);
+	margin: 0;
+	background: #fff;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: var(--cs-yolo-card-radius);
+	box-shadow: 0 1px 2px rgb(8 15 53 / 4%);
+
+	/* Below the sidebar's full width, two columns would squeeze the Open in button onto two lines. */
+	@media screen and (width <= 500px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.cs-connect-ai-prompt__art {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-block-size: 130px;
+	padding: 16px;
+
+	// The panel rounds its own corners, as the card does not clip its contents: the app list opens over the card.
+	border-start-start-radius: calc(var(--cs-yolo-card-radius) - 1px);
+	border-end-start-radius: calc(var(--cs-yolo-card-radius) - 1px);
+
+	@media screen and (width <= 500px) {
+		border-start-end-radius: calc(var(--cs-yolo-card-radius) - 1px);
+		border-end-start-radius: 0;
+	}
+
+	.cs-connect-ai-prompt--snippets & {
+		background: #dbe9ff;
+	}
+
+	.cs-connect-ai-prompt--settings & {
+		background: #fed;
+	}
+
+	.cs-connect-ai-prompt--content & {
+		background: #dcf3e3;
+	}
+
+	.cs-connect-ai-prompt--extensions & {
+		background: #ebe6ff;
+	}
+}
+
+.cs-connect-ai-prompt__body {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	padding-block: 18px;
+	padding-inline: 18px;
+}
+
+.cs-connect-ai .cs-connect-ai-prompt__title {
+	font-size: 16px;
+	font-weight: 800;
+	letter-spacing: -0.015em;
+}
+
+.cs-connect-ai-prompt__text {
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-prompt__copy {
+	margin-block-start: 4px;
+	padding: 0;
+	border: 0;
+	background: none;
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--cs-yolo-link);
+	cursor: pointer;
+
+	&:hover {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+	}
+}
+
+.cs-connect-ai-prompt__copy:disabled {
+	color: var(--cs-yolo-muted);
+	text-decoration: none;
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+/* Open a prompt in the AI app */
+
+.cs-connect-ai-prompt-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 10px 16px;
+	margin-block-start: 6px;
+
+	.cs-connect-ai-prompt__copy {
+		margin-block-start: 0;
+		min-block-size: 34px;
+	}
+}
+
+.cs-connect-ai-open-group {
+	display: flex;
+	position: relative;
+	flex-direction: column;
+}
+
+.cs-connect-ai-open-split {
+	display: inline-flex;
+	align-items: stretch;
+}
+
+.cs-connect-ai-open {
+	padding-inline: 14px 12px;
+	border-start-start-radius: 999px;
+	border-end-start-radius: 999px;
+
+	&[aria-disabled='true'] {
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+
+	&--choose {
+		padding-inline: 14px;
+		border-radius: 999px;
+	}
+}
+
+.cs-connect-ai-open-toggle {
+	padding-inline: 8px 10px;
+	border-inline-start: 1px solid rgb(255 255 255 / 25%);
+	border-start-end-radius: 999px;
+	border-end-end-radius: 999px;
+
+	.dashicons {
+		inline-size: 16px;
+		block-size: 16px;
+		font-size: 16px;
+	}
+}
+
+.cs-connect-ai-open,
+.cs-connect-ai-open-toggle {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 34px;
+	border: 0;
+	background: var(--cs-yolo-navy);
+	color: #fff;
+	font-family: var(--cs-yolo-font);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+
+	&:hover,
+	&:focus {
+		background: var(--cs-yolo-navy-soft);
+		color: #fff;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+		box-shadow: none;
+	}
+}
+
+.cs-connect-ai-open-menu {
+	position: absolute;
+	z-index: 10;
+	inset-block-start: calc(100% + 6px);
+	inset-inline-start: 0;
+	inline-size: max(100%, 180px);
+	padding: 4px;
+	background: #fff;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: 12px;
+	box-shadow: 0 10px 28px rgb(8 15 53 / 18%);
+
+	.components-menu-item__button {
+		inline-size: 100%;
+		min-block-size: 34px;
+		font-family: var(--cs-yolo-font);
+	}
+
+	// WordPress gives each item a minimum width meant for wider menus, which pushes the tick out of this one.
+	.components-menu-item__item {
+		flex: 1;
+		min-inline-size: 0;
+	}
+}
+
+/* Fix the last error */
+
+.cs-connect-ai-error {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px;
+	border-color: #f0c4c8;
+}
+
+.cs-connect-ai .cs-connect-ai-error__summary {
+	margin: 0;
+	font-weight: 700;
+}
+
+.cs-connect-ai .cs-connect-ai-error__message {
+	margin: 0;
+
+	code {
+		display: block;
+		padding-block: 8px;
+		padding-inline: 10px;
+		border-radius: 8px;
+		background: #fcf0f1;
+		font-size: 12px;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+}
+
+.cs-connect-ai-error__links {
+	display: flex;
+	gap: 16px;
+}
+
+/* Ask your AI */
+
+.cs-connect-ai-ask {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 14px;
+}
+
+.cs-connect-ai .cs-connect-ai-ask__field {
+	inline-size: 100%;
+	min-block-size: 72px;
+	padding-block: 10px;
+	padding-inline: 12px;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: 12px;
+	font-family: inherit;
+	font-size: 14px;
+	resize: vertical;
+
+	&:focus {
+		border-color: var(--cs-color-accent);
+		box-shadow: 0 0 0 1px var(--cs-color-accent);
+		outline: 2px solid transparent;
+	}
+}
+
+// Small illustrations in the style of YOLO's own cards.
+.cs-connect-ai-art__card {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	inline-size: 100%;
+	max-inline-size: 150px;
+	padding: 10px;
+	border-radius: 10px;
+	background: #fff;
+	font-size: 11px;
+	font-weight: 700;
+	color: var(--cs-yolo-ink);
+	box-shadow: 0 6px 14px rgb(8 15 53 / 12%);
+	transform: rotate(calc(-2deg * var(--cs-direction-multiplier)));
+}
+
+.cs-connect-ai-art__row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	inline-size: 100%;
+
+	&--split {
+		justify-content: space-between;
+	}
+}
+
+.cs-connect-ai-art__toggle {
+	display: inline-block;
+	flex: none;
+	inline-size: 18px;
+	block-size: 9px;
+	border-radius: 999px;
+	background: #c5c9d4;
+
+	&.is-on {
+		background: #2271b1;
+	}
+}
+
+.cs-connect-ai-art__tag {
+	padding-block: 1px;
+	padding-inline: 6px;
+	border-radius: 999px;
+	font-size: 9px;
+	font-weight: 700;
+
+	&--warning {
+		margin-inline-start: auto;
+		background: #ffe3cc;
+		color: #8a3b00;
+	}
+
+	&--success {
+		background: #d8f1e0;
+		color: var(--cs-yolo-green-ink);
+	}
+
+	&--info {
+		background: #dbe9ff;
+		color: #1c3f8f;
+	}
+}
+
+.cs-connect-ai-art__line {
+	display: block;
+	inline-size: 100%;
+	block-size: 5px;
+	border-radius: 3px;
+	background: #e3e6ef;
+
+	&--short {
+		inline-size: 70%;
+	}
+}
+
+.cs-connect-ai-art__stack {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	inline-size: 100%;
+	max-inline-size: 150px;
+}
+
+.cs-connect-ai-art__pill {
+	padding-block: 6px;
+	padding-inline: 10px;
+	border-radius: 8px;
+	font-size: 10px;
+	font-weight: 700;
+
+	&--old {
+		background: #fff;
+		color: #6b7085;
+		text-decoration: line-through;
+	}
+
+	&--new {
+		background: var(--cs-yolo-navy);
+		color: #fff;
+	}
+}
+
+/* Footer */
+
+.cs-connect-ai__footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding-block-start: 4px;
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
+
+/* Install consent dialog */
+
+.cs-connect-ai-consent {
+	font-family: var(--cs-yolo-font);
+	color: var(--cs-yolo-muted);
+	background: var(--cs-yolo-gradient) top / 100% 6px no-repeat, #fff;
+
+	@media (width > 600px) {
+		inline-size: 780px;
+		max-inline-size: calc(100vw - 32px);
+		max-block-size: calc(100% - 48px);
+		border-radius: 20px;
+	}
+
+	// The header sits above the content, which starts this far down.
+	.components-modal__header {
+		block-size: 92px;
+		padding-block: 38px 0;
+		padding-inline: 44px;
+	}
+
+	.components-modal__header-heading {
+		font-family: var(--cs-yolo-font);
+		font-size: 28px;
+		font-weight: 800;
+		line-height: 34px;
+		letter-spacing: -0.02em;
+		color: var(--cs-yolo-navy);
+	}
+
+	&.components-modal__frame .components-modal__content {
+		margin-block-start: 92px;
+		padding-block: 10px 40px;
+		padding-inline: 44px;
+	}
+
+	a {
+		font-weight: 600;
+		color: var(--cs-yolo-link);
+	}
+}
+
+.cs-connect-ai-consent__body {
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+}
+
+.cs-connect-ai-consent__intro {
+	max-inline-size: 560px;
+	margin: 0;
+	font-size: 16px;
+	line-height: 25px;
+}
+
+.cs-connect-ai-consent__panel {
+	padding-block: 28px 22px;
+	padding-inline: 28px;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: var(--cs-yolo-card-radius);
+	background: linear-gradient(180deg, #fff 0%, var(--cs-yolo-panel) 55%);
+}
+
+.cs-connect-ai-consent__views {
+	display: flex;
+	gap: 4px;
+	inline-size: fit-content;
+	margin-block: 0 32px;
+	margin-inline: auto;
+	padding: 4px;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: 27px;
+	background: #fff;
+}
+
+.cs-connect-ai-consent__view {
+	flex: 1 1 auto;
+	min-block-size: 44px;
+	padding-block: 0;
+	padding-inline: 18px;
+	border: 0;
+	border-radius: 22px;
+	background: transparent;
+	font: 600 14px/18px var(--cs-yolo-font);
+	color: var(--cs-yolo-muted);
+	cursor: pointer;
+
+	&[aria-pressed='true'] {
+		background: var(--cs-yolo-navy);
+		color: #fff;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+	}
+}
+
+.cs-connect-ai-consent__note {
+	margin-block: 28px 0;
+	margin-inline: 0;
+	padding-block-start: 18px;
+	border-block-start: 1px solid var(--cs-yolo-line);
+	font-size: 14px;
+	line-height: 20px;
+	text-align: center;
+
+	strong {
+		font-weight: 700;
+		color: var(--cs-yolo-navy);
+	}
+}
+
+.cs-connect-ai-consent__facts {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cs-connect-ai-consent__fact {
+	--cs-yolo-fact-color: var(--cs-yolo-orange);
+	--cs-yolo-fact-surface: var(--cs-yolo-peach);
+
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding-block: 20px 22px;
+	padding-inline: 20px;
+	border: 1.5px solid var(--cs-yolo-line);
+	border-block-start: 4px solid var(--cs-yolo-fact-color);
+	border-radius: 16px;
+	background: linear-gradient(180deg, var(--cs-yolo-fact-surface) 0%, #fff 70%);
+
+	&--blue {
+		--cs-yolo-fact-color: var(--cs-yolo-blue);
+		--cs-yolo-fact-surface: var(--cs-yolo-blue-surface);
+	}
+
+	&--purple {
+		--cs-yolo-fact-color: var(--cs-yolo-purple);
+		--cs-yolo-fact-surface: var(--cs-yolo-purple-surface);
+	}
+}
+
+.cs-connect-ai-consent__fact-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 40px;
+	block-size: 40px;
+	margin-block-end: 8px;
+	border-radius: 12px;
+	background: var(--cs-yolo-fact-color);
+	color: #fff;
+
+	.cs-yolo-icon {
+		inline-size: 22px;
+		block-size: 22px;
+		stroke-width: 1.9;
+	}
+}
+
+.cs-connect-ai-consent__fact-title {
+	font-size: 21px;
+	font-weight: 800;
+	line-height: 26px;
+	letter-spacing: -0.02em;
+	color: var(--cs-yolo-navy);
+}
+
+.cs-connect-ai-consent__fact-text {
+	font-size: 13px;
+	line-height: 20px;
+}
+
+.cs-connect-ai-consent__footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px;
+	padding-block-start: 24px;
+	border-block-start: 1px solid var(--cs-yolo-line);
+}
+
+.cs-connect-ai-consent__remove {
+	margin: 0;
+	font-size: 13px;
+	line-height: 20px;
+
+	a {
+		display: block;
+	}
+}
+
+.cs-connect-ai-consent__actions {
+	display: flex;
+	flex: none;
+	gap: 4px;
+
+	.components-button {
+		min-block-size: 48px;
+		padding-inline: 18px;
+		border-radius: 24px;
+		font-family: var(--cs-yolo-font);
+		font-size: 15px;
+		font-weight: 700;
+	}
+
+	.components-button.is-primary {
+		padding-inline: 24px;
+		background: var(--cs-yolo-navy);
+		color: #fff;
+
+		&:hover:not(:disabled) {
+			background: var(--cs-yolo-navy-soft);
+			color: #fff;
+		}
+	}
+
+	.components-button.is-tertiary {
+		color: var(--cs-yolo-navy);
+	}
+}
+
+/* How YOLO gets to the site, and how an AI app reaches it, in the install consent dialog */
+
+@keyframes cs-yolo-flow-forward {
+	from {
+		inset-inline-start: -26px;
+	}
+
+	to {
+		inset-inline-start: 100%;
+	}
+}
+
+@keyframes cs-yolo-flow-back {
+	from {
+		inset-inline-start: 100%;
+	}
+
+	to {
+		inset-inline-start: -16px;
+	}
+}
+
+@keyframes cs-yolo-flow-down {
+	from {
+		inset-block-start: -14px;
+	}
+
+	to {
+		inset-block-start: 100%;
+	}
+}
+
+// One package at a time: it crosses its line in the first half of the cycle, then waits past the line's end,
+// out of sight, while the package on the next line (half a cycle behind) crosses that one.
+@keyframes cs-yolo-flow-hop {
+	0% {
+		inset-inline-start: -26px;
+	}
+
+	50%,
+	100% {
+		inset-inline-start: 100%;
+	}
+}
+
+@keyframes cs-yolo-flow-hop-down {
+	0% {
+		inset-block-start: -14px;
+	}
+
+	50%,
+	100% {
+		inset-block-start: 100%;
+	}
+}
+
+.cs-yolo-flow {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cs-yolo-flow__step {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 16px;
+	margin: 0;
+	padding-inline: 8px;
+	text-align: center;
+}
+
+.cs-yolo-flow__node {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	inline-size: 84px;
+	block-size: 84px;
+	border: 2px solid var(--cs-yolo-ring);
+	border-radius: 50%;
+	background: #fff;
+	color: var(--cs-yolo-navy);
+
+	.cs-yolo-icon {
+		inline-size: 35px;
+		block-size: 35px;
+		stroke-width: 1.8;
+	}
+
+	.cs-yolo-flow__step--focus & {
+		border-color: var(--cs-yolo-orange);
+		box-shadow: 0 0 0 6px var(--cs-yolo-peach);
+		color: var(--cs-yolo-orange);
+	}
+}
+
+.cs-yolo-flow__label {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.cs-yolo-flow__title {
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 20px;
+	color: var(--cs-yolo-navy);
+}
+
+.cs-yolo-flow__text {
+	font-size: 13px;
+	line-height: 20px;
+}
+
+// The line into a step runs from the previous step's circle to this one's: a column apart, less two radii.
+.cs-yolo-flow__link {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: calc(50% + 42px);
+	inline-size: calc(100% - 84px);
+	block-size: 84px;
+	overflow: hidden;
+}
+
+.cs-yolo-flow__line {
+	position: absolute;
+	inset-block-start: 41px;
+	inset-inline: 0;
+	border-block-start: 2px dashed var(--cs-yolo-dash);
+
+	.cs-yolo-flow__link--approve &,
+	.cs-yolo-flow__link--traffic & {
+		box-sizing: border-box;
+		inset-block-start: 29px;
+		block-size: 26px;
+		border-block-end: 2px dashed var(--cs-yolo-dash);
+	}
+}
+
+.cs-yolo-flow__parcel {
+	position: absolute;
+	inset-block-start: 29px;
+	inset-inline-start: 72%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 26px;
+	block-size: 26px;
+	border-radius: 7px;
+	background: var(--cs-yolo-orange);
+	color: var(--cs-yolo-navy);
+	animation: cs-yolo-flow-hop 3.2s linear infinite;
+
+	.cs-yolo-flow__step:nth-child(3) & {
+		animation-delay: -1.6s;
+	}
+
+	.cs-yolo-icon {
+		inline-size: 17px;
+		block-size: 17px;
+		stroke-width: 2;
+	}
+}
+
+.cs-yolo-flow__dot {
+	position: absolute;
+	inline-size: 10px;
+	block-size: 10px;
+	border-radius: 50%;
+
+	&--out {
+		inset-block-start: 25px;
+		inset-inline-start: 80%;
+		background: var(--cs-yolo-blue);
+		animation: cs-yolo-flow-forward 2.6s linear infinite;
+	}
+
+	&--back {
+		inset-block-start: 49px;
+		inset-inline-start: 12%;
+		background: var(--cs-yolo-orange);
+		animation: cs-yolo-flow-back 2.6s linear -1.3s infinite;
+	}
+
+	// Until the person approves, nothing travels between the AI app and YOLO.
+	.cs-yolo-flow__link--approve & {
+		display: none;
+	}
+}
+
+// Sits on the line into its step, centred on the boundary between the two columns.
+.cs-yolo-flow__badge {
+	position: absolute;
+	z-index: 1;
+	inset-block-start: 28px;
+	inset-inline-start: 0;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	block-size: 28px;
+	padding-inline: 7px 9px;
+	border-radius: 14px;
+	background: var(--cs-yolo-navy);
+	font-size: 12px;
+	font-weight: 700;
+	white-space: nowrap;
+	color: #fff;
+	transform: translateX(-50%);
+
+	[dir='rtl'] & {
+		transform: translateX(50%);
+	}
+
+	.cs-yolo-icon {
+		inline-size: 13px;
+		block-size: 13px;
+		stroke-width: 3;
+	}
+}
+
+@media screen and (width <= 600px) {
+	.cs-connect-ai-consent .components-modal__header {
+		block-size: 76px;
+		padding-block-start: 28px;
+		padding-inline: 20px;
+	}
+
+	.cs-connect-ai-consent.components-modal__frame .components-modal__content {
+		margin-block-start: 76px;
+		padding-block-end: 28px;
+		padding-inline: 20px;
+	}
+
+	.cs-connect-ai-consent__body {
+		gap: 24px;
+	}
+
+	.cs-connect-ai-consent__panel {
+		padding-block: 20px 18px;
+		padding-inline: 16px;
+	}
+
+	.cs-connect-ai-consent__views {
+		inline-size: auto;
+	}
+
+	.cs-connect-ai-consent__view {
+		padding-inline: 10px;
+		white-space: nowrap;
+	}
+
+	.cs-connect-ai-consent__note {
+		text-align: start;
+	}
+
+	.cs-connect-ai-consent__facts {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	.cs-connect-ai-consent__fact {
+		display: grid;
+		grid-template-columns: 40px minmax(0, 1fr);
+		gap: 2px 14px;
+		padding: 16px;
+	}
+
+	.cs-connect-ai-consent__fact-icon {
+		grid-row: span 2;
+		margin: 0;
+	}
+
+	.cs-connect-ai-consent__fact-title {
+		font-size: 18px;
+		line-height: 24px;
+	}
+
+	.cs-connect-ai-consent__footer {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.cs-connect-ai-consent__remove a {
+		display: inline;
+	}
+
+	.cs-connect-ai-consent__actions {
+		flex-direction: column-reverse;
+
+		.components-button {
+			justify-content: center;
+		}
+	}
+
+	.cs-yolo-flow {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: 32px;
+		padding-inline-start: 6px;
+	}
+
+	.cs-yolo-flow__step {
+		flex-direction: row;
+		gap: 14px;
+		padding-inline: 0;
+		text-align: start;
+	}
+
+	.cs-yolo-flow__node {
+		inline-size: 60px;
+		block-size: 60px;
+
+		.cs-yolo-icon {
+			inline-size: 25px;
+			block-size: 25px;
+		}
+	}
+
+	.cs-yolo-flow__label {
+		gap: 2px;
+	}
+
+	.cs-yolo-flow__link {
+		inset-block-start: -32px;
+		inset-inline: 24px auto;
+		inline-size: 12px;
+		block-size: 32px;
+	}
+
+	.cs-yolo-flow__line,
+	.cs-yolo-flow__link--approve .cs-yolo-flow__line,
+	.cs-yolo-flow__link--traffic .cs-yolo-flow__line {
+		inset-block: 0;
+		inset-inline: 5px auto;
+		block-size: auto;
+		border-block: 0;
+		border-inline-start: 2px dashed var(--cs-yolo-dash);
+	}
+
+	.cs-yolo-flow__parcel,
+	.cs-yolo-flow__dot--out,
+	.cs-yolo-flow__link--approve .cs-yolo-flow__dot--out {
+		display: block;
+		inset-block-start: 11px;
+		inset-inline-start: 1px;
+		inline-size: 10px;
+		block-size: 10px;
+		animation: cs-yolo-flow-down 1.8s linear infinite;
+	}
+
+	.cs-yolo-flow__parcel {
+		border-radius: 3px;
+		animation-name: cs-yolo-flow-hop-down;
+		animation-duration: 2.4s;
+
+		.cs-yolo-flow__step:nth-child(3) & {
+			animation-delay: -1.2s;
+		}
+
+		.cs-yolo-icon {
+			display: none;
+		}
+	}
+
+	.cs-yolo-flow__dot--back {
+		display: none;
+	}
+
+	.cs-yolo-flow__badge,
+	[dir='rtl'] .cs-yolo-flow__badge {
+		inset-block-start: -29px;
+		inset-inline-start: 44px;
+		block-size: 26px;
+		transform: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cs-yolo-flow__parcel,
+	.cs-yolo-flow__dot {
+		animation: none !important;
+	}
+}

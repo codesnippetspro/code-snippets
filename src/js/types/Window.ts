@@ -2,6 +2,7 @@ import type { SnippetSchema } from './schema/SnippetSchema'
 import type { ChangelogSchema, ImageLinkSchema } from './schema/WelcomeSchema'
 import type Prism from 'prismjs'
 import type tinymce from 'tinymce'
+import type { AiBridgeState } from './AiBridge'
 import type { FeedbackConfig } from './Feedback'
 import type { StatsChartViews, StatsSummary } from './Stats'
 import type { Snippet } from './Snippet'
@@ -54,6 +55,7 @@ declare global {
 					snippets: string
 				}
 				search: string
+				aiBridge: string
 			}
 			urls: {
 				plugin: string
@@ -96,6 +98,9 @@ declare global {
 			editorTheme: string
 			aiDemo?: {
 				siteName: string
+			}
+			aiBridge?: {
+				state: AiBridgeState
 			}
 			previewDemo?: {
 				siteName: string

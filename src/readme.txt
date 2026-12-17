@@ -4,7 +4,7 @@ Donate link: https://codesnippets.pro
 Tags: code, snippets, php, functions, multisite
 License: GPL-2.0-or-later
 License URI: license.txt
-Stable tag: 4.2.0
+Stable tag: 4.2.1
 Requires at least: 5.5
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -182,6 +182,9 @@ Users with permission to update plugins can open **Snippets > Settings > Advance
 
 == Upgrade Notice ==
 
+= 4.2.1 =
+Adds Connect your AI to the Snippets screen, for connecting Claude, Cursor or ChatGPT to your site through the free YOLO plugin, and functions for other plugins to manage snippets.
+
 = 4.2.0 =
 Security release. Snippet code shown with the source shortcode or block is now hidden until you turn on "Show this code publicly" for that snippet. Check any notices in the Dashboard.
 
@@ -195,6 +198,23 @@ Adds universal search; fixes snippet list caching, the search method menu, shari
 Adds the Stats overview and fixes saving feedback, description display, Elementor compatibility and translation notices. Back up your site before updating.
 
 == Changelog ==
+
+= 4.2.1 (2026-12-16) =
+
+__Added__
+
+* A Connect your AI button at the top right of the Snippets screen for administrators, showing whether an AI app is
+  connected to the site through the free YOLO plugin.
+* A Connect your AI sidebar that walks through connecting Claude, Cursor or ChatGPT. Once connected, prompts open
+  straight in the AI app, ready to send, with a prompt to fix the last error a snippet caused and a box for your own
+  requests.
+* A list of the changes your AI made, each with its own undo. Connect your AI works with YOLO 1.0 or later and asks you
+  to update an older YOLO.
+* One-click install and activate for YOLO, after a dialog that explains what YOLO is, where it is downloaded from and
+  how to remove it. The download is checked against YOLO's signed release before it is installed.
+* Functions for other plugins to list, view, save, activate, deactivate, trash and restore snippets, with the same
+  permission checks as the Snippets screen.
+* A record of which snippet caused the last error on the site, which other plugins can read.
 
 = 4.2.0 (2026-12-07) =
 

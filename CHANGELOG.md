@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.2.1] (2026-12-16)
+
+### Added
+* A Connect your AI button at the top right of the Snippets screen for administrators, showing whether an AI app is
+  connected to the site through the free YOLO plugin.
+* A Connect your AI sidebar that walks through connecting Claude, Cursor or ChatGPT. Once connected, prompts open
+  straight in the AI app, ready to send, with a prompt to fix the last error a snippet caused and a box for your own
+  requests.
+* A list of the changes your AI made, each with its own undo. Connect your AI works with YOLO 1.0 or later and asks you
+  to update an older YOLO.
+* One-click install and activate for YOLO, after a dialog that explains what YOLO is, where it is downloaded from and
+  how to remove it. The download is checked against YOLO's signed release before it is installed.
+* Functions for other plugins to list, view, save, activate, deactivate, trash and restore snippets, with the same
+  permission checks as the Snippets screen.
+* A record of which snippet caused the last error on the site, which other plugins can read.
+
 ## [4.2.0] (2026-12-07)
 
 ### Security

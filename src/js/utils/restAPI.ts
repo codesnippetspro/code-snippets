@@ -22,7 +22,8 @@ export const REST_BASES = {
 	cloud: {
 		snippets: normalizeUrl(window.CODE_SNIPPETS?.restAPI.cloud.snippets),
 	},
-	search: normalizeUrl(window.CODE_SNIPPETS?.restAPI.search)
+	search: normalizeUrl(window.CODE_SNIPPETS?.restAPI.search),
+	aiBridge: normalizeUrl(window.CODE_SNIPPETS?.restAPI.aiBridge)
 }
 
 /** Verbs that hosts and firewalls commonly reject outright. */
