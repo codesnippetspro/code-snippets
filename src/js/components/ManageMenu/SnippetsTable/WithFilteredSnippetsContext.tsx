@@ -41,6 +41,7 @@ const partitionActiveSnippetsByCondition = (snippets: readonly Snippet[]): Map<S
 	}, new Map<Snippet['conditionId'], Snippet[]>())
 
 export interface FilteredSnippetsContext {
+	hasSearchableSnippets: boolean
 	snippetsByStatus: Map<SnippetStatus, Snippet[]>
 	activeByCondition: Map<Snippet['conditionId'], Snippet[]>
 }
@@ -55,35 +56,31 @@ export const WithFilteredSnippetsContext: React.FC<PropsWithChildren> = ({ child
 		() => snippetsList ?? window.CODE_SNIPPETS_MANAGE?.snippetsList?.map(parseSnippetObject) ?? [],
 		[snippetsList])
 
+	const searchableSnippets = useMemo(
+		() => snippets.filter(snippet =>
+			(!currentType || getSnippetType(snippet) === currentType) &&
+			(!currentTag || snippet.tags.includes(currentTag))),
+		[snippets, currentType, currentTag])
+
 	const visibleSnippets = useMemo(() => {
+		const query = searchQueryText?.toLowerCase().trim()
+		if (!query) {
+			return searchableSnippets
+		}
+
 		const searchFields = ['name', 'desc', 'code', 'tags'] as const
-		const sanitizedSearchQueryText = searchQueryText?.toLowerCase().trim()
-		const matchesAuthor = (snippet: Snippet, query: string): boolean =>
-			[snippet.updatedBy, snippet.createdBy]
+		return searchableSnippets.filter(snippet => {
+			if (searchLineNumber !== undefined) {
+				return (snippet.code.split('\n')[searchLineNumber] ?? '').includes(query)
+			}
+
+			const matchesField = searchFields.some(field =>
+				('tags' === field ? snippet.tags.join(' ') : snippet[field])
+					.toLowerCase().includes(query))
+			return String(snippet.id) === query || matchesField || [snippet.updatedBy, snippet.createdBy]
 				.some(author => Boolean(author?.displayName.toLowerCase().includes(query)))
-
-		return snippets.filter(snippet => {
-			if (currentType && getSnippetType(snippet) !== currentType) {
-				return false
-			}
-
-			if (currentTag && !snippet.tags.includes(currentTag)) {
-				return false
-			}
-
-			if (sanitizedSearchQueryText) {
-				if (searchLineNumber !== undefined) {
-					return (snippet.code.split('\n')[searchLineNumber] ?? '').includes(sanitizedSearchQueryText)
-				}
-				const matchesField = searchFields.some(field =>
-					('tags' === field ? snippet.tags.join(' ') : snippet[field])
-						.toLowerCase().includes(sanitizedSearchQueryText))
-				return String(snippet.id) === sanitizedSearchQueryText || matchesField || matchesAuthor(snippet, sanitizedSearchQueryText)
-			}
-
-			return true
 		})
-	}, [snippets, currentTag, currentType, searchQueryText, searchLineNumber])
+	}, [searchableSnippets, searchQueryText, searchLineNumber])
 
 	const activeByCondition = useMemo(
 		() => partitionActiveSnippetsByCondition(snippets),
@@ -94,6 +91,7 @@ export const WithFilteredSnippetsContext: React.FC<PropsWithChildren> = ({ child
 		[visibleSnippets, activeByCondition])
 
 	const value: FilteredSnippetsContext = {
+		hasSearchableSnippets: 0 < searchableSnippets.length,
 		snippetsByStatus,
 		activeByCondition
 	}

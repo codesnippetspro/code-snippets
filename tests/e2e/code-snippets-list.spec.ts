@@ -31,6 +31,16 @@ const clickRowAction = async (row: ReturnType<typeof snippetRowByName>, selector
 	await action.click()
 }
 
+const expectEmptyPagination = async (page: Page) => {
+	const pagination = page.getByRole('navigation', { name: 'Pagination, before the table' })
+	await expect(pagination.getByText('0 items')).toBeVisible()
+	const currentPage = pagination.getByRole('textbox', { name: 'Current Page' })
+	await expect(currentPage).toBeVisible()
+	await expect(currentPage).toBeDisabled()
+	await expect(currentPage).toHaveValue('0')
+	await expect(page.getByRole('navigation', { name: 'Pagination, after the table' })).toHaveCount(0)
+}
+
 test.describe('Code Snippets List Page Actions', () => {
 	let helper: SnippetsTestHelper
 	let snippetName: string
@@ -61,7 +71,68 @@ test.describe('Code Snippets List Page Actions', () => {
 		await expect(snippetRow).toBeVisible()
 		await searchInput.fill(`${snippetName}-does-not-exist`)
 		await expect(snippetRow).toBeHidden()
+		await expect(searchInput).toBeEnabled()
+
+		const tags = page.getByRole('combobox', { name: 'Filter snippets by tag' })
+		const bulkActions = page.getByRole('combobox', { name: 'Select bulk action' })
+		await expect(tags).toBeVisible()
+		await expect(tags).toBeDisabled()
+		await expect(bulkActions).toHaveCount(1)
+		await expect(bulkActions).toBeVisible()
+		await expect(bulkActions).toBeDisabled()
+		await expectEmptyPagination(page)
+
+		await searchInput.fill(snippetName)
+		await expect(snippetRow).toBeVisible()
+		await expect(bulkActions.first()).toBeEnabled()
 		await expect(search.getByRole('button', { name: 'Search' })).toHaveCount(0)
+	})
+
+	test('Shows the toolbar Select all checkbox only in card view', async ({ page }) => {
+		const selectAll = page.getByRole('checkbox', { name: 'Select all items', exact: true })
+		await expect(selectAll).toHaveCount(0)
+
+		try {
+			await switchSnippetView(page, 'Card view')
+			await expect(selectAll).toBeVisible()
+		} finally {
+			await switchSnippetView(page, 'Table view')
+		}
+
+		await expect(selectAll).toHaveCount(0)
+	})
+
+	test('Card view keeps the selected tag visible when a type has no matches', async ({ page }) => {
+		const name = SnippetsTestHelper.makeUniqueSnippetName()
+		const tag = `filter-${Date.now()}`
+		await SnippetsTestHelper.createSnippetViaCli({ name, active: false, type: 'php', tags: [tag] })
+
+		try {
+			await helper.navigateToSnippetsAdmin()
+			await switchSnippetView(page, 'Card view')
+			const types = page.getByRole('navigation', { name: 'Snippet types' })
+			const tags = page.getByRole('combobox', { name: 'Filter snippets by tag' })
+			const bulk = page.getByRole('combobox', { name: 'Select bulk action' }).first()
+			const search = page.getByRole('searchbox', { name: 'Search Snippets:' })
+			await tags.selectOption(tag)
+			await types.getByRole('link', { name: /Content/i }).click()
+			await expect(tags).toBeVisible()
+			await expect(tags).toBeDisabled()
+			await expect(tags).toHaveValue(tag)
+			await expect(bulk).toBeDisabled()
+			await expect(search).toBeVisible()
+			await expect(search).toBeDisabled()
+			await expectEmptyPagination(page)
+
+			await types.getByRole('link', { name: /Functions/i }).click()
+			await expect(tags).toBeEnabled()
+			await expect(tags).toHaveValue(tag)
+			await expect(bulk).toBeEnabled()
+			await expect(search).toBeEnabled()
+		} finally {
+			await switchSnippetView(page, 'Table view')
+			await helper.cleanupSnippet(name)
+		}
 	})
 
 	test('Card action popovers let keyboard focus continue through the document', async ({ page }) => {

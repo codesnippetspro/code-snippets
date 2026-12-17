@@ -1,9 +1,11 @@
 import { __, sprintf } from '@wordpress/i18n'
 import React from 'react'
 import { Button } from '../../common/Button'
+import { useFilteredSnippets } from './WithFilteredSnippetsContext'
 import { useSnippetsFilters } from './WithSnippetsTableFilters'
 
 export const SearchArea = () => {
+	const { hasSearchableSnippets } = useFilteredSnippets()
 	const { searchQuery, setSearchQuery } = useSnippetsFilters()
 
 	return (
@@ -19,6 +21,7 @@ export const SearchArea = () => {
 					type="search"
 					id="snippets_search"
 					name="s"
+					disabled={!hasSearchableSnippets}
 					value={searchQuery ?? ''}
 					aria-label={__('Search Snippets:', 'code-snippets')}
 					onChange={event => setSearchQuery(event.target.value)}
