@@ -131,7 +131,8 @@ const UpperNav: React.FC<ToolbarProps> = ({ actions }) => {
 					<UpperNavItems />
 					<MoreNav />
 
-					{shouldShowUpsell() && (
+					{/* Screen actions take the upgrade button's place, so the two do not crowd the upper row. */}
+					{shouldShowUpsell() && !actions && (
 						<li className="toolbar-upgrade-item">
 							<a
 								className="button button-large button-secondary"
