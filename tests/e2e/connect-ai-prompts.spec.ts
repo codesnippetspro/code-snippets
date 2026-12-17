@@ -471,12 +471,14 @@ test.describe('Connect your AI with YOLO', () => {
 
 	test('leaves Upgrade to Pro out of the toolbar beside the button', async ({ page }) => {
 		await page.goto(URLS.SNIPPETS_ADMIN)
+		const upgrade = page.locator('.code-snippets-toolbar-upper').getByRole('button', { name: 'Upgrade', exact: true })
+
 		await expect(page.locator('.cs-connect-ai-trigger')).toBeVisible()
-		await expect(page.locator('.toolbar-upgrade-item')).toHaveCount(0)
+		await expect(upgrade).toHaveCount(0)
 
 		test.skip(await SnippetsTestHelper.isProLicensed(), 'Upgrade to Pro is not offered with a Pro licence.')
 		await page.goto(URLS.ADD_SNIPPET_ADMIN)
-		await expect(page.locator('.toolbar-upgrade-item')).toHaveCount(1)
+		await expect(upgrade).toHaveCount(1)
 	})
 
 	test('starts connecting YOLO Cloud from the YOLO AI app in a new tab', async ({ page, baseURL }) => {

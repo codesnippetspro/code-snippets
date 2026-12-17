@@ -161,10 +161,11 @@ class Bootstrap_Admin_Test extends AdminUnitTestCase {
 
 		$this->assertSame( 'Black Friday', $promo['label'] );
 		$this->assertSame( '40% off Pro yearly and lifetime plans', $promo['text'] );
-		$link = 'Also: <a href="https://translatewp.ai/black-friday/" target="_blank" rel="noopener noreferrer">TranslateWP</a> 50% off';
-
-		// WordPress 7.2 removes a script element with its contents; earlier versions keep the text inside it.
-		$this->assertContains( $promo['secondary'], [ $link, $link . 'alert(1)' ] );
+		$this->assert_kses_removed_script(
+			'Also: <a href="https://translatewp.ai/black-friday/" target="_blank" rel="noopener noreferrer">TranslateWP</a> 50% off',
+			'alert(1)',
+			$promo['secondary']
+		);
 		$this->assertSame( 'Claim 40% off', $promo['actionLabel'] );
 	}
 

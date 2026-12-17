@@ -12,15 +12,6 @@ use Code_Snippets\UnitTestCase;
 class Cloud_Snippets_Test extends UnitTestCase {
 
 	/**
-	 * What a description of '<strong>Allowed</strong><script>alert("unsafe")</script>' may become once sanitized.
-	 * WordPress 7.2 removes a script element with its contents; earlier versions keep the text inside it.
-	 *
-	 * @var string[]
-	 */
-	private const SANITIZED_DESCRIPTIONS = [ '<strong>Allowed</strong>', '<strong>Allowed</strong>alert("unsafe")' ];
-
-
-	/**
 	 * A full response envelope is normalised into snippets and pagination metadata.
 	 *
 	 * @return void
@@ -213,7 +204,7 @@ class Cloud_Snippets_Test extends UnitTestCase {
 	 */
 	public function test_model_sanitizes_description_value(): void {
 		$snippet = new Cloud_Snippet( [ 'description' => '<strong>Allowed</strong><script>alert("unsafe")</script>' ] );
-		$this->assertContains( $snippet->description, self::SANITIZED_DESCRIPTIONS );
+		$this->assert_kses_removed_script( '<strong>Allowed</strong>', 'alert("unsafe")', $snippet->description );
 
 		$snippet->description = [ 'nested' ];
 		$this->assertSame( '', $snippet->description );
@@ -233,7 +224,7 @@ class Cloud_Snippets_Test extends UnitTestCase {
 			]
 		);
 
-		$this->assertContains( $result->snippets[0]->description, self::SANITIZED_DESCRIPTIONS );
+		$this->assert_kses_removed_script( '<strong>Allowed</strong>', 'alert("unsafe")', $result->snippets[0]->description );
 	}
 
 	/**
@@ -252,7 +243,7 @@ class Cloud_Snippets_Test extends UnitTestCase {
 			]
 		);
 
-		$this->assertContains( $result->snippets[0]->description, self::SANITIZED_DESCRIPTIONS );
+		$this->assert_kses_removed_script( '<strong>Allowed</strong>', 'alert("unsafe")', $result->snippets[0]->description );
 		$this->assertSame( '123', $result->snippets[1]->description );
 		$this->assertSame( '', $result->snippets[2]->description );
 	}

@@ -93,24 +93,26 @@ const FilterByTagControl: React.FC<FilterByTagControlProps> = ({ visibleSnippets
 		}, new Set<string>()),
 		[visibleSnippets])
 
-	return 0 < tagsList.size
-		? <div className="alignleft actions">
+	return (
+		<div className="alignleft actions">
 			<label htmlFor={tagFilterId} className="screen-reader-text">
 				{__('Filter snippets by tag', 'code-snippets')}
 			</label>
 			<select
 				id={tagFilterId}
 				name="tag"
-				value={currentTag}
+				value={currentTag ?? ''}
+				disabled={0 === tagsList.size}
 				aria-label={__('Filter snippets by tag', 'code-snippets')}
 				onChange={event => setCurrentTag(event.target.value)}
 			>
 				<option value="">{__('All Tags', 'code-snippets')}</option>
+				{currentTag && !tagsList.has(currentTag) && <option value={currentTag}>{currentTag}</option>}
 				{[...tagsList].map(tag =>
 					<option key={tag} value={tag}>{tag}</option>)}
 			</select>
 		</div>
-		: null
+	)
 }
 
 export interface SnippetsTableNavigationProps {
