@@ -92,8 +92,16 @@
 		gap: 8px;
 		padding-inline: 12px;
 
+		// Kept for screen readers so the header still names the plugin.
 		.toolbar-brand-name {
-			display: none;
+			position: absolute;
+			overflow: hidden;
+			inline-size: 1px;
+			block-size: 1px;
+			margin: -1px;
+			padding: 0;
+			clip-path: inset(50%);
+			white-space: nowrap;
 		}
 	}
 }
@@ -122,8 +130,9 @@
 		block-size: 18px;
 	}
 
-	&:hover {
-		background: rgb(212 111 77 / 10%);
+	&:hover,
+	&:focus-visible {
+		background: var(--cs-color-secondary-tint);
 	}
 
 	&:active {
@@ -136,8 +145,16 @@
 	}
 
 	@media (width <= 782px) {
+		// Kept for screen readers as the button's accessible name.
 		.toolbar-upgrade-label {
-			display: none;
+			position: absolute;
+			overflow: hidden;
+			inline-size: 1px;
+			block-size: 1px;
+			margin: -1px;
+			padding: 0;
+			clip-path: inset(50%);
+			white-space: nowrap;
 		}
 	}
 }

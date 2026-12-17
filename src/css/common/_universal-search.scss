@@ -56,8 +56,13 @@
 		&:focus {
 			border-color: var(--cs-color-accent);
 			background: var(--cs-color-surface);
-			box-shadow: 0 0 0 1px var(--cs-color-accent);
-			outline: 2px solid transparent;
+			box-shadow: none;
+			outline: none;
+		}
+
+		&:focus-visible {
+			outline: 1px solid var(--cs-color-accent);
+			outline-offset: 0;
 		}
 	}
 
@@ -463,6 +468,12 @@
 		position: static;
 		flex: none;
 		margin-inline-start: auto;
+	}
+
+	// The search collapses to a button, so the actions give up their share of
+	// the spare width and the button sits beside them.
+	.code-snippets-toolbar-upper .toolbar-actions {
+		flex: none;
 	}
 
 	.code-snippets-toolbar-upper .universal-search + nav {
