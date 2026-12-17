@@ -351,6 +351,8 @@
 
 	.snippet-type-container {
 		--cs-snippet-type-height: var(--cs-control-height);
+
+		min-inline-size: 130px;
 	}
 }
 

@@ -21,9 +21,6 @@
 	}
 
 	> div:first-of-type > div:first-child {
-		display: flex;
-		align-items: center;
-		block-size: var(--cs-snippet-type-height);
 		padding-block: 0;
 	}
 }

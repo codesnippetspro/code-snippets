@@ -120,6 +120,36 @@ test.describe('Community Cloud Featured Snippets', () => {
 		}
 	})
 
+	test('Keeps all Cloud filters and pagination on one desktop row and wraps filters on phones', async ({ page }) => {
+		await page.route(isFeaturedRequest, route => route.fulfill({
+			json: {
+				...makeFeaturedResponse(),
+				available_filters: {
+					types: [{ id: 2, name: 'PHP' }],
+					categories: [{ id: 7, name: 'Administration' }],
+					statuses: [{ id: 4, name: 'Published' }]
+				}
+			}
+		}))
+		await page.setViewportSize({ width: 1500, height: 900 })
+		await openCommunityCloud(page)
+		await switchSnippetView(page, 'Card view')
+
+		const toolbar = page.locator('.cloud-search .tablenav.top')
+		const pagination = toolbar.getByRole('navigation', { name: 'Pagination, before the table' })
+		await expect(pagination).toBeVisible()
+		await expect(toolbar.getByRole('combobox')).toHaveCount(4)
+		const firstRowEnd = await toolbar.getByRole('combobox', { name: 'Select bulk action' })
+			.evaluate(element => element.getBoundingClientRect().bottom)
+		const paginationStart = await pagination.evaluate(element => element.getBoundingClientRect().top)
+		expect(paginationStart).toBeLessThan(firstRowEnd)
+
+		await page.setViewportSize({ width: 390, height: 844 })
+		await expect(toolbar.getByText('All Types', { exact: true })).toBeVisible()
+		const overflow = await toolbar.evaluate(element => element.scrollWidth - element.clientWidth)
+		expect(overflow).toBeLessThanOrEqual(0)
+	})
+
 	test('Filters by available Cloud type IDs and clears the type without losing the category', async ({ page }) => {
 		const requests: URLSearchParams[] = []
 		await page.route(isFeaturedRequest, route => {
