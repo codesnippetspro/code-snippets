@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { URLS } from './helpers/constants'
+import { SnippetsTestHelper } from './helpers/SnippetsTestHelper'
 import { wpCli } from './helpers/wpCli'
 import type { Page } from '@playwright/test'
 
@@ -466,6 +467,16 @@ test.describe('Connect your AI with YOLO', () => {
 			await expect(page.getByRole('link', { name: 'Open YOLO setup' })).toHaveAttribute('href', new RegExp(`yolop_app=${app}$`))
 			await expect(page.locator('.cs-connect-ai-address')).toHaveCount(0)
 		}
+	})
+
+	test('leaves Upgrade to Pro out of the toolbar beside the button', async ({ page }) => {
+		await page.goto(URLS.SNIPPETS_ADMIN)
+		await expect(page.locator('.cs-connect-ai-trigger')).toBeVisible()
+		await expect(page.locator('.toolbar-upgrade-item')).toHaveCount(0)
+
+		test.skip(await SnippetsTestHelper.isProLicensed(), 'Upgrade to Pro is not offered with a Pro licence.')
+		await page.goto(URLS.ADD_SNIPPET_ADMIN)
+		await expect(page.locator('.toolbar-upgrade-item')).toHaveCount(1)
 	})
 
 	test('starts connecting YOLO Cloud from the YOLO AI app in a new tab', async ({ page, baseURL }) => {
