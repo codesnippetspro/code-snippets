@@ -2,6 +2,7 @@
 
 namespace Code_Snippets\Tests\AI_Bridge;
 
+use Code_Snippets\AI_Bridge\AI_Bridge;
 use Code_Snippets\Admin\Bootstrap_Admin;
 use Code_Snippets\API\Crash_Recorder;
 use Code_Snippets\Model\Snippet;
@@ -65,16 +66,69 @@ class AI_Bridge_Test extends UnitTestCase {
 	}
 
 	/**
+	 * A bridge that takes itself for the given edition of the plugin.
+	 *
+	 * @param bool $is_pro Whether it is the Pro edition.
+	 *
+	 * @return AI_Bridge
+	 */
+	private function bridge_for_edition( bool $is_pro ): AI_Bridge {
+		return new class( $is_pro ) extends AI_Bridge {
+
+			/**
+			 * Whether this is the Pro edition.
+			 *
+			 * @var bool
+			 */
+			private bool $is_pro;
+
+			/**
+			 * Class constructor.
+			 *
+			 * @param bool $is_pro Whether this is the Pro edition.
+			 */
+			public function __construct( bool $is_pro ) {
+				parent::__construct();
+				$this->is_pro = $is_pro;
+			}
+
+			/**
+			 * Whether this is the Pro edition of the plugin.
+			 *
+			 * @return bool
+			 */
+			protected function is_pro_edition(): bool {
+				return $this->is_pro;
+			}
+		};
+	}
+
+	/**
 	 * Administrators see the button; a filter can hide it.
 	 *
 	 * @return void
 	 */
 	public function test_shows_the_button_to_administrators(): void {
+		$bridge = $this->bridge_for_edition( false );
 		wp_set_current_user( self::$admin_id );
-		$this->assertTrue( code_snippets()->ai_bridge->is_visible() );
+		$this->assertTrue( $bridge->is_visible() );
 
 		add_filter( 'code_snippets/ai_bridge/show_button', '__return_false' );
-		$this->assertFalse( code_snippets()->ai_bridge->is_visible() );
+		$this->assertFalse( $bridge->is_visible() );
+	}
+
+	/**
+	 * In the Pro edition the button is hidden unless a filter shows it.
+	 *
+	 * @return void
+	 */
+	public function test_hides_the_button_in_the_pro_edition_unless_filtered(): void {
+		$bridge = $this->bridge_for_edition( true );
+		wp_set_current_user( self::$admin_id );
+		$this->assertFalse( $bridge->is_visible() );
+
+		add_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );
+		$this->assertTrue( $bridge->is_visible() );
 	}
 
 	/**
@@ -113,7 +167,7 @@ class AI_Bridge_Test extends UnitTestCase {
 		code_snippets()->admin = new Bootstrap_Admin();
 		code_snippets()->admin->load_classes();
 
-		$bridge = code_snippets()->ai_bridge;
+		$bridge = $this->bridge_for_edition( false );
 		$hookname = code_snippets()->admin->menus['manage']->get_hookname();
 		$snippets_screen = WP_Screen::get( $hookname );
 		$dashboard = WP_Screen::get( 'dashboard' );

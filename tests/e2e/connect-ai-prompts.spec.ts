@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { URLS } from './helpers/constants'
+import { wpCli } from './helpers/wpCli'
 import type { Page } from '@playwright/test'
 
 const STORAGE_KEY = 'code_snippets_open_in_app'
+const SHOW_BUTTON_MU_PLUGIN = 'wp-content/mu-plugins/code-snippets-e2e-show-connect-ai.php'
 const STATUS_ROUTE = /ai-bridge(?:%2F|\/)status/
 const LAST_CRASH_ROUTE = /ai-bridge(?:%2F|\/)last-crash/
 const UNDO_ROUTE = /ai-bridge(?:%2F|\/)undo/
@@ -113,6 +115,22 @@ const chooseApp = async (page: Page, name: string) => {
 	await page.getByRole('button', { name: 'Choose the AI app' }).first().click()
 	await page.getByRole('menuitemradio', { name }).click()
 }
+
+// The button is hidden by default in the Pro edition, so these tests show it whichever edition runs them.
+test.beforeAll(async () => {
+	await wpCli([
+		'eval',
+		`
+			$path = ABSPATH . ${JSON.stringify(SHOW_BUTTON_MU_PLUGIN)};
+			wp_mkdir_p( dirname( $path ) );
+			file_put_contents( $path, "<?php\\nadd_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );\\n" );
+		`
+	])
+})
+
+test.afterAll(async () => {
+	await wpCli(['eval', `@unlink( ABSPATH . ${JSON.stringify(SHOW_BUTTON_MU_PLUGIN)} );`])
+})
 
 test.describe('Connect your AI prompts', () => {
 	test.beforeEach(async ({ page }) => {

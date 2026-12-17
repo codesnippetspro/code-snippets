@@ -34,10 +34,12 @@ class Manage_Menu_Assets_Test extends AdminUnitTestCase {
 	public function test_enqueue_localizes_manage_data(): void {
 		$filter = static fn() => PHP_INT_MAX;
 		add_filter( 'code_snippets/manage/inline_snippets_limit', $filter );
+		add_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );
 
 		$this->enqueue_assets();
 		$localized = $this->get_localized_data();
 
+		remove_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );
 		remove_filter( 'code_snippets/manage/inline_snippets_limit', $filter );
 
 		$this->assertSame(
@@ -67,8 +69,12 @@ class Manage_Menu_Assets_Test extends AdminUnitTestCase {
 	 * @return void
 	 */
 	public function test_enqueue_localizes_ai_bridge_state_for_administrators(): void {
+		add_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );
+
 		$this->enqueue_assets();
 		$localized = $this->get_localized_data();
+
+		remove_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );
 
 		$this->assertArrayHasKey( 'aiBridge', $localized );
 		$this->assertSame( code_snippets()->ai_bridge->get_state(), $localized['aiBridge']['state'] );
