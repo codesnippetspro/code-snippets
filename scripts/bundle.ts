@@ -5,6 +5,7 @@ import { webpack as webpackAsync } from 'webpack'
 import archiver from 'archiver'
 import plugin from '../package.json'
 import webpackConfig from '../webpack.config'
+import { bundleReadme } from './bundle-readme'
 import { cleanup, copy, resolve } from './utils/files'
 import type { SpawnOptions } from 'child_process'
 import type { Configuration } from 'webpack'
@@ -22,7 +23,6 @@ const BUNDLE_FILES = [
 	'src/code-snippets.php',
 	'src/uninstall.php',
 	'src/composer.json',
-	'src/readme.txt',
 	'src/license.txt',
 	'CHANGELOG.md'
 ]
@@ -66,8 +66,12 @@ const bundle = async () => {
 	await copy(BUNDLE_FILES, DEST_DIR, filename =>
 		filename.replace(/^src\//, ''))
 
+	await bundleReadme()
+
 	await createArchive()
 	await execute('composer', ['install'], { cwd: 'src' })
 }
 
-void bundle().then()
+if (require.main === module) {
+	void bundle().then()
+}

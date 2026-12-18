@@ -173,7 +173,7 @@
 * Version switching AJAX requests now validate the correct nonce, improving reliability when updating snippet versions.
 
 ### Fixed
-* Fixed safe mode fatal errors caused by an undefined wp_get_current_user () call.
+* Fixed safe mode fatal errors caused by an undefined wp_get_current_user() call.
 * Fixed PHP validation being triggered incorrectly when activating snippets in bulk.
 * Fixed saving issues after a user session expires.
 * Fixed warnings caused by aliased field names when reading modified snippet fields.
