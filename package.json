@@ -20,6 +20,7 @@
     "build": "webpack",
     "watch": "webpack --watch",
     "bundle": "ts-node scripts/bundle.ts",
+    "bundle:readme": "ts-node scripts/bundle-readme.ts",
     "lint": "npm run lint:styles && npm run lint:js && npm run lint:php",
     "lint:fix": "npm run lint:styles:fix && npm run lint:js:fix && npm run lint:php:fix",
     "lint:styles": "stylelint 'src/css/**/*.scss'",
