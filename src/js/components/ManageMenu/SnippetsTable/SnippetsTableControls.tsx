@@ -5,6 +5,7 @@ import { useSnippetsList } from '../../../hooks/useSnippetsList'
 import { handleUnknownError } from '../../../utils/errors'
 import { REST_BASES } from '../../../utils/restAPI'
 import { buildUrl } from '../../../utils/urls'
+import { SnippetTypeSelect } from '../../common/SnippetTypeSelect'
 import { SubmitButton } from '../../common/SubmitButton'
 import { SearchArea } from './SnippetsTableSearch'
 import { useFilteredSnippets } from './WithFilteredSnippetsContext'
@@ -78,6 +79,21 @@ const ClearRecentlyActiveButton: React.FC = () => {
 		: null
 }
 
+const FilterByTypeControl = () => {
+	const { currentType, setCurrentType } = useSnippetsFilters()
+
+	return (
+		<div className="alignleft actions">
+			<SnippetTypeSelect
+				label={__('Filter snippets by type', 'code-snippets')}
+				value={currentType}
+				onChange={setCurrentType}
+				onSelectAll={() => setCurrentType()}
+			/>
+		</div>
+	)
+}
+
 interface FilterByTagControlProps {
 	visibleSnippets: Snippet[]
 }
@@ -125,6 +141,7 @@ export const SnippetsTableNavigation: React.FC<SnippetsTableNavigationProps> = (
 	visibleSnippets
 }) =>
 	<>
+		{'top' === which && <FilterByTypeControl />}
 		{'top' === which && <FilterByTagControl visibleSnippets={visibleSnippets} />}
 		<ClearRecentlyActiveButton />
 		{'top' === which && <SearchArea />}

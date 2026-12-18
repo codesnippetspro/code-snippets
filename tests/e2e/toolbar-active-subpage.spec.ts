@@ -11,7 +11,7 @@ import type { Page } from '@playwright/test'
 const CASES = [
 	{ name: 'no subpage parameter', query: '', active: 'snippets', body: '.wp-list-table' },
 	{ name: 'an unrecognised subpage', query: '&subpage=not-a-subpage', active: 'snippets', body: '.wp-list-table' },
-	{ name: 'a named subpage', query: '&subpage=cloud-community', active: 'cloud-community', body: '.community-cloud-nav' },
+	{ name: 'a named subpage', query: '&subpage=cloud-community', active: 'cloud-community', body: '.cloud-search' },
 ]
 
 const activeSubpageLinks = (page: Page) =>
