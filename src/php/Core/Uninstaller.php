@@ -14,6 +14,7 @@ use Code_Snippets\Client\Docs_Client;
 use Code_Snippets\Client\Feedback_Client;
 use Code_Snippets\Flat_Files\Snippet_Files;
 use Code_Snippets\Model\Feedback_Connection;
+use Code_Snippets\Power_Up\Power_Up;
 use Code_Snippets\Search\Universal_Search;
 use Code_Snippets\Settings\Version_Switch;
 use function Code_Snippets\flush_versioned_cache_groups;
@@ -105,6 +106,8 @@ class Uninstaller {
 		}
 		delete_option( 'code_snippets_stats' );
 		delete_option( 'code_snippets_demos_seen' );
+		delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . Power_Up::SEEN_OPTION, '', true );
+		delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . Power_Up::STILL_OPTION, '', true );
 		delete_option( Snippet_Files::DIR_NAMES_OPTION );
 
 		delete_option( 'code_snippets_cloud_settings' );

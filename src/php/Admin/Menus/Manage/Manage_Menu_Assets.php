@@ -164,11 +164,15 @@ class Manage_Menu_Assets {
 			];
 		}
 
-		if ( isset( code_snippets()->ai_bridge ) && code_snippets()->ai_bridge->is_visible() ) {
-			// The button needs only the connection state; the sidebar reads the rest when it opens.
-			$localized['aiBridge'] = [
-				'state' => code_snippets()->ai_bridge->get_state(),
-			];
+		if ( isset( code_snippets()->power_up ) && code_snippets()->power_up->is_visible() ) {
+			$localized['powerUp'] = code_snippets()->power_up->get_screen_data();
+
+			if ( code_snippets()->power_up->get_item( 'ai' ) ) {
+				// The "Connect your AI" item needs only the connection state; it reads the rest when the panel opens.
+				$localized['aiBridge'] = [
+					'state' => code_snippets()->ai_bridge->get_state(),
+				];
+			}
 
 			wp_add_inline_style( self::CSS_HANDLE, $this->get_yolo_font_face() );
 		}
@@ -177,7 +181,7 @@ class Manage_Menu_Assets {
 	}
 
 	/**
-	 * Declare the typeface the "Connect your AI" sidebar shares with YOLO's own screens.
+	 * Declare the typeface the Power up panel shares with YOLO's own screens.
 	 *
 	 * The font is bundled with the plugin rather than loaded from a font service.
 	 *

@@ -44,10 +44,10 @@ const StepCard: React.FC<StepCardProps> = ({ number, title, status, children }) 
 				<span className="cs-connect-ai-step__marker" aria-hidden="true">
 					{'done' === status ? <span className="dashicons dashicons-yes" /> : number}
 				</span>
-				<h4 id={titleId} className="cs-connect-ai-step__title">
+				<h5 id={titleId} className="cs-connect-ai-step__title">
 					{title}
 					{'done' === status && <span className="screen-reader-text"> {__('(completed)', 'code-snippets')}</span>}
-				</h4>
+				</h5>
 			</div>
 
 			{children && <div className="cs-connect-ai-step__body">{children}</div>}
@@ -294,7 +294,7 @@ export const SetupSteps: React.FC<{ controller: ConnectAiController }> = ({ cont
 
 	return (
 		<section className="cs-connect-ai-section" aria-labelledby={headingId}>
-			<h3 id={headingId} className="cs-connect-ai-section__heading">{__('Connect your AI', 'code-snippets')}</h3>
+			<h4 id={headingId} className="cs-connect-ai-section__heading">{__('Connect your AI', 'code-snippets')}</h4>
 
 			<ol className="cs-connect-ai-steps">
 				<StepCard

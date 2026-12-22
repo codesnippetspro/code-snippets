@@ -30,11 +30,13 @@ use Code_Snippets\REST_API\Preferences\Demos_Seen_REST_Controller;
 use Code_Snippets\REST_API\Preferences\Stats_View_Rest_Controller;
 use Code_Snippets\REST_API\Preferences\Snippet_View_REST_Controller;
 use Code_Snippets\REST_API\AI_Bridge\AI_Bridge_REST_Controller;
+use Code_Snippets\REST_API\Power_Up\Power_Up_REST_Controller;
 use Code_Snippets\REST_API\REST_Cache_Bypass;
 use Code_Snippets\REST_API\Search\Search_REST_Controller;
 use Code_Snippets\REST_API\Snippets\Recently_Active_REST_Controller;
 use Code_Snippets\REST_API\Snippets\Snippets_REST_Controller;
 use Code_Snippets\Search\Universal_Search;
+use Code_Snippets\Power_Up\Power_Up;
 use function Code_Snippets\Settings\are_settings_unified;
 
 /**
@@ -112,6 +114,13 @@ class Plugin {
 	public AI_Bridge $ai_bridge;
 
 	/**
+	 * The Power up panel on the Snippets screen.
+	 *
+	 * @var Power_Up
+	 */
+	public Power_Up $power_up;
+
+	/**
 	 * Class constructor
 	 */
 	public function __construct() {
@@ -152,6 +161,7 @@ class Plugin {
 
 		$this->cloud_connection = new Basic_Cloud_Connection();
 		$this->ai_bridge = new AI_Bridge();
+		$this->power_up = new Power_Up( $this->ai_bridge );
 
 		Crash_Recorder::register();
 		new Evaluate_Content( $this->db );
@@ -201,6 +211,7 @@ class Plugin {
 		new Search_REST_Controller( new Universal_Search( $cloud_search, new Docs_Client() ) );
 
 		new AI_Bridge_REST_Controller( $this->ai_bridge );
+		new Power_Up_REST_Controller( $this->power_up );
 	}
 
 	/**
@@ -439,6 +450,7 @@ class Plugin {
 					],
 					'search'         => esc_url_raw( rest_url( Search_REST_Controller::get_base_route() ) ),
 					'aiBridge'       => esc_url_raw( rest_url( AI_Bridge_REST_Controller::get_base_route() ) ),
+					'powerUp'        => esc_url_raw( rest_url( Power_Up_REST_Controller::get_base_route() ) ),
 				],
 				'urls'               => [
 					'plugin'    => esc_url_raw( plugins_url( '', PLUGIN_FILE ) ),

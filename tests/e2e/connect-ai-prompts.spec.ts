@@ -102,14 +102,14 @@ const openSidebar = async (page: Page, baseURL: string, options: StatusOptions =
 	await page.route(LAST_CRASH_ROUTE, route => route.fulfill({ json: status(baseURL, { ...options, withCrash: false }) }))
 
 	await page.goto(URLS.SNIPPETS_ADMIN)
-	await page.locator('.cs-connect-ai-trigger').click()
-	await expect(page.locator('.cs-connect-ai-sidebar')).toBeVisible()
+	await page.getByRole('button', { name: 'Power up', exact: true }).click()
+	await expect(page.getByRole('dialog', { name: 'Power up this site' })).toBeVisible()
 }
 
 const reopenSidebar = async (page: Page) => {
 	await page.reload()
-	await page.locator('.cs-connect-ai-trigger').click()
-	await expect(page.locator('.cs-connect-ai-sidebar')).toBeVisible()
+	await page.getByRole('button', { name: 'Power up', exact: true }).click()
+	await expect(page.getByRole('dialog', { name: 'Power up this site' })).toBeVisible()
 }
 
 const chooseApp = async (page: Page, name: string) => {
@@ -117,14 +117,19 @@ const chooseApp = async (page: Page, name: string) => {
 	await page.getByRole('menuitemradio', { name }).click()
 }
 
-// The button is hidden by default in the Pro edition, so these tests show it whichever edition runs them.
+// The panel is hidden by default in the Pro edition, so these tests show it whichever edition runs them.
 test.beforeAll(async () => {
 	await wpCli([
 		'eval',
 		`
 			$path = ABSPATH . ${JSON.stringify(SHOW_BUTTON_MU_PLUGIN)};
 			wp_mkdir_p( dirname( $path ) );
-			file_put_contents( $path, "<?php\\nadd_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );\\n" );
+			file_put_contents(
+				$path,
+				"<?php\\n" .
+				"add_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );\\n" .
+				"add_filter( 'code_snippets/power_up/enabled', '__return_true' );\\n"
+			);
 		`
 	])
 })
@@ -255,7 +260,7 @@ test.describe('Connect your AI prompts', () => {
 			// Escape closes only the list, not the sidebar.
 			await page.keyboard.press('Escape')
 			await expect(menu).toHaveCount(0)
-			await expect(page.locator('.cs-connect-ai-sidebar')).toBeVisible()
+			await expect(page.getByRole('dialog', { name: 'Power up this site' })).toBeVisible()
 		}
 	})
 
@@ -267,7 +272,7 @@ test.describe('Connect your AI prompts', () => {
 
 		await page.getByRole('heading', { name: 'Fix the last error' }).click()
 		await expect(page.getByRole('menu')).toHaveCount(0)
-		await expect(page.locator('.cs-connect-ai-sidebar')).toBeVisible()
+		await expect(page.getByRole('dialog', { name: 'Power up this site' })).toBeVisible()
 	})
 
 	test('keeps text from the site inside its quotes', async ({ page, baseURL }) => {
@@ -352,7 +357,7 @@ test.describe('Connect your AI with YOLO', () => {
 		expect(reads).toBe(1)
 
 		await page.keyboard.press('Escape')
-		await page.locator('.cs-connect-ai-trigger').click()
+		await page.getByRole('button', { name: 'Power up', exact: true }).click()
 		await expect.poll(() => reads).toBe(2)
 	})
 
@@ -473,7 +478,7 @@ test.describe('Connect your AI with YOLO', () => {
 		await page.goto(URLS.SNIPPETS_ADMIN)
 		const upgrade = page.locator('.code-snippets-toolbar-upper').getByRole('button', { name: 'Upgrade', exact: true })
 
-		await expect(page.locator('.cs-connect-ai-trigger')).toBeVisible()
+		await expect(page.getByRole('button', { name: 'Power up', exact: true })).toBeVisible()
 		await expect(upgrade).toHaveCount(0)
 
 		test.skip(await SnippetsTestHelper.isProLicensed(), 'Upgrade to Pro is not offered with a Pro licence.')

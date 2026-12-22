@@ -17,9 +17,9 @@ export const AskYourAi: React.FC<{ siteUrl: string, openIn: OpenInAppController 
 
 	return (
 		<section className="cs-connect-ai-section" aria-labelledby={headingId}>
-			<h3 id={headingId} className="cs-connect-ai-section__heading">
+			<h4 id={headingId} className="cs-connect-ai-section__heading">
 				<label htmlFor={fieldId}>{__('Ask your AI', 'code-snippets')}</label>
-			</h3>
+			</h4>
 
 			<div className="cs-connect-ai-card cs-connect-ai-ask">
 				<textarea

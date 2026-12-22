@@ -1,6 +1,5 @@
 import classnames from 'classnames'
 import { humanTimeDiff } from '@wordpress/date'
-import { RawHTML } from '@wordpress/element'
 import { __, sprintf } from '@wordpress/i18n'
 import React, { useState } from 'react'
 import { ConfirmDeleteDialog, useDeleteSnippet } from '../../common/snippets/ConfirmDeleteDialog'
@@ -14,7 +13,7 @@ import { KebabMenu, KebabMenuDivider, KebabMenuItem, KebabMenuRow } from '../../
 import { SnippetCard } from '../../common/snippets/SnippetCard'
 import { SnippetPreviewModal } from '../../common/snippets/SnippetPreviewModal'
 import { useFilteredSnippets } from './WithFilteredSnippetsContext'
-import { ActivateColumn, PriorityColumn, SnippetExtraIcons, SnippetName, TagsColumn, TypeColumn } from './TableColumns'
+import { ActivateColumn, PriorityColumn, SnippetDescription, SnippetExtraIcons, SnippetName, TagsColumn, TypeColumn } from './TableColumns'
 import type { Snippet } from '../../../types/Snippet'
 
 interface SnippetCardActionsProps {
@@ -226,7 +225,7 @@ export const ManageSnippetCard: React.FC<ManageSnippetCardProps> = ({
 					</div>)}
 
 				{snippet.desc && (
-					<div className="snippet-description-content"><RawHTML>{snippet.desc}</RawHTML></div>)}
+					<SnippetDescription snippet={snippet} />)}
 			</div>
 		</SnippetCard>
 	)

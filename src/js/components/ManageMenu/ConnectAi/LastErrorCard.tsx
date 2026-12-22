@@ -52,7 +52,7 @@ export const LastErrorCard: React.FC<LastErrorCardProps> = ({ crash, siteUrl, op
 
 	return (
 		<section className="cs-connect-ai-section" aria-labelledby={headingId}>
-			<h3 id={headingId} className="cs-connect-ai-section__heading">{title}</h3>
+			<h4 id={headingId} className="cs-connect-ai-section__heading">{title}</h4>
 
 			<div className="cs-connect-ai-card cs-connect-ai-error">
 				<p className="cs-connect-ai-error__summary">

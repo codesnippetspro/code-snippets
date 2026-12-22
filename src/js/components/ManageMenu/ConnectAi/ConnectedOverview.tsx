@@ -62,7 +62,7 @@ const formatLastUsed = (iso: string): string => {
 const SectionHeader: React.FC<{ headingId: string, title: string, linkUrl: string, linkLabel: string, linkDescription: string }> =
 	({ headingId, title, linkUrl, linkLabel, linkDescription }) =>
 		<div className="cs-connect-ai-section__header">
-			<h3 id={headingId} className="cs-connect-ai-section__heading">{title}</h3>
+			<h4 id={headingId} className="cs-connect-ai-section__heading">{title}</h4>
 			{linkUrl &&
 				<a className="cs-connect-ai-link" href={linkUrl}>
 					{linkLabel}

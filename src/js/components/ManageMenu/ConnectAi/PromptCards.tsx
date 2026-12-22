@@ -89,7 +89,7 @@ const PromptCardItem: React.FC<{ card: PromptCard, siteUrl: string, openIn?: Ope
 			<div className="cs-connect-ai-prompt__art" aria-hidden="true">{card.art}</div>
 
 			<div className="cs-connect-ai-prompt__body">
-				<h4 id={titleId} className="cs-connect-ai-prompt__title">{card.title}</h4>
+				<h5 id={titleId} className="cs-connect-ai-prompt__title">{card.title}</h5>
 				<p className="cs-connect-ai-prompt__text">“{card.prompt}”</p>
 				<PromptActions prompt={getPromptForSite(card.prompt, siteUrl)} openIn={openIn} context={card.title} />
 			</div>
@@ -106,7 +106,7 @@ export const PromptCards: React.FC<{ siteUrl: string, openIn?: OpenInAppControll
 
 	return (
 		<section className="cs-connect-ai-section" aria-labelledby={headingId}>
-			<h3 id={headingId} className="cs-connect-ai-section__heading">{__('Try asking your AI', 'code-snippets')}</h3>
+			<h4 id={headingId} className="cs-connect-ai-section__heading">{__('Try asking your AI', 'code-snippets')}</h4>
 
 			<ul className="cs-connect-ai-prompts">
 				{getPromptCards().map(card => <PromptCardItem key={card.id} card={card} siteUrl={siteUrl} openIn={openIn} />)}

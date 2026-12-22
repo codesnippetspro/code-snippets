@@ -1,6 +1,7 @@
 import { __, _x } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useState } from 'react'
+import { useTranslationPreview } from '../../hooks/useTranslationPreview'
 import { isLicensed, shouldShowUpsell } from '../../utils/screen'
 import { installTooltipPositioning } from '../../utils/tooltips'
 import { buildUrl, fetchConstQueryParam } from '../../utils/urls'
@@ -191,6 +192,7 @@ interface SubpageItemProps {
 }
 
 const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
+	const { translate } = useTranslationPreview()
 	const { demo, isPro } = SUBPAGE_ENTRIES[subpage]
 	const isNew = 'announce' === demo && shouldShowUpsell() && !hasSeenDemo(subpage)
 
@@ -201,7 +203,7 @@ const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
 				className={classnames(`${subpage}-link`, { 'active-link': subpage === activeSubpage })}
 			>
 				<Icon aria-hidden="true" />
-				<span className="toolbar-nav-label">{label}</span>
+				<span className="toolbar-nav-label">{translate(label)}</span>
 				{demo && (isNew
 					? <span className="new-chip">{__('New', 'code-snippets')}</span>
 					: <span className="demo-chip">{__('Demo', 'code-snippets')}</span>)}

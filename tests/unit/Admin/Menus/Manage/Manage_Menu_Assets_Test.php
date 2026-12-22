@@ -57,6 +57,7 @@ class Manage_Menu_Assets_Test extends AdminUnitTestCase {
 				'typeCounts',
 				'listOrder',
 				'snippetsList',
+				'powerUp',
 				'aiBridge',
 			],
 			array_keys( $localized )
@@ -93,6 +94,37 @@ class Manage_Menu_Assets_Test extends AdminUnitTestCase {
 
 		remove_filter( 'code_snippets/ai_bridge/show_button', '__return_false' );
 
+		$this->assertArrayNotHasKey( 'aiBridge', $localized );
+	}
+
+	/**
+	 * The Power up button receives its items and whether any are new to this user.
+	 *
+	 * @return void
+	 */
+	public function test_enqueue_localizes_power_up_items(): void {
+		$this->enqueue_assets();
+		$localized = $this->get_localized_data();
+
+		$this->assertArrayHasKey( 'powerUp', $localized );
+		$expected = json_decode( wp_json_encode( code_snippets()->power_up->get_screen_data() ), true );
+		$this->assertSame( $expected, $localized['powerUp'] );
+	}
+
+	/**
+	 * Without the Power up panel, nothing about it or the AI connection is sent to the page.
+	 *
+	 * @return void
+	 */
+	public function test_enqueue_omits_power_up_when_the_panel_is_disabled(): void {
+		add_filter( 'code_snippets/power_up/enabled', '__return_false' );
+
+		$this->enqueue_assets();
+		$localized = $this->get_localized_data();
+
+		remove_filter( 'code_snippets/power_up/enabled', '__return_false' );
+
+		$this->assertArrayNotHasKey( 'powerUp', $localized );
 		$this->assertArrayNotHasKey( 'aiBridge', $localized );
 	}
 

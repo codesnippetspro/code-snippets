@@ -7,6 +7,7 @@ import { WithRestAPIContext } from '../../../hooks/useRestAPI'
 import { useSnippetView } from '../../../hooks/useSnippetView'
 import { WithSnippetsAPIContext } from '../../../hooks/useSnippetsAPI'
 import { WithSnippetsListContext, useSnippetsList } from '../../../hooks/useSnippetsList'
+import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
 import { SNIPPET_TYPES } from '../../../types/Snippet'
 import { isLicensed } from '../../../utils/screen'
 import { SNIPPET_TYPE_LABELS, getSnippetAddNewUrl, getSnippetType, isProType } from '../../../utils/snippets/snippets'
@@ -26,6 +27,7 @@ interface SnippetTypeTabProps {
 }
 
 const SnippetTypeTab: React.FC<SnippetTypeTabProps> = ({ type, count }) => {
+	const { translate } = useTranslationPreview()
 	const { currentType, setCurrentType } = useSnippetsFilters()
 	const tabName = type ?? 'all'
 
@@ -49,10 +51,10 @@ const SnippetTypeTab: React.FC<SnippetTypeTabProps> = ({ type, count }) => {
 				{type && <Badge name={type} />}
 				<span className={classnames(`${tabName}-label`, 'snippet-type-name')}>
 					{type
-						? SNIPPET_TYPE_LABELS[type]
+						? translate(SNIPPET_TYPE_LABELS[type])
 						: <>
-							<span className="snippet-type-name-full">{__('All Snippets', 'code-snippets')}</span>
-							<span className="snippet-type-name-short">{__('All', 'code-snippets')}</span>
+							<span className="snippet-type-name-full">{translate(__('All Snippets', 'code-snippets'))}</span>
+							<span className="snippet-type-name-short">{translate(__('All', 'code-snippets'))}</span>
 						</>}
 				</span>
 				{count !== undefined && !isProLocked && <span className="subnav-count">{count}</span>}
@@ -129,6 +131,7 @@ const useSnippetTypeCounts = () => {
 }
 
 const SnippetsTableInner = () => {
+	const { translate } = useTranslationPreview()
 	const { snippetView, setSnippetView } = useSnippetView()
 	const { currentType } = useSnippetsFilters()
 	const { getCount } = useSnippetTypeCounts()
@@ -162,11 +165,11 @@ const SnippetsTableInner = () => {
 					<div className="snippets-page-header">
 						<h1>{sprintf(
 							// translators: %s: label of the currently selected snippet type.
-							__('Local Snippets: %s', 'code-snippets'),
-							currentType ? SNIPPET_TYPE_LABELS[currentType] : __('All Snippets', 'code-snippets')
+							translate(__('Local Snippets: %s', 'code-snippets')),
+							currentType ? translate(SNIPPET_TYPE_LABELS[currentType]) : translate(__('All Snippets', 'code-snippets'))
 						)}</h1>
 						<a href={getSnippetAddNewUrl(currentType)} className="button button-primary">
-							{__('Add Snippet', 'code-snippets')}
+							{translate(__('Add Snippet', 'code-snippets'))}
 						</a>
 					</div>
 
