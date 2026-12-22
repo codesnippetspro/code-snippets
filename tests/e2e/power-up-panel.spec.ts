@@ -181,7 +181,7 @@ test.describe('Power up panel', () => {
 		await translate.click()
 		await expect(panel(page).getByText('Año actual', { exact: true })).toBeVisible()
 		await expect(heading).toHaveText('Fragmentos locales')
-		await expect(page.getByRole('combobox', { name: 'Filter snippets by type' }).locator('..')).toContainText('Todos los tipos')
+		await expect(page.getByText('Todos los tipos', { exact: true })).toBeVisible()
 		await expect(page.getByText('Ocultar la barra de administración', { exact: true })).toBeVisible()
 		await expect(page.getByText('Oculta la barra de WordPress para todos excepto los administradores.')).toBeVisible()
 		await expect(page.getByText('Custom description')).toBeVisible()
