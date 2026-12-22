@@ -5,15 +5,12 @@ import { measureCalloutSteps } from './helpers/demoPacing'
 const FEATURED_ROW = '.cloud-library-snippets tbody tr.demo-featured-row'
 
 test.describe('Cloud Library demo', () => {
-	test('the tab carries a demo badge rather than announcing itself as new', async ({ page }) => {
+	test('My Cloud Snippets opens the library demo from the Snippets dropdown', async ({ page }) => {
 		await page.goto(URLS.SNIPPETS_ADMIN)
 
-		const link = page.locator('.code-snippets-toolbar-lower a.cloud-library-link')
-		await expect(link).toBeVisible()
-		await expect(link.locator('.demo-chip')).toHaveText('Demo')
-		await expect(link.locator('.new-chip')).toHaveCount(0)
-		await expect(link.locator('.pro-chip')).toHaveCount(0)
-
+		const nav = page.getByRole('navigation', { name: 'Main features' })
+		await nav.getByRole('link', { name: 'Snippets', exact: true }).hover()
+		const link = nav.getByRole('link', { name: 'My Cloud Snippets' })
 		await link.click()
 		await expect(page.locator('.demo-page-header h1')).toContainText('Cloud Library')
 		await expect(page.locator('.demo-play')).toBeVisible()

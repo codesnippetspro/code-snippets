@@ -166,24 +166,30 @@
 	box-sizing: border-box;
 
 	nav,
-	ul {
+	nav > ul {
 		block-size: 100%;
 	}
 
-	ul {
+	nav > ul {
 		display: flex;
 		align-items: stretch;
 	}
 
-	li {
+	nav > ul > li {
+		position: relative;
 		display: flex;
+	}
+
+	.kebab-menu-popover {
+		inset-block-start: 100%;
+		inset-inline: 0 auto;
 	}
 
 	// Items fill the band. Only the active tab carries weight: primary text, an
 	// accent icon and a 2px inset underline, which takes no layout space so
 	// activating a tab never shifts the row.
 	// stylelint-disable-next-line no-descending-specificity
-	li a {
+	nav > ul > li > a {
 		display: flex;
 		margin: 0;
 		block-size: 100%;
@@ -239,7 +245,7 @@
 	// shifts the icon off-centre from its label. Below 782px the row scrolls
 	// sideways (see the mobile block below) rather than wrapping.
 	@media (width <= 1200px) {
-		li a {
+		nav > ul > li > a {
 			position: relative;
 			flex-direction: column;
 			justify-content: center;
@@ -269,11 +275,18 @@
 	}
 
 	@media (width <= 782px) {
+		// Anchor the dropdown outside the horizontally scrolling navigation.
+		position: relative;
+
+		nav > ul > li {
+			position: static;
+		}
+
 		nav {
 			overflow-x: auto;
 		}
 
-		li a {
+		nav > ul > li > a {
 			inline-size: 100%;
 			padding-inline: 8px;
 			white-space: normal;
@@ -416,7 +429,7 @@
 	color: var(--cs-color-accent);
 }
 
-.code-snippets-toolbar-upper .kebab-menu-popover {
+.code-snippets-toolbar .kebab-menu-popover {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
@@ -425,7 +438,7 @@
 	padding: 6px;
 }
 
-.code-snippets-toolbar-upper .kebab-menu-popover .kebab-menu-item {
+.code-snippets-toolbar .kebab-menu-popover .kebab-menu-item {
 	display: flex;
 	align-items: center;
 	gap: 12px;
@@ -439,12 +452,20 @@
 		color: var(--cs-color-text-muted);
 	}
 
+	.toolbar-link-label {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		justify-content: space-between;
+		gap: 2em;
+	}
+
 	&[aria-current='page'] svg {
 		color: inherit;
 	}
 }
 
-.code-snippets-toolbar-upper .kebab-menu-popover .kebab-menu-divider {
+.code-snippets-toolbar .kebab-menu-popover .kebab-menu-divider {
 	margin-inline: -6px;
 	margin-block: 6px;
 }
@@ -452,7 +473,7 @@
 // Menu entries are links here rather than buttons, so they need the link
 // defaults cleared and the current page marked.
 // stylelint-disable-next-line no-descending-specificity
-.code-snippets-toolbar-upper .kebab-menu-popover a.kebab-menu-item {
+.code-snippets-toolbar .kebab-menu-popover a.kebab-menu-item {
 	color: var(--cs-color-text);
 	text-decoration: none;
 

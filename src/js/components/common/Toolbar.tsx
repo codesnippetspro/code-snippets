@@ -1,13 +1,15 @@
 import { __, _x } from '@wordpress/i18n'
 import classnames from 'classnames'
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { isLicensed, shouldShowUpsell } from '../../utils/screen'
 import { installTooltipPositioning } from '../../utils/tooltips'
 import { buildUrl, fetchConstQueryParam } from '../../utils/urls'
 import { SUBPAGES, SUBPAGE_ENTRIES, type SubpageName } from '../ManageMenu/subpages'
+import { Badge } from './Badge'
 import { hasSeenDemo } from './demo/useDemoSeen'
 import { AiAgentIcon } from './icons/AiAgentIcon'
 import { BlueprintIcon } from './icons/BlueprintIcon'
+import { BundlesIcon } from './icons/BundlesIcon'
 import { CloudIcon } from './icons/CloudIcon'
 import { CommunityIcon } from './icons/CommunityIcon'
 import { HelpIcon } from './icons/HelpIcon'
@@ -176,21 +178,87 @@ const UpperNav: React.FC = () => {
 	)
 }
 
+const subpageUrl = (subpage: SubpageName, tab?: 'bundles') =>
+	buildUrl(window.CODE_SNIPPETS?.urls.manage, { subpage, tab })
+
+const getActiveFeature = () => {
+	if ('cloud-library' === activeSubpage || 'cloud-community' === activeSubpage) {
+		return 'bundles' === searchParams.get('tab') ? 'bundles' : 'snippets'
+	}
+
+	return activeSubpage
+}
+
+const activeFeature = getActiveFeature()
+
+const CloudLinks = ({ bundles = false }: { bundles?: boolean }) => {
+	const tab = bundles ? 'bundles' : undefined
+	const feature = bundles ? 'bundles' : 'snippets'
+	const current = activeFeature === feature ? activeSubpage : null
+
+	return (
+		<>
+			<KebabMenuLink href={subpageUrl('cloud-library', tab)} isCurrent={'cloud-library' === current}>
+				<LibraryIcon aria-hidden="true" />
+				<span className="toolbar-link-label">
+					{bundles ? __('My Cloud Bundles', 'code-snippets') : __('My Cloud Snippets', 'code-snippets')}
+					<Badge name="pro" small>{_x('Pro', 'Upgrade to Pro', 'code-snippets')}</Badge>
+				</span>
+			</KebabMenuLink>
+			<KebabMenuLink href={subpageUrl('cloud-community', tab)} isCurrent={'cloud-community' === current}>
+				<CommunityIcon aria-hidden="true" />
+				{bundles
+					? <span className="toolbar-link-label">
+						{__('Community Cloud Bundles', 'code-snippets')}
+						<Badge name="pro" small>{_x('Pro', 'Upgrade to Pro', 'code-snippets')}</Badge>
+					</span>
+					: __('Community Cloud Snippets', 'code-snippets')}
+			</KebabMenuLink>
+		</>
+	)
+}
+
 interface SubpageItemProps {
-	subpage: SubpageName
+	subpage: SubpageName | 'bundles'
 	label: string
 	Icon: React.FC<SVGProps<SVGSVGElement>>
 }
 
-const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
-	const { demo, isPro } = SUBPAGE_ENTRIES[subpage]
-	const isNew = 'announce' === demo && shouldShowUpsell() && !hasSeenDemo(subpage)
+const SubpageItem: React.FC<PropsWithChildren<SubpageItemProps>> = ({ subpage, label, Icon, children }) => {
+	const [isOpen, setIsOpen] = useState(false)
+	const link = useRef<HTMLAnchorElement>(null)
+	const bundles = 'bundles' === subpage
+	const { demo, isPro } = bundles ? {} : SUBPAGE_ENTRIES[subpage]
+	const href = bundles ? subpageUrl('cloud-library', 'bundles') : subpageUrl(subpage)
+	const isActive = subpage === activeFeature
+	const isNew = !bundles && 'announce' === demo && shouldShowUpsell() && !hasSeenDemo(subpage)
 
 	return (
-		<li>
+		<li
+			onMouseEnter={() => children && setIsOpen(true)}
+			onMouseLeave={event => {
+				if (!event.currentTarget.contains(document.activeElement)) {
+					setIsOpen(false)
+				}
+			}}
+			onBlur={event => {
+				if (!event.currentTarget.contains(event.relatedTarget)) {
+					setIsOpen(false)
+				}
+			}}
+			onKeyDownCapture={event => {
+				if (isOpen && 'Escape' === event.key) {
+					link.current?.focus()
+					setIsOpen(false)
+				}
+			}}
+		>
 			<a
-				href={buildUrl(window.CODE_SNIPPETS?.urls.manage, { subpage: subpage })}
-				className={classnames(`${subpage}-link`, { 'active-link': subpage === activeSubpage })}
+				ref={link}
+				onFocus={() => children && setIsOpen(true)}
+				aria-expanded={children ? isOpen : undefined}
+				href={href}
+				className={classnames(`${subpage}-link`, { 'active-link': isActive })}
 			>
 				<Icon aria-hidden="true" />
 				<span className="toolbar-nav-label">{label}</span>
@@ -199,6 +267,7 @@ const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
 					: <span className="demo-chip">{__('Demo', 'code-snippets')}</span>)}
 				{isPro && !isLicensed() && <span className="pro-chip">{__('Pro', 'code-snippets')}</span>}
 			</a>
+			{isOpen && <ul className="kebab-menu-popover" aria-label={label}>{children}</ul>}
 		</li>
 	)
 }
@@ -215,23 +284,17 @@ const LowerNav = () =>
 						Icon={SearchIcon}
 					/>)}
 
-				<SubpageItem
-					subpage="snippets"
-					label={__('Snippets', 'code-snippets')}
-					Icon={SnippetsIcon}
-				/>
+				<SubpageItem subpage="snippets" label={__('Snippets', 'code-snippets')} Icon={SnippetsIcon}>
+					<KebabMenuLink href={subpageUrl('snippets')} isCurrent={'snippets' === activeSubpage}>
+						<SnippetsIcon aria-hidden="true" />
+						{__('My Local Snippets', 'code-snippets')}
+					</KebabMenuLink>
+					<CloudLinks />
+				</SubpageItem>
 
-				<SubpageItem
-					subpage="cloud-community"
-					label={__('Cloud Community', 'code-snippets')}
-					Icon={CommunityIcon}
-				/>
-
-				<SubpageItem
-					subpage="cloud-library"
-					label={__('Cloud Library', 'code-snippets')}
-					Icon={LibraryIcon}
-				/>
+				<SubpageItem subpage="bundles" label={__('Bundles', 'code-snippets')} Icon={BundlesIcon}>
+					<CloudLinks bundles />
+				</SubpageItem>
 
 				<SubpageItem
 					subpage="blueprints"
