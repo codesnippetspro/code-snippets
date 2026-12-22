@@ -64,7 +64,7 @@ export const CloudLibraryDemo: React.FC = () => {
 			<ScreenMetaSlot />
 
 			<DemoPageHeader
-				title={__('Cloud Library', 'code-snippets')}
+				title={__('My Cloud Snippets', 'code-snippets')}
 				description={__('A guided walkthrough of the Pro Cloud Library. Press play and watch a snippet move from your cloud onto this site.', 'code-snippets')}
 				hasStarted={hasStarted}
 				isFinished={isFinished}

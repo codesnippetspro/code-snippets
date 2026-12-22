@@ -12,7 +12,7 @@ test.describe('Cloud Library demo', () => {
 		await nav.getByRole('link', { name: 'Snippets', exact: true }).hover()
 		const link = nav.getByRole('link', { name: 'My Cloud Snippets' })
 		await link.click()
-		await expect(page.locator('.demo-page-header h1')).toContainText('Cloud Library')
+		await expect(page.locator('.demo-page-header h1')).toContainText('My Cloud Snippets')
 		await expect(page.locator('.demo-play')).toBeVisible()
 	})
 

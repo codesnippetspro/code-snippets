@@ -12,8 +12,8 @@
 	color: var(--cs-color-text);
 	background: var(--cs-color-surface);
 	-webkit-font-smoothing: antialiased;
-	margin-inline-start: calc(-1 * var(--cs-wpcontent-inline-start-indent) - 2px);
 	position: absolute;
+	inset-inline-end: 0;
 	inline-size: calc(100% + var(--cs-wpcontent-inline-start-indent));
 	block-size: calc(var(--cs-toolbar-block-size) + var(--cs-promo-banner-block-size));
 	inset-block-start: 0;
@@ -30,6 +30,8 @@
 // Three zones: brand and actions share the spare width equally so the search
 // field stays centred on the bar whatever the length of either side.
 .code-snippets-toolbar-upper {
+	--cs-nav-icon-size: 20px;
+
 	display: flex;
 	align-items: center;
 	gap: 16px;
@@ -159,8 +161,44 @@
 	}
 }
 
+@mixin toolbar-nav-link {
+	color: var(--cs-color-text-secondary);
+	font-size: var(--cs-nav-font-size);
+	font-weight: var(--cs-nav-font-weight);
+	transition: color 120ms ease-out, box-shadow 120ms ease-out;
+
+	&:hover,
+	&:focus {
+		color: var(--cs-color-text);
+		background: none;
+		border-radius: 0;
+		box-shadow: inset 0 -2px 0 var(--cs-color-border);
+	}
+
+	&.active-link,
+	&[aria-current='page'] {
+		border-radius: 0;
+		color: var(--cs-color-text);
+		font-weight: var(--cs-nav-font-weight-active);
+		box-shadow: inset 0 -2px 0 var(--cs-color-accent);
+
+		svg {
+			color: var(--cs-color-accent);
+		}
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: -2px;
+		border-radius: var(--cs-control-radius);
+	}
+}
+
 .code-snippets-toolbar-lower {
-	border-block-end: 1px solid var(--cs-color-border-subtle);
+	--cs-nav-icon-size: 18px;
+
+	position: relative;
+	box-shadow: inset 0 -1px var(--cs-color-border-subtle);
 	block-size: 50px;
 	padding-inline: 8px;
 	box-sizing: border-box;
@@ -176,13 +214,8 @@
 	}
 
 	nav > ul > li {
-		position: relative;
 		display: flex;
-	}
-
-	.kebab-menu-popover {
-		inset-block-start: 100%;
-		inset-inline: 0 auto;
+		padding-block-end: 1px;
 	}
 
 	// Items fill the band. Only the active tab carries weight: primary text, an
@@ -195,48 +228,23 @@
 		block-size: 100%;
 		padding-block: 0;
 		padding-inline: var(--cs-nav-item-padding);
-		color: var(--cs-color-text-secondary);
 		gap: var(--cs-nav-item-gap);
 		align-items: center;
-		font-size: var(--cs-nav-font-size);
-		font-weight: var(--cs-nav-font-weight);
 		text-decoration: none;
 		white-space: nowrap;
 		box-sizing: border-box;
 		cursor: pointer;
-		transition: color 120ms ease-out, box-shadow 120ms ease-out;
 
 		// stylelint-disable-next-line no-descending-specificity
 		svg {
 			flex: none;
-			inline-size: 18px;
-			block-size: 18px;
+			inline-size: var(--cs-nav-icon-size);
+			block-size: var(--cs-nav-icon-size);
 			color: var(--cs-color-text-subtle);
 			transition: color 120ms ease-out;
 		}
 
-		&:hover,
-		&:focus {
-			color: var(--cs-color-text);
-			border-radius: 0;
-			box-shadow: inset 0 -2px 0 var(--cs-color-border);
-		}
-
-		&.active-link {
-			color: var(--cs-color-text);
-			font-weight: var(--cs-nav-font-weight-active);
-			box-shadow: inset 0 -2px 0 var(--cs-color-accent);
-
-			svg {
-				color: var(--cs-color-accent);
-			}
-		}
-
-		&:focus-visible {
-			outline: 2px solid var(--cs-color-accent);
-			outline-offset: -2px;
-			border-radius: var(--cs-control-radius);
-		}
+		@include toolbar-nav-link;
 	}
 
 	// Narrow widths: centre each item's label directly beneath its icon and
@@ -245,6 +253,9 @@
 	// shifts the icon off-centre from its label. Below 782px the row scrolls
 	// sideways (see the mobile block below) rather than wrapping.
 	@media (width <= 1200px) {
+		--cs-nav-font-size: 11px;
+		--cs-nav-icon-size: 16px;
+
 		nav > ul > li > a {
 			position: relative;
 			flex-direction: column;
@@ -252,13 +263,7 @@
 			align-items: center;
 			gap: 2px;
 			padding-inline: 12px;
-			font-size: 11px;
 			text-align: center;
-
-			svg {
-				inline-size: 16px;
-				block-size: 16px;
-			}
 
 			.pro-chip,
 			.new-chip,
@@ -275,13 +280,6 @@
 	}
 
 	@media (width <= 782px) {
-		// Anchor the dropdown outside the horizontally scrolling navigation.
-		position: relative;
-
-		nav > ul > li {
-			position: static;
-		}
-
 		nav {
 			overflow-x: auto;
 		}
@@ -438,6 +436,27 @@
 	padding: 6px;
 }
 
+.code-snippets-toolbar-lower .kebab-menu-popover {
+	inset-block-start: 100%;
+	inset-inline: 0;
+	block-size: 50px;
+	flex-direction: row;
+	min-inline-size: 0;
+	overflow-x: auto;
+	overscroll-behavior-inline: contain;
+	scroll-padding-inline: 8px;
+	padding-block: 0;
+	padding-inline: 8px;
+	border-block-start: none;
+	border-inline: none;
+	border-radius: 0;
+	box-shadow: none;
+
+	> li {
+		flex: none;
+	}
+}
+
 .code-snippets-toolbar .kebab-menu-popover .kebab-menu-item {
 	display: flex;
 	align-items: center;
@@ -447,22 +466,21 @@
 
 	svg {
 		flex: none;
-		inline-size: 20px;
-		block-size: 20px;
+		inline-size: var(--cs-nav-icon-size);
+		block-size: var(--cs-nav-icon-size);
 		color: var(--cs-color-text-muted);
-	}
-
-	.toolbar-link-label {
-		display: flex;
-		flex: 1;
-		align-items: center;
-		justify-content: space-between;
-		gap: 2em;
 	}
 
 	&[aria-current='page'] svg {
 		color: inherit;
 	}
+}
+
+.code-snippets-toolbar-lower .kebab-menu-popover .kebab-menu-item {
+	block-size: 100%;
+	padding-block: 0;
+	padding-inline: var(--cs-nav-item-padding);
+	gap: var(--cs-nav-item-gap);
 }
 
 .code-snippets-toolbar .kebab-menu-popover .kebab-menu-divider {
@@ -476,17 +494,6 @@
 .code-snippets-toolbar .kebab-menu-popover a.kebab-menu-item {
 	color: var(--cs-color-text);
 	text-decoration: none;
-
-	&:hover,
-	&:focus {
-		color: var(--cs-color-text);
-		box-shadow: none;
-	}
-
-	&:focus-visible {
-		outline: 2px solid var(--cs-color-accent);
-		outline-offset: -2px;
-	}
 
 	&[aria-current='page'] {
 		color: var(--cs-color-accent);
@@ -502,6 +509,22 @@
 		vertical-align: -2px;
 		color: var(--cs-color-text-muted);
 	}
+}
+
+.code-snippets-toolbar-upper .kebab-menu-popover a.kebab-menu-item {
+	&:hover,
+	&:focus {
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: -2px;
+	}
+}
+
+.code-snippets-toolbar-lower .kebab-menu-popover a.kebab-menu-item {
+	@include toolbar-nav-link;
 }
 
 .wp-core-ui .code-snippets-toolbar-upper .button.cloud-connected-button {
@@ -558,6 +581,7 @@
 		float: none;
 		display: flex;
 		justify-content: flex-end;
+		block-size: 50px;
 		margin: 0;
 		border-color: var(--cs-color-border-subtle);
 

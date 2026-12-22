@@ -131,6 +131,7 @@ test.describe('Bundles dropdown', () => {
 
 			await trigger.hover()
 			await expect(menu.getByRole('link')).toHaveCount(2)
+			await destination.scrollIntoViewIfNeeded()
 			await expect(destination).toBeInViewport({ ratio: 1 })
 			await expect(destination.getByText('Pro', { exact: true })).toBeInViewport({ ratio: 1 })
 			await destination.click()
@@ -148,4 +149,75 @@ test.describe('Bundles dropdown', () => {
 			await expect(menu).toBeHidden()
 		})
 	}
+})
+
+test.describe('Toolbar submenu layout', () => {
+	for (const url of [URLS.SETTINGS_ADMIN, URLS.IMPORT_ADMIN]) {
+		test(`covers the entire tab row on ${url}`, async ({ page }) => {
+			await page.goto(url)
+			const nav = page.getByRole('navigation', { name: 'Main features' })
+			const tabs = page.locator('.snippet-type-nav-wrapper')
+			await expect(tabs).toBeVisible()
+
+			for (const width of [1440, 375]) {
+				await page.setViewportSize({ width, height: 812 })
+				const bounds = await tabs.boundingBox()
+				for (const name of ['Snippets', 'Bundles']) {
+					const trigger = nav.getByRole('link', { name, exact: true })
+					await trigger.hover()
+					const row = nav.getByRole('list', { name })
+					await expect(row).toBeVisible()
+					expect(await row.boundingBox()).toEqual(bounds)
+					expect(await tabs.boundingBox()).toEqual(bounds)
+				}
+			}
+		})
+	}
+
+	for (const direction of ['ltr', 'rtl']) {
+		test(`overlays the full toolbar width without moving content in ${direction}`, async ({ page }) => {
+			await page.goto(URLS.SNIPPETS_ADMIN)
+			const nav = page.getByRole('navigation', { name: 'Main features' })
+			const toolbar = page.locator('.code-snippets-toolbar-lower')
+			await toolbar.evaluate((element, dir) => element.setAttribute('dir', dir), direction)
+			const heading = page.getByRole('heading', { name: 'My Local Snippets' })
+			await expect(heading).toBeVisible()
+			const before = await heading.boundingBox()
+			const bounds = await toolbar.boundingBox()
+
+			for (const name of ['Snippets', 'Bundles']) {
+				await nav.getByRole('link', { name, exact: true }).hover()
+				const row = nav.getByRole('list', { name })
+				await expect(row).toBeVisible()
+				const box = await row.boundingBox()
+				expect(box?.x).toBe(bounds?.x)
+				expect(box?.width).toBe(bounds?.width)
+				expect(await heading.boundingBox()).toEqual(before)
+				const tops = await row.getByRole('link').evaluateAll(links => links.map(link => link.getBoundingClientRect().top))
+				expect(new Set(tops).size).toBe(1)
+			}
+		})
+	}
+})
+
+test.describe('Touch toolbar navigation', () => {
+	test.use({ hasTouch: true, viewport: { width: 375, height: 812 } })
+
+	test('opens one row on first tap and follows the parent on the second tap', async ({ page }) => {
+		await page.goto(URLS.SNIPPETS_ADMIN)
+		const nav = page.getByRole('navigation', { name: 'Main features' })
+		const snippets = nav.getByRole('link', { name: 'Snippets', exact: true })
+		const bundles = nav.getByRole('link', { name: 'Bundles', exact: true })
+		await snippets.tap()
+		await expect(nav.getByRole('list', { name: 'Snippets' })).toBeVisible()
+		await bundles.tap()
+		await expect(nav.getByRole('list', { name: 'Snippets' })).toBeHidden()
+		await expect(nav.getByRole('list', { name: 'Bundles' })).toBeVisible()
+		await expect(page).toHaveURL(URLS.SNIPPETS_ADMIN)
+		await bundles.tap()
+		await expect(page).toHaveURL(`${URLS.SNIPPETS_ADMIN}&subpage=cloud-library&tab=bundles`)
+		await snippets.tap()
+		await nav.getByRole('link', { name: 'Community Cloud Snippets' }).tap()
+		await expect(page).toHaveURL(URLS.CLOUD_COMMUNITY_ADMIN)
+	})
 })
