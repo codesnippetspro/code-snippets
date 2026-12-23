@@ -268,6 +268,52 @@ class Snippets_API_Test extends UnitTestCase {
 	}
 
 	/**
+	 * Code PHP cannot parse is not switched on, and checking it does not run it.
+	 *
+	 * @return void
+	 */
+	public function test_does_not_switch_on_code_with_a_syntax_error(): void {
+		foreach ( [ 'if (', '$a = ;', 'foo(', 'echo "x' ] as $code ) {
+			$id = $this->save(
+				[
+					'name' => 'Broken',
+					'code' => $code,
+				]
+			)['id'];
+
+			$this->assertApiError( 'code_snippets_api_code_error', 400, activate_snippet( $id ) );
+			$this->assertFalse( get_snippet( $id )['active'] );
+		}
+
+		$id = $this->save(
+			[
+				'name' => 'Valid',
+				'code' => 'update_option( "cs_api_test_ran", 1 );',
+			]
+		)['id'];
+
+		$this->assertTrue( activate_snippet( $id )['active'] );
+		$this->assertFalse( get_option( 'cs_api_test_ran' ) );
+	}
+
+	/**
+	 * HTML content is not checked as PHP.
+	 *
+	 * @return void
+	 */
+	public function test_switches_on_content_that_is_not_php(): void {
+		$id = $this->save(
+			[
+				'name'  => 'Content',
+				'code'  => '<p>if ( this, then "that</p>',
+				'scope' => 'content',
+			]
+		)['id'];
+
+		$this->assertTrue( activate_snippet( $id )['active'] );
+	}
+
+	/**
 	 * The code of a snippet that is switched on is only changed after switching it off; its name can change any time.
 	 *
 	 * @return void

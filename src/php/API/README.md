@@ -76,7 +76,7 @@ code is checked before it runs. CSS and JavaScript scopes need Code Snippets Pro
 | `code_snippets_api_needs_pro` | 403 | A CSS or JavaScript scope without Code Snippets Pro. |
 | `code_snippets_api_locked` | 409 | The snippet is locked. |
 | `code_snippets_api_active` | 409 | Changing the code or scope of a snippet that is switched on. |
-| `code_snippets_api_code_error` | 400 | The PHP code failed its check, so the snippet stayed off. |
+| `code_snippets_api_code_error` | 400 | The PHP code has a syntax error, or declares something that already exists, so the snippet stayed off. |
 | `code_snippets_api_failed` | 500 | The database refused the change. |
 
 ## Changes to this contract

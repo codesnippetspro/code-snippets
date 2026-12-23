@@ -267,6 +267,12 @@ function activate_snippet( int $id ) {
 		return Snippets_Contract::to_data( $snippet );
 	}
 
+	$syntax_error = Snippets_Contract::check_syntax( $snippet );
+
+	if ( $syntax_error ) {
+		return $syntax_error;
+	}
+
 	$result = activate_snippet_in_database( $id, false );
 
 	return is_string( $result )

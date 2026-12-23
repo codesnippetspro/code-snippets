@@ -3,6 +3,7 @@
 namespace Code_Snippets\API;
 
 use Code_Snippets\Model\Snippet;
+use ParseError;
 use WP_Error;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\get_snippet as get_snippet_from_database;
@@ -130,6 +131,35 @@ class Snippets_Contract {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Check that PHP can parse a PHP snippet's code, without running it.
+	 *
+	 * @param Snippet $snippet Snippet to check.
+	 *
+	 * @return WP_Error|null Null when the code can be parsed, or is not PHP.
+	 */
+	public static function check_syntax( Snippet $snippet ): ?WP_Error {
+		if ( 'php' !== $snippet->type ) {
+			return null;
+		}
+
+		try {
+			token_get_all( '<?php ' . $snippet->code, TOKEN_PARSE );
+			return null;
+		} catch ( ParseError $error ) {
+			return self::error(
+				'code_snippets_api_code_error',
+				sprintf(
+					// translators: 1: PHP error message, 2: line number.
+					__( 'The code could not be read: %1$s on line %2$d.', 'code-snippets' ),
+					$error->getMessage(),
+					$error->getLine()
+				),
+				400
+			);
+		}
 	}
 
 	/**
