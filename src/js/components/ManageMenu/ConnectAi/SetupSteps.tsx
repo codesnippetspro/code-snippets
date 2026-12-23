@@ -1,12 +1,13 @@
 import { Spinner } from '@wordpress/components'
 import { __, sprintf } from '@wordpress/i18n'
 import classnames from 'classnames'
-import React, { useId, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { CopyToClipboardButton } from '../../common/CopyToClipboardButton'
 import { YoloLogo } from '../../common/icons/YoloLogo'
 import { getAiApps } from './apps'
-import { InstallConsentDialog } from './InstallConsentDialog'
+import { useYoloDownload } from './useYoloDownload'
 import type { ReactNode } from 'react'
+import type { AiBridgeScreenData } from '../../../types/AiBridge'
 import type { AiAppId } from './apps'
 import type { ConnectAiController } from './useConnectAi'
 
@@ -15,8 +16,15 @@ type StepStatus = 'done' | 'current' | 'upcoming'
 /** Position of each step, from the first. */
 const STEPS = { plugin: 0, app: 1, firstJob: 2 }
 
-export const ExternalLink: React.FC<{ url: string, className?: string, children: ReactNode }> = ({ url, className, children }) =>
-	<a className={className} href={url} target="_blank" rel="noopener noreferrer">
+export interface ExternalLinkProps {
+	url: string
+	className?: string
+	onClick?: VoidFunction
+	children: ReactNode
+}
+
+export const ExternalLink: React.FC<ExternalLinkProps> = ({ url, className, onClick, children }) =>
+	<a className={className} href={url} target="_blank" rel="noopener noreferrer" onClick={onClick}>
 		{children}
 		<span className="screen-reader-text">{__('(opens in a new tab)', 'code-snippets')}</span>
 	</a>
@@ -56,26 +64,84 @@ const StepCard: React.FC<StepCardProps> = ({ number, title, status, children }) 
 }
 
 const ErrorNotice: React.FC<{ controller: ConnectAiController }> = ({ controller }) => {
-	const { data, errorMessage, installFailed } = controller
+	const { errorMessage } = controller
 
 	return errorMessage
 		? <div className="cs-connect-ai-inline-notice cs-connect-ai-inline-notice--error" role="alert">
 			<p>{errorMessage}</p>
-
-			{installFailed && data?.urls.upload &&
-				<p>
-					{__('You can install YOLO yourself instead: download the plugin zip, then upload it on the Add Plugins screen.', 'code-snippets')}{' '}
-					<ExternalLink url={data.urls.download}>{__('Download YOLO', 'code-snippets')}</ExternalLink>
-					{' · '}
-					<a href={data.urls.upload}>{__('Upload plugin', 'code-snippets')}</a>
-				</p>}
 		</div>
 		: null
 }
 
+/** Safari unpacks a downloaded zip by default, and WordPress installs only a zip. */
+const isSafari = (): boolean =>
+	/^(?!.*(?:Chrome|Chromium|CriOS|FxiOS|EdgiOS|Android)).*Safari/.test(window.navigator.userAgent)
+
+/**
+ * Downloading YOLO, then installing it on WordPress's own upload screen. The browser saves the zip and WordPress installs
+ * it: nothing here fetches it.
+ */
+const InstallPluginBody: React.FC<{ urls: AiBridgeScreenData['urls'] }> = ({ urls }) => {
+	const { isStarted, start } = useYoloDownload()
+	const actionsRef = useRef<HTMLDivElement>(null)
+	const hasClickedDownload = useRef(false)
+
+	// The clicked link is replaced by the next one, which takes over its focus.
+	useEffect(() => {
+		if (isStarted && hasClickedDownload.current) {
+			hasClickedDownload.current = false
+			actionsRef.current?.querySelector('a')?.focus()
+		}
+	}, [isStarted])
+
+	const download = () => {
+		hasClickedDownload.current = !isStarted
+		start()
+	}
+
+	return (
+		<>
+			<p className="cs-connect-ai-step__text" aria-live="polite">
+				{isStarted
+					? __('On the next screen, choose the YOLO zip from your Downloads folder and click Install Now. Then come back to this tab.', 'code-snippets')
+					: sprintf(
+						// translators: %s: website YOLO is downloaded from, such as yolo-plugin.cloud.
+						__('YOLO is a free, separate plugin that isn’t in the WordPress.org plugin directory. It and its updates come from %s.', 'code-snippets'),
+						urls.downloadHost
+					)}
+			</p>
+
+			{/* The keys keep these as separate links, so the clicked one still downloads after the other takes its place. */}
+			<div ref={actionsRef} className="cs-connect-ai-step__actions">
+				{isStarted
+					? <ExternalLink key="install" url={urls.upload} className="cs-connect-ai-button cs-connect-ai-button--dark">
+						{__('Install YOLO', 'code-snippets')}
+					</ExternalLink>
+					: <ExternalLink
+						key="download"
+						url={urls.download}
+						className="cs-connect-ai-button cs-connect-ai-button--dark"
+						onClick={download}
+					>
+						{__('Download YOLO', 'code-snippets')}
+					</ExternalLink>}
+
+				{isStarted &&
+					<ExternalLink key="again" url={urls.download} className="cs-connect-ai-link" onClick={download}>
+						{__('Download again', 'code-snippets')}
+					</ExternalLink>}
+			</div>
+
+			{isStarted && isSafari() &&
+				<p className="cs-connect-ai-step__hint">
+					{__('If Safari saved a folder instead of a zip, right-click the folder and choose Compress, then use the zip that makes.', 'code-snippets')}
+				</p>}
+		</>
+	)
+}
+
 const PluginStepBody: React.FC<{ controller: ConnectAiController }> = ({ controller }) => {
-	const { state, data, isWorking, installPlugin, activatePlugin } = controller
-	const [isConsentOpen, setIsConsentOpen] = useState(false)
+	const { state, data, isWorking, activatePlugin } = controller
 	const isInstalled = 'inactive' === state
 
 	if (!data) {
@@ -101,54 +167,38 @@ const PluginStepBody: React.FC<{ controller: ConnectAiController }> = ({ control
 		)
 	}
 
-	if (isInstalled ? !data.canActivate : !data.canInstall) {
+	if (isInstalled ? !data.canActivate : !data.urls.upload) {
 		return (
 			<p className="cs-connect-ai-step__text">
 				{isInstalled
 					? __('YOLO is installed but switched off. Ask a site administrator to activate it.', 'code-snippets')
-					: __('Ask a site administrator to install the YOLO plugin.', 'code-snippets')}{' '}
+					: __('Plugins can’t be uploaded from your account on this site. Ask whoever manages the site to install the YOLO plugin.', 'code-snippets')}{' '}
 				<ExternalLink url={data.urls.homepage}>{__('Learn about YOLO', 'code-snippets')}</ExternalLink>
 			</p>
 		)
 	}
 
+	if (!isInstalled) {
+		return <InstallPluginBody urls={data.urls} />
+	}
+
 	return (
 		<>
-			<p className="cs-connect-ai-step__text">
-				{isInstalled
-					? __('YOLO is installed but switched off.', 'code-snippets')
-					: sprintf(
-						// translators: %s: website YOLO is downloaded from, such as yolo-plugin.cloud.
-						__('Installs the free YOLO plugin from %s. You’ll see what it does before anything is downloaded.', 'code-snippets'),
-						data.urls.downloadHost
-					)}
-			</p>
+			<p className="cs-connect-ai-step__text">{__('YOLO is installed but switched off.', 'code-snippets')}</p>
 
 			<div className="cs-connect-ai-step__actions">
 				<button
 					type="button"
 					className="cs-connect-ai-button cs-connect-ai-button--dark"
 					disabled={isWorking}
-					onClick={() => isInstalled ? activatePlugin() : setIsConsentOpen(true)}
+					onClick={activatePlugin}
 				>
-					{isInstalled
-						? isWorking ? __('Activating YOLO…', 'code-snippets') : __('Activate YOLO', 'code-snippets')
-						: isWorking ? __('Installing YOLO…', 'code-snippets') : __('Install and activate', 'code-snippets')}
+					{isWorking ? __('Activating YOLO…', 'code-snippets') : __('Activate YOLO', 'code-snippets')}
 				</button>
 				{isWorking && <Spinner />}
 			</div>
 
 			<ErrorNotice controller={controller} />
-
-			{isConsentOpen &&
-				<InstallConsentDialog
-					urls={data.urls}
-					onCancel={() => setIsConsentOpen(false)}
-					onConfirm={() => {
-						setIsConsentOpen(false)
-						installPlugin()
-					}}
-				/>}
 		</>
 	)
 }
@@ -299,7 +349,7 @@ export const SetupSteps: React.FC<{ controller: ConnectAiController }> = ({ cont
 			<ol className="cs-connect-ai-steps">
 				<StepCard
 					number={1}
-					title={'needs_update' === controller.state ? __('Update YOLO', 'code-snippets') : __('One-click install and activate', 'code-snippets')}
+					title={'needs_update' === controller.state ? __('Update YOLO', 'code-snippets') : __('Install and activate YOLO', 'code-snippets')}
 					status={getStatus(STEPS.plugin)}
 				>
 					{'current' === getStatus(STEPS.plugin) && <PluginStepBody controller={controller} />}

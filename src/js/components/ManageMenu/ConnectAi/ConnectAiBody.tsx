@@ -77,7 +77,7 @@ const Banner: React.FC<{ controller: ConnectAiController }> = ({ controller }) =
 			default:
 				return [
 					__('Your AI isn’t connected yet', 'code-snippets'),
-					__('Install YOLO and connect Claude, Cursor or ChatGPT to start managing this site with your AI. It takes about a minute.', 'code-snippets')
+					__('Install YOLO and connect Claude, Cursor or ChatGPT to start managing this site with your AI. It takes a few minutes.', 'code-snippets')
 				]
 		}
 	}

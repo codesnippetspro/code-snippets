@@ -27,21 +27,19 @@ export interface ConnectAiController {
 	/** Whether the last connection check found no AI app yet. */
 	notConnectedYet: boolean
 	errorMessage: string | undefined
-	installFailed: boolean
 	undoNotice: ConnectAiNotice | undefined
 
 	/** The change being undone, by its ID. */
 	undoingId: string | undefined
 	refresh: () => Promise<void>
 	checkConnection: VoidFunction
-	installPlugin: VoidFunction
 	activatePlugin: VoidFunction
 	undoChange: (opId: string) => void
 	dismissLastCrash: VoidFunction
 }
 
 export const useConnectAi = (isOpen: boolean): ConnectAiController => {
-	const { fetchStatus, installPlugin, activatePlugin, undoChange, dismissLastCrash } = useAiBridgeAPI()
+	const { fetchStatus, activatePlugin, undoChange, dismissLastCrash } = useAiBridgeAPI()
 	const [data, setData] = useState<AiBridgeScreenData>()
 	const [state, setState] = useState<AiBridgeState>(() => window.CODE_SNIPPETS_MANAGE?.aiBridge?.state ?? 'not_installed')
 	const [isLoading, setIsLoading] = useState(false)
@@ -49,7 +47,6 @@ export const useConnectAi = (isOpen: boolean): ConnectAiController => {
 	const [isChecking, setIsChecking] = useState(false)
 	const [notConnectedYet, setNotConnectedYet] = useState(false)
 	const [errorMessage, setErrorMessage] = useState<string>()
-	const [installFailed, setInstallFailed] = useState(false)
 	const [undoNotice, setUndoNotice] = useState<ConnectAiNotice>()
 	const [undoingId, setUndoingId] = useState<string>()
 	const hasLoaded = useRef(false)
@@ -83,26 +80,29 @@ export const useConnectAi = (isOpen: boolean): ConnectAiController => {
 			return undefined
 		}
 
-		const timer = window.setInterval(() => {
+		const refreshIfVisible = () => {
 			if (!document.hidden) {
 				refresh().catch(() => undefined)
 			}
-		}, REFRESH_INTERVAL)
+		}
 
-		return () => window.clearInterval(timer)
+		// Coming back from another tab, such as the one YOLO was installed in, reads it straight away.
+		const timer = window.setInterval(refreshIfVisible, REFRESH_INTERVAL)
+		document.addEventListener('visibilitychange', refreshIfVisible)
+
+		return () => {
+			window.clearInterval(timer)
+			document.removeEventListener('visibilitychange', refreshIfVisible)
+		}
 	}, [isOpen, state, refresh])
 
-	const setUpPlugin = (request: () => Promise<AiBridgeScreenData>, isInstall: boolean) => {
+	const activate = () => {
 		setIsWorking(true)
 		setErrorMessage(undefined)
-		setInstallFailed(false)
 
-		request()
+		activatePlugin()
 			.then(receive)
-			.catch((error: unknown) => {
-				setErrorMessage(unpackErrorResponse(error))
-				setInstallFailed(isInstall)
-			})
+			.catch((error: unknown) => setErrorMessage(unpackErrorResponse(error)))
 			.finally(() => setIsWorking(false))
 	}
 
@@ -155,13 +155,11 @@ export const useConnectAi = (isOpen: boolean): ConnectAiController => {
 		isChecking,
 		notConnectedYet,
 		errorMessage,
-		installFailed,
 		undoNotice,
 		undoingId,
 		refresh,
 		checkConnection,
-		installPlugin: () => setUpPlugin(installPlugin, true),
-		activatePlugin: () => setUpPlugin(activatePlugin, false),
+		activatePlugin: activate,
 		undoChange: undo,
 		dismissLastCrash: dismissCrash
 	}

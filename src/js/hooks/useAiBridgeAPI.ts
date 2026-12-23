@@ -11,7 +11,6 @@ export interface AiBridgeUndoResult {
 
 export interface AiBridgeAPI {
 	fetchStatus: () => Promise<AiBridgeScreenData>
-	installPlugin: () => Promise<AiBridgeScreenData>
 	activatePlugin: () => Promise<AiBridgeScreenData>
 	undoChange: (opId: string) => Promise<AiBridgeUndoResult>
 	dismissLastCrash: () => Promise<AiBridgeScreenData>
@@ -22,7 +21,6 @@ export const useAiBridgeAPI = (): AiBridgeAPI => {
 
 	return useMemo(() => ({
 		fetchStatus: () => api.get<AiBridgeScreenData>(`${REST_BASES.aiBridge}/status`),
-		installPlugin: () => api.post<AiBridgeScreenData>(`${REST_BASES.aiBridge}/install`),
 		activatePlugin: () => api.post<AiBridgeScreenData>(`${REST_BASES.aiBridge}/activate`),
 		undoChange: (opId: string) => api.post<AiBridgeUndoResult, { opId: string }>(`${REST_BASES.aiBridge}/undo`, { opId }),
 		dismissLastCrash: () => api.del<AiBridgeScreenData>(`${REST_BASES.aiBridge}/last-crash`)

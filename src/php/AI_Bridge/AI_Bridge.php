@@ -3,7 +3,6 @@
 namespace Code_Snippets\AI_Bridge;
 
 use Code_Snippets\API\Crash_Recorder;
-use Code_Snippets\Settings\Upgrader_Package_Installer;
 use WP_Error;
 use WP_Screen;
 use function Code_Snippets\code_snippets;
@@ -17,10 +16,10 @@ use function Code_Snippets\get_snippet;
  * `Yolo_Api`). When YOLO is missing, inactive or too old for that API, the
  * sidebar offers setup or an update instead.
  *
- * Trust model: the only remote requests are YOLO's release manifest and
- * package, fetched when a user with the `install_plugins` capability clicks
- * install and confirms. The package is verified against YOLO's signed release
- * before WordPress core's plugin upgrader installs it.
+ * Trust model: nothing is requested from YOLO's servers, and no code is
+ * fetched or installed. The sidebar links to YOLO's download, which the
+ * person's browser saves, and to WordPress's own upload screen, where they
+ * install it themselves.
  *
  * @package Code_Snippets
  */
@@ -101,13 +100,6 @@ class AI_Bridge {
 	private $status = null;
 
 	/**
-	 * Release downloader.
-	 *
-	 * @var Yolo_Release
-	 */
-	private Yolo_Release $release;
-
-	/**
 	 * YOLO's public PHP API.
 	 *
 	 * @var Yolo_Api
@@ -117,11 +109,9 @@ class AI_Bridge {
 	/**
 	 * Class constructor.
 	 *
-	 * @param Yolo_Release|null $release Release downloader.
-	 * @param Yolo_Api|null     $api     YOLO's public PHP API.
+	 * @param Yolo_Api|null $api YOLO's public PHP API.
 	 */
-	public function __construct( ?Yolo_Release $release = null, ?Yolo_Api $api = null ) {
-		$this->release = $release ?? new Yolo_Release();
+	public function __construct( ?Yolo_Api $api = null ) {
 		$this->api = $api ?? new Yolo_Api();
 		add_filter( 'yolop_show_first_run_notice', [ $this, 'filter_first_run_notice' ], 10, 2 );
 	}
@@ -182,7 +172,7 @@ class AI_Bridge {
 	}
 
 	/**
-	 * Forget the memoised plugin state, after installing or activating YOLO.
+	 * Forget the memoised plugin state, after activating YOLO.
 	 *
 	 * @return void
 	 */
@@ -560,105 +550,6 @@ class AI_Bridge {
 	}
 
 	/**
-	 * Package to install in place of the verified YOLO release.
-	 *
-	 * @return string|null HTTPS URL or local path of a plugin zip; an empty string when installing is disabled; null to
-	 *                     install the verified release.
-	 */
-	private function get_package_override(): ?string {
-		/**
-		 * Filters the package YOLO is installed from.
-		 *
-		 * By default, the current release is downloaded from YOLO and verified against its signature. Return an HTTPS
-		 * URL or a local path to install that package instead, or an empty string to disable installing from Code
-		 * Snippets.
-		 *
-		 * @param string|null $package Package, or null for the verified release.
-		 */
-		$package = apply_filters( 'code_snippets/ai_bridge/install_package', null );
-
-		if ( null === $package ) {
-			return null;
-		}
-
-		$package = (string) $package;
-
-		if ( '' === $package ) {
-			return '';
-		}
-
-		$scheme = wp_parse_url( $package, PHP_URL_SCHEME );
-
-		if ( null === $scheme || false === $scheme ) {
-			return file_exists( $package ) ? $package : '';
-		}
-
-		return 'https' === $scheme ? esc_url_raw( $package, [ 'https' ] ) : '';
-	}
-
-	/**
-	 * Whether YOLO can be installed from Code Snippets at all.
-	 *
-	 * @return bool
-	 */
-	public function is_install_enabled(): bool {
-		return '' !== $this->get_package_override();
-	}
-
-	/**
-	 * Download, verify, install and activate YOLO.
-	 *
-	 * Callers must verify the `install_plugins` and `activate_plugins` capabilities.
-	 *
-	 * @return true|WP_Error
-	 */
-	public function install_plugin() {
-		if ( ! $this->get_plugin_state()['installed'] ) {
-			$package = $this->get_package_override();
-
-			if ( '' === $package ) {
-				return new WP_Error(
-					'code_snippets_ai_bridge_install_unavailable',
-					__( 'YOLO cannot be installed from here. Download it from its website and upload it on the Plugins screen instead.', 'code-snippets' )
-				);
-			}
-
-			$download = null;
-
-			if ( null === $package ) {
-				$download = $this->release->download();
-
-				if ( is_wp_error( $download ) ) {
-					return $download;
-				}
-
-				$package = $download['path'];
-			}
-
-			$installed = ( new Upgrader_Package_Installer() )->install( $package );
-
-			if ( $download ) {
-				wp_delete_file( $download['path'] );
-			}
-
-			$this->flush_plugin_state();
-
-			if ( is_wp_error( $installed ) ) {
-				return new WP_Error(
-					'code_snippets_ai_bridge_install_failed',
-					sprintf(
-						// translators: %s: reason the install failed.
-						__( 'WordPress could not install YOLO on this server: %s', 'code-snippets' ),
-						wp_strip_all_tags( $installed->get_error_message() )
-					)
-				);
-			}
-		}
-
-		return $this->activate_plugin();
-	}
-
-	/**
 	 * Activate the installed YOLO plugin.
 	 *
 	 * Callers must verify the `activate_plugins` capability.
@@ -764,6 +655,17 @@ class AI_Bridge {
 	}
 
 	/**
+	 * WordPress's own screen for uploading a plugin zip, or an empty string when the person cannot upload one.
+	 *
+	 * On a network, plugins are uploaded only in the network admin.
+	 *
+	 * @return string
+	 */
+	private function get_upload_url(): string {
+		return current_user_can( 'upload_plugins' ) ? esc_url_raw( network_admin_url( 'plugin-install.php?tab=upload' ) ) : '';
+	}
+
+	/**
 	 * Everything the "Connect your AI" button and sidebar show.
 	 *
 	 * @return array<string, mixed>
@@ -783,7 +685,6 @@ class AI_Bridge {
 			'lastCrash'    => $this->get_last_crash(),
 			'mcpUrl'       => $this->get_mcp_url(),
 			'siteUrl'      => home_url( '/' ),
-			'canInstall'   => $this->is_install_enabled() && current_user_can( 'install_plugins' ) && current_user_can( 'activate_plugins' ),
 			'canActivate'  => current_user_can( 'activate_plugins' ),
 			'signin'       => $setup['signin'] ?? [
 				'available' => true,
@@ -799,7 +700,7 @@ class AI_Bridge {
 				'homepage'     => self::HOMEPAGE_URL,
 				'download'     => self::DOWNLOAD_URL,
 				'downloadHost' => self::DOWNLOAD_HOST,
-				'upload'       => current_user_can( 'install_plugins' ) ? esc_url_raw( self_admin_url( 'plugin-install.php?tab=upload' ) ) : '',
+				'upload'       => $this->get_upload_url(),
 				'update'       => current_user_can( 'update_plugins' ) ? esc_url_raw( self_admin_url( 'plugins.php' ) ) : '',
 				'cloudConnect' => $this->get_cloud_connect_url(),
 			],

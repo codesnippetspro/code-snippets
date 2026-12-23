@@ -58,7 +58,6 @@ class AI_Bridge_REST_Controller_Test extends UnitTestCase {
 	 */
 	public function tear_down() {
 		remove_all_filters( 'code_snippets/ai_bridge/plugin_state' );
-		remove_all_filters( 'code_snippets/ai_bridge/install_package' );
 		remove_all_filters( 'code_snippets_cap' );
 		remove_all_filters( 'code_snippets_network_cap' );
 		\Code_Snippets\code_snippets()->ai_bridge->flush_plugin_state();
@@ -135,14 +134,13 @@ class AI_Bridge_REST_Controller_Test extends UnitTestCase {
 	}
 
 	/**
-	 * Installing and activating need the matching plugin capabilities.
+	 * Activating needs the matching plugin capability.
 	 *
 	 * @return void
 	 */
-	public function test_install_and_activate_require_plugin_capabilities(): void {
+	public function test_activate_requires_the_plugin_capability(): void {
 		wp_set_current_user( self::$editor_id );
 
-		$this->assertSame( 403, $this->dispatch( 'POST', '/install' )->get_status() );
 		$this->assertSame( 403, $this->dispatch( 'POST', '/activate' )->get_status() );
 	}
 
@@ -207,19 +205,32 @@ class AI_Bridge_REST_Controller_Test extends UnitTestCase {
 	}
 
 	/**
-	 * When installing is switched off, the install route explains how to install YOLO by hand.
+	 * YOLO is never installed from here: there is no route for it.
 	 *
 	 * @return void
 	 */
-	public function test_install_can_be_disabled(): void {
+	public function test_has_no_install_route(): void {
 		wp_set_current_user( self::$admin_id );
-		add_filter( 'code_snippets/ai_bridge/install_package', '__return_empty_string' );
 
-		$response = $this->dispatch( 'POST', '/install' );
+		$this->assertSame( 404, $this->dispatch( 'POST', '/install' )->get_status() );
+	}
 
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame( 'code_snippets_ai_bridge_install_unavailable', $response->get_data()['code'] );
-		$this->assertFalse( $this->dispatch( 'GET', '/status' )->get_data()['canInstall'] );
+	/**
+	 * The upload screen is offered only to people who can upload plugins, in the network admin on a network.
+	 *
+	 * @return void
+	 */
+	public function test_links_to_the_upload_screen_only_for_people_who_can_upload(): void {
+		wp_set_current_user( self::$admin_id );
+		$expected = network_admin_url( 'plugin-install.php?tab=upload' );
+		$this->assertSame( $expected, $this->dispatch( 'GET', '/status' )->get_data()['urls']['upload'] );
+
+		$refuse = static fn( array $caps, string $cap ): array => 'upload_plugins' === $cap ? [ 'do_not_allow' ] : $caps;
+		add_filter( 'map_meta_cap', $refuse, 10, 2 );
+		$upload = $this->dispatch( 'GET', '/status' )->get_data()['urls']['upload'];
+		remove_filter( 'map_meta_cap', $refuse );
+
+		$this->assertSame( '', $upload );
 	}
 
 	/**

@@ -95,7 +95,6 @@ export interface AiBridgeScreenData {
 	/** Address an AI app connects to, once YOLO is active. */
 	mcpUrl: string
 	siteUrl: string
-	canInstall: boolean
 	canActivate: boolean
 	signin: AiBridgeSignin
 
@@ -113,6 +112,8 @@ export interface AiBridgeScreenData {
 		homepage: string
 		download: string
 		downloadHost: string
+
+		/** WordPress's own screen for uploading a plugin, or empty when the person cannot upload one. */
 		upload: string
 
 		/** The Plugins screen, where YOLO is updated, or empty without the capability to update it. */

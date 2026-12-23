@@ -84,7 +84,7 @@ class AI_Bridge_Yolo_Api_Test extends UnitTestCase {
 		);
 
 		$this->api = new Fake_Yolo_Api();
-		$this->bridge = new AI_Bridge( null, $this->api );
+		$this->bridge = new AI_Bridge( $this->api );
 	}
 
 	/**

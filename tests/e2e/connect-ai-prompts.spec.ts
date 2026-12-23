@@ -78,7 +78,6 @@ const status = (baseURL: string, {
 		: null,
 	mcpUrl: `${baseURL}/wp-json/yolop/v1/mcp`,
 	siteUrl: `${baseURL}/`,
-	canInstall: true,
 	canActivate: true,
 	signin,
 	setupUrls: Object.fromEntries(['claude', 'claude-code', 'cursor', 'codex', 'chatgpt']
@@ -493,5 +492,58 @@ test.describe('Connect your AI with YOLO', () => {
 		await expect(yolo).toHaveAttribute('href', /\/wp-admin\/admin-post\.php\?action=yolop_cloud_connect&_wpnonce=/)
 		await expect(yolo).toHaveAttribute('target', '_blank')
 		await expect(yolo).toHaveAttribute('rel', 'noopener noreferrer')
+	})
+})
+
+test.describe('Installing YOLO', () => {
+	const DOWNLOAD_URL = 'https://yolo-plugin.cloud/download/yolo'
+
+	const link = (page: Page, name: string) =>
+		page.getByRole('dialog', { name: 'Power up this site' }).getByRole('link', { name: new RegExp(`^${name}`) })
+
+	test.beforeEach(async ({ page, context }) => {
+		await context.route(DOWNLOAD_URL, route => route.fulfill({
+			body: 'zip',
+			headers: { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="yolop-1.1.2.zip"' }
+		}))
+		await page.goto(URLS.SNIPPETS_ADMIN)
+		await page.evaluate(() => window.localStorage.removeItem('code_snippets_yolo_downloaded'))
+	})
+
+	test('downloads YOLO in the browser, then offers the upload screen', async ({ page, context, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', { state: 'not_installed' })
+		await expect(link(page, 'Install YOLO')).toHaveCount(0)
+
+		const requested = context.waitForEvent('request', request => DOWNLOAD_URL === request.url())
+		await link(page, 'Download YOLO').click()
+		await requested
+
+		await expect(link(page, 'Install YOLO')).toBeFocused()
+		await expect(link(page, 'Install YOLO')).toHaveAttribute('href', /\/wp-admin\/plugin-install\.php\?tab=upload$/)
+		await expect(link(page, 'Install YOLO')).toHaveAttribute('target', '_blank')
+		await expect(link(page, 'Download again')).toHaveAttribute('href', DOWNLOAD_URL)
+
+		await reopenSidebar(page)
+		await expect(link(page, 'Install YOLO')).toBeVisible()
+	})
+
+	test('moves on as soon as the person comes back with YOLO installed', async ({ page, baseURL }) => {
+		await openSidebar(page, baseURL ?? '', { state: 'not_installed' })
+		await expect(link(page, 'Download YOLO')).toBeVisible()
+
+		await page.route(STATUS_ROUTE, route => route.fulfill({ json: status(baseURL ?? '', { state: 'inactive' }) }))
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+		await expect(page.getByRole('button', { name: 'Activate YOLO' })).toBeVisible({ timeout: 5_000 })
+	})
+
+	test('explains when the person cannot upload plugins', async ({ page, baseURL }) => {
+		const data = status(baseURL ?? '', { state: 'not_installed' })
+		await page.route(STATUS_ROUTE, route => route.fulfill({ json: { ...data, urls: { ...data.urls, upload: '' } } }))
+		await page.goto(URLS.SNIPPETS_ADMIN)
+		await page.getByRole('button', { name: 'Power up', exact: true }).click()
+
+		await expect(page.getByText('Plugins can’t be uploaded from your account on this site.')).toBeVisible()
+		await expect(link(page, 'Download YOLO')).toHaveCount(0)
 	})
 })

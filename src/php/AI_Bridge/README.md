@@ -3,27 +3,33 @@
 The Snippets screen shows a **Connect your AI** button that opens a sidebar for connecting the person's own AI app
 (Claude, Cursor, ChatGPT) to the site through the YOLO plugin.
 
-- `AI_Bridge` detects YOLO, installs and activates it, and gathers what the sidebar shows.
-- `Yolo_Release` downloads the current YOLO release from `yolo-plugin.cloud` and verifies it before installing, as
-  YOLO's own updater does: the manifest's `download_url` must be YOLO's own address for that version, the zip must
-  hash to the manifest's SHA-256, that hash must carry an Ed25519 signature by one of YOLO's pinned release keys, and
-  `yolop.php` inside must have the signed version. A genuine release older than `Yolo_Release::MINIMUM_VERSION` is
-  refused before its zip is downloaded. Both requests send `CodeSnippets/<version>` as their user agent,
-  never WordPress's own, which names the site.
+- `AI_Bridge` detects YOLO, activates it once it is installed, and gathers what the sidebar shows.
 - `Yolo_Api` calls YOLO's PHP API (`yolop_get_connection_status()`, `yolop_get_recent_activity()`,
   `yolop_undo_change()`, `yolop_get_setup_steps()`). It is used only when `YOLOP_PHP_API_VERSION` has major version 1;
   any other YOLO, including releases before 1.0, puts the sidebar in the `needs_update` state, which links to the
   Plugins screen. An error from YOLO, such as `yolop_api_not_ready`, is shown in the sidebar. Nothing else of YOLO's
   is read: no classes, tables or options; the one action of YOLO's this plugin links to is described under YOLO Cloud below. Links to YOLO's screens are the `setup_url` and `activity_url` its status
   gives, and its version comes from WordPress's list of plugins.
-- `REST_API\AI_Bridge\AI_Bridge_REST_Controller` serves `code-snippets/v1/ai-bridge/status`, `install`, `activate`,
-  `undo` (`POST` with `opId`) and `last-crash` (`DELETE` dismisses the last snippet error). `status`, `undo` and
-  `last-crash` need `manage_options` and the Code Snippets capability, `install` needs `install_plugins` and
-  `activate_plugins`, `activate` needs `activate_plugins`, and every route needs the REST nonce.
+- `REST_API\AI_Bridge\AI_Bridge_REST_Controller` serves `code-snippets/v1/ai-bridge/status`, `activate`, `undo`
+  (`POST` with `opId`) and `last-crash` (`DELETE` dismisses the last snippet error). `status`, `undo` and
+  `last-crash` need `manage_options` and the Code Snippets capability, `activate` needs `activate_plugins`, and every
+  route needs the REST nonce.
 
-Installing only happens after the person confirms a dialog that says what YOLO is, that it is downloaded from YOLO's
-own servers rather than WordPress.org, and how to remove it. YOLO's own first-run notice is hidden on the Snippets
-screen while the button is shown (`yolop_show_first_run_notice`).
+## Installing YOLO
+
+This plugin never fetches or installs YOLO. The person does it, in two steps:
+
+1. **Download YOLO** is a link to YOLO's own download, which the browser saves.
+2. **Install YOLO** then takes its place and opens WordPress's **Upload Plugin** screen in a new tab, where they choose
+   the zip. **Download again** stays beside it, as whether a download finished cannot be known. The step is kept in the
+   browser, so it is still there after a reload.
+
+The sidebar reads the state again when the person comes back to its tab, then offers to activate YOLO, or to connect an
+app if it was activated on WordPress's own screen. Someone without the `upload_plugins` capability is told to ask whoever
+manages the site. On a network, the link goes to the network admin, the only place plugins are uploaded.
+
+YOLO's own first-run notice is hidden on the Snippets screen while the button is shown
+(`yolop_show_first_run_notice`).
 
 ## What the sidebar reads from YOLO
 
@@ -71,6 +77,5 @@ Besides the example prompts, the sidebar has:
 
 | Filter | Purpose |
 |---|---|
-| `code_snippets/ai_bridge/show_button` | Whether the button, and with it the sidebar, is shown. Default: shown, except when `CODE_SNIPPETS_PRO` is true. The routes, YOLO install and snippets API stay available either way. It is never shown to a user without `manage_options` and the Code Snippets capability, or in the network admin. |
+| `code_snippets/ai_bridge/show_button` | Whether the button, and with it the sidebar, is shown. Default: shown, except when `CODE_SNIPPETS_PRO` is true. The routes and snippets API stay available either way. It is never shown to a user without `manage_options` and the Code Snippets capability, or in the network admin. |
 | `code_snippets/ai_bridge/plugin_state` | Override detection: `{ installed, active, basename, version }`. |
-| `code_snippets/ai_bridge/install_package` | Install this HTTPS URL or local zip instead of the verified release; an empty string disables installing. |
