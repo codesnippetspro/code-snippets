@@ -171,6 +171,88 @@ class Crash_Recorder_Test extends UnitTestCase {
 	}
 
 	/**
+	 * Count how often the record is written while errors are recorded.
+	 *
+	 * @param callable $record Records the errors.
+	 *
+	 * @return int
+	 */
+	private static function count_writes( callable $record ): int {
+		$writes = 0;
+		$count = static function () use ( &$writes ) {
+			++$writes;
+		};
+
+		add_action( 'update_option_' . Crash_Recorder::OPTION, $count );
+		add_action( 'add_option_' . Crash_Recorder::OPTION, $count );
+		$record();
+		remove_action( 'update_option_' . Crash_Recorder::OPTION, $count );
+		remove_action( 'add_option_' . Crash_Recorder::OPTION, $count );
+
+		return $writes;
+	}
+
+	/**
+	 * Several failing snippets are each written once, not on every page load.
+	 *
+	 * @return void
+	 */
+	public function test_does_not_rewrite_errors_of_several_snippets(): void {
+		$error = new \RuntimeException( 'Again' );
+		$load_page = static function () use ( $error ) {
+			Crash_Recorder::record_error( 5, $error );
+			Crash_Recorder::record_error( 6, $error );
+		};
+
+		$this->assertSame( 2, self::count_writes( $load_page ) );
+		$this->assertSame( 0, self::count_writes( $load_page ) );
+		$this->assertSame( 6, Crash_Recorder::get()['snippet_id'] );
+	}
+
+	/**
+	 * An error whose message changes each time is written once, not on every page load.
+	 *
+	 * @return void
+	 */
+	public function test_does_not_rewrite_an_error_with_a_changing_message(): void {
+		$load_page = static function () {
+			foreach ( [ 'Failed at 10:01', 'Failed at 10:02', 'Failed at 10:03' ] as $message ) {
+				Crash_Recorder::record_error( 5, new \RuntimeException( $message ) );
+			}
+		};
+
+		$this->assertSame( 1, self::count_writes( $load_page ) );
+	}
+
+	/**
+	 * Saving a snippet lets its error be recorded again, even when another snippet's error was the last one.
+	 *
+	 * @return void
+	 */
+	public function test_records_an_error_again_after_its_snippet_is_saved(): void {
+		$error = new \RuntimeException( 'Again' );
+		Crash_Recorder::record_error( 5, $error );
+		Crash_Recorder::record_error( 6, $error );
+
+		Crash_Recorder::forget_saved_snippet( new Snippet( [ 'id' => 5 ] ), code_snippets()->db->table );
+		$this->assertSame( 6, Crash_Recorder::get()['snippet_id'] );
+
+		Crash_Recorder::record_error( 5, $error );
+		$this->assertSame( 5, Crash_Recorder::get()['snippet_id'] );
+	}
+
+	/**
+	 * Only the documented fields are given out.
+	 *
+	 * @return void
+	 */
+	public function test_gives_only_the_documented_fields(): void {
+		Crash_Recorder::record_error( 5, new \RuntimeException( 'Failed' ) );
+
+		$this->assertSame( [ 'snippet_id', 'message', 'line', 'fatal', 'time' ], array_keys( Crash_Recorder::get() ) );
+	}
+
+	/**
 	 * An error a site snippet throws while the site loads is recorded against it, and the site carries on.
 	 *
 	 * @return void

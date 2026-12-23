@@ -39,6 +39,11 @@ class Crash_Recorder {
 	private const MAX_MESSAGE_LENGTH = 1000;
 
 	/**
+	 * Most errors remembered as already recorded.
+	 */
+	private const MAX_RECENT = 50;
+
+	/**
 	 * Snippets whose code is running now, innermost last: a site snippet's ID, or null for a network-wide snippet.
 	 *
 	 * @var array<int, int|null>
@@ -75,7 +80,7 @@ class Crash_Recorder {
 	}
 
 	/**
-	 * Forget the recorded error when its snippet is saved, as the save may be a fix.
+	 * Forget a snippet's recorded errors when it is saved, as the save may be a fix.
 	 *
 	 * If the error happens again, it is then recorded as new, rather than skipped as a repeat of the error before the
 	 * save.
@@ -86,17 +91,30 @@ class Crash_Recorder {
 	 * @return void
 	 */
 	public static function forget_saved_snippet( $snippet, $table = '' ): void {
-		$crash = self::get();
+		$stored = get_option( self::OPTION );
 
-		if ( ! $crash || ! $snippet instanceof Snippet || code_snippets()->db->table !== $table ) {
+		if ( ! is_array( $stored ) || ! $snippet instanceof Snippet || code_snippets()->db->table !== $table ) {
 			return;
 		}
 
 		$saved_id = (int) $snippet->id;
-		$crashed_id = (int) ( $crash['snippet_id'] ?? 0 );
+		$crashed_id = (int) ( $stored['snippet_id'] ?? 0 );
 
 		if ( $saved_id === $crashed_id ) {
 			self::clear();
+			return;
+		}
+
+		$recent = self::get_recent( $stored );
+		$kept = array_filter(
+			$recent,
+			static fn( string $key ): bool => 0 !== strpos( $key, "$saved_id:" ),
+			ARRAY_FILTER_USE_KEY
+		);
+
+		if ( count( $kept ) !== count( $recent ) ) {
+			$stored['recent'] = $kept;
+			update_option( self::OPTION, $stored, false );
 		}
 	}
 
@@ -200,7 +218,24 @@ class Crash_Recorder {
 	}
 
 	/**
-	 * Store an error, unless it is the one already stored within the last hour.
+	 * When each error was recorded, for those recorded within the last hour.
+	 *
+	 * @param mixed $stored Stored option value.
+	 *
+	 * @return array<string, int> Timestamps, by the key identifying the error.
+	 */
+	private static function get_recent( $stored ): array {
+		$recent = is_array( $stored ) && is_array( $stored['recent'] ?? null ) ? $stored['recent'] : [];
+		$cutoff = time() - HOUR_IN_SECONDS;
+
+		return array_filter( $recent, static fn( $time ): bool => (int) $time > $cutoff );
+	}
+
+	/**
+	 * Store an error, unless the same one was stored within the last hour.
+	 *
+	 * Errors are the same when they come from the same line of the same snippet, whatever their message, so a snippet
+	 * whose message changes each time, or several failing snippets, do not write to the database on every page load.
 	 *
 	 * @param int|null $snippet_id Site snippet ID, or null when not known.
 	 * @param string   $message    Error message.
@@ -219,17 +254,12 @@ class Crash_Recorder {
 				'time'       => gmdate( 'c' ),
 			];
 
-			$stored = get_option( self::OPTION );
-			$is_repeat = false;
+			$recent = self::get_recent( get_option( self::OPTION ) );
+			$key = sprintf( '%s:%d:%d', $snippet_id ?? md5( $crash['message'] ), $line, (int) $fatal );
 
-			if ( is_array( $stored ) && isset( $stored['time'] ) ) {
-				$last_error = [ $stored['snippet_id'] ?? null, $stored['message'] ?? '', $stored['line'] ?? 0, $stored['fatal'] ?? null ];
-				$this_error = [ $snippet_id, $crash['message'], $line, $fatal ];
-				$cutoff = time() - HOUR_IN_SECONDS;
-				$is_repeat = $last_error === $this_error && strtotime( (string) $stored['time'] ) > $cutoff;
-			}
-
-			if ( ! $is_repeat ) {
+			if ( ! isset( $recent[ $key ] ) ) {
+				$recent[ $key ] = time();
+				$crash['recent'] = array_slice( $recent, -self::MAX_RECENT, null, true );
 				update_option( self::OPTION, $crash, false );
 			}
 		} catch ( Throwable $failure ) {
@@ -261,7 +291,13 @@ class Crash_Recorder {
 	 */
 	public static function get(): ?array {
 		$crash = get_option( self::OPTION );
-		return is_array( $crash ) ? $crash : null;
+
+		if ( ! is_array( $crash ) ) {
+			return null;
+		}
+
+		unset( $crash['recent'] );
+		return $crash;
 	}
 
 	/**
