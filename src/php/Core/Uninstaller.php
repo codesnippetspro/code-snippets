@@ -10,6 +10,7 @@
 namespace Code_Snippets\Core;
 
 use Code_Snippets\Admin\Feedback_Panel;
+use Code_Snippets\API\Crash_Recorder;
 use Code_Snippets\Client\Docs_Client;
 use Code_Snippets\Client\Feedback_Client;
 use Code_Snippets\Flat_Files\Snippet_Files;
@@ -105,6 +106,7 @@ class Uninstaller {
 			delete_option( $option );
 		}
 		delete_option( 'code_snippets_stats' );
+		delete_option( Crash_Recorder::OPTION );
 		delete_option( 'code_snippets_demos_seen' );
 		delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . Power_Up::SEEN_OPTION, '', true );
 		delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . Power_Up::STILL_OPTION, '', true );
