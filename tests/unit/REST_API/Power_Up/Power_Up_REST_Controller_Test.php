@@ -187,15 +187,12 @@ class Power_Up_REST_Controller_Test extends UnitTestCase {
 	 */
 	public function test_translatewp_install_requires_plugin_capabilities(): void {
 		wp_set_current_user( self::$admin_id );
-		$grant = static function ( array $allcaps ): array {
-			$allcaps['install_plugins'] = false;
-			return $allcaps;
-		};
-		add_filter( 'user_has_cap', $grant );
+		$refuse = static fn( array $caps, string $cap ): array => 'install_plugins' === $cap ? [ 'do_not_allow' ] : $caps;
+		add_filter( 'map_meta_cap', $refuse, 10, 2 );
 
 		$this->assertSame( 403, $this->dispatch( 'POST', '/translatewp/install' )->get_status() );
 
-		remove_filter( 'user_has_cap', $grant );
+		remove_filter( 'map_meta_cap', $refuse );
 	}
 
 	/**
