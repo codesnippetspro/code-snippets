@@ -1,10 +1,12 @@
 import { __, sprintf } from '@wordpress/i18n'
 import React from 'react'
+import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
 import { Button } from '../../common/Button'
 import { useFilteredSnippets } from './WithFilteredSnippetsContext'
 import { useSnippetsFilters } from './WithSnippetsTableFilters'
 
 export const SearchArea = () => {
+	const { translate } = useTranslationPreview()
 	const { hasSearchableSnippets } = useFilteredSnippets()
 	const { searchQuery, setSearchQuery } = useSnippetsFilters()
 
@@ -25,7 +27,7 @@ export const SearchArea = () => {
 					value={searchQuery ?? ''}
 					aria-label={__('Search Snippets:', 'code-snippets')}
 					onChange={event => setSearchQuery(event.target.value)}
-					placeholder={__('Search snippets', 'code-snippets')}
+					placeholder={translate(__('Search snippets', 'code-snippets'))}
 				/>
 			</form>
 		</search>

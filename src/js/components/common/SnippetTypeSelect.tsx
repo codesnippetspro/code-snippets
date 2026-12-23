@@ -1,6 +1,7 @@
 import { __, _x } from '@wordpress/i18n'
 import React, { useId } from 'react'
 import Select from 'react-select'
+import { useTranslationPreview } from '../../hooks/useTranslationPreview'
 import { SNIPPET_TYPES } from '../../types/Snippet'
 import { isLicensed } from '../../utils/screen'
 import { SNIPPET_TYPE_LABELS, isProType } from '../../utils/snippets/snippets'
@@ -45,7 +46,8 @@ export type SnippetTypeSelectProps = {
 export const SnippetTypeSelect = (props: SnippetTypeSelectProps) => {
 	const { label, value, isDisabled, onSelectAll } = props
 	const inputId = useId()
-	const allTypes = { value: '', label: __('All Types', 'code-snippets') }
+	const { translate } = useTranslationPreview()
+	const allTypes = { value: '', label: translate(__('All Types', 'code-snippets')) }
 	const available = props.options ?? OPTIONS
 	const options = !props.options && false === props.includeConditions
 		? available.filter(option => 'cond' !== option.type)
@@ -64,7 +66,7 @@ export const SnippetTypeSelect = (props: SnippetTypeSelectProps) => {
 				value={available.find(option => option.value === value) ?? allTypes}
 				formatOptionLabel={({ type, label: name }, { context }) => {
 					if (!type) {
-						return name
+						return translate(name)
 					}
 
 					const locked = isProType(type) && !isLicensed()
@@ -74,7 +76,7 @@ export const SnippetTypeSelect = (props: SnippetTypeSelectProps) => {
 						<div className="snippet-type-option">
 							<span className="snippet-type-option-main">
 								<Badge name={type} />
-								{inMenu && name}
+								{inMenu && translate(name)}
 							</span>
 							{inMenu && locked && <Badge name="pro" small>{_x('Pro', 'Upgrade to Pro', 'code-snippets')}</Badge>}
 						</div>

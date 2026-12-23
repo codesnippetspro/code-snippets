@@ -1,6 +1,7 @@
 import { __, _x } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useState } from 'react'
+import { useTranslationPreview } from '../../hooks/useTranslationPreview'
 import { isLicensed, shouldShowUpsell } from '../../utils/screen'
 import { installTooltipPositioning } from '../../utils/tooltips'
 import { buildUrl, fetchConstQueryParam } from '../../utils/urls'
@@ -24,7 +25,7 @@ import { KebabMenu, KebabMenuLink } from './KebabMenu'
 import { PromoBanner } from './PromoBanner'
 import { UniversalSearch } from './UniversalSearch/UniversalSearch'
 import { UpsellDialog } from './UpsellDialog'
-import type { PropsWithChildren, SVGProps } from 'react'
+import type { PropsWithChildren, ReactNode, SVGProps } from 'react'
 
 installTooltipPositioning()
 
@@ -145,7 +146,12 @@ const UpgradeButton: React.FC<UpgradeButtonProps> = ({ onClick }) =>
 		</button>
 	</li>
 
-const UpperNav: React.FC = () => {
+interface ToolbarProps {
+	/** Controls shown at the inline-end edge of the upper row, for the current screen only. */
+	actions?: ReactNode
+}
+
+const UpperNav: React.FC<ToolbarProps> = ({ actions }) => {
 	const [isUpsellDialogOpen, setIsUpsellDialogOpen] = useState(false)
 
 	return (
@@ -164,12 +170,15 @@ const UpperNav: React.FC = () => {
 
 			<nav className="toolbar-actions" aria-label={__('Main links', 'code-snippets')}>
 				<ul className="toolbar-actions-list">
-					{shouldShowUpsell() && <UpgradeButton onClick={() => setIsUpsellDialogOpen(true)} />}
+					{/* Screen actions take the upgrade button's place, so the two do not crowd the upper row. */}
+					{shouldShowUpsell() && !actions && <UpgradeButton onClick={() => setIsUpsellDialogOpen(true)} />}
 					<DocsLink />
 					<SettingsLink />
 					<MoreMenu />
 				</ul>
 			</nav>
+
+			{actions && <div className="code-snippets-toolbar-actions">{actions}</div>}
 
 			<UpsellDialog isOpen={isUpsellDialogOpen} setIsOpen={setIsUpsellDialogOpen} />
 		</div>
@@ -183,6 +192,7 @@ interface SubpageItemProps {
 }
 
 const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
+	const { translate } = useTranslationPreview()
 	const { demo, isPro } = SUBPAGE_ENTRIES[subpage]
 	const isNew = 'announce' === demo && shouldShowUpsell() && !hasSeenDemo(subpage)
 
@@ -193,7 +203,7 @@ const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
 				className={classnames(`${subpage}-link`, { 'active-link': subpage === activeSubpage })}
 			>
 				<Icon aria-hidden="true" />
-				<span className="toolbar-nav-label">{label}</span>
+				<span className="toolbar-nav-label">{translate(label)}</span>
 				{demo && (isNew
 					? <span className="new-chip">{__('New', 'code-snippets')}</span>
 					: <span className="demo-chip">{__('Demo', 'code-snippets')}</span>)}
@@ -254,9 +264,9 @@ const LowerNav = () =>
 		</nav>
 	</div>
 
-export const Toolbar = () =>
+export const Toolbar: React.FC<ToolbarProps> = ({ actions }) =>
 	<div className="code-snippets-toolbar">
 		<PromoBanner />
-		<UpperNav />
+		<UpperNav actions={actions} />
 		<LowerNav />
 	</div>

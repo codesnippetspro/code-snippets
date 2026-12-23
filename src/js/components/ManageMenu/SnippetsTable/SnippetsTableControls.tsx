@@ -2,6 +2,7 @@ import { __, _x, sprintf } from '@wordpress/i18n'
 import React, { Fragment, useId, useMemo } from 'react'
 import { useRestAPI } from '../../../hooks/useRestAPI'
 import { useSnippetsList } from '../../../hooks/useSnippetsList'
+import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
 import { handleUnknownError } from '../../../utils/errors'
 import { REST_BASES } from '../../../utils/restAPI'
 import { buildUrl } from '../../../utils/urls'
@@ -24,6 +25,7 @@ const STATUS_LABELS: [SnippetStatus, string][] = [
 ]
 
 const SnippetStatusCounts = () => {
+	const { translate } = useTranslationPreview()
 	const { currentStatus, setCurrentStatus } = useSnippetsFilters()
 	const { snippetsByStatus } = useFilteredSnippets()
 
@@ -46,7 +48,7 @@ const SnippetStatusCounts = () => {
 								setCurrentStatus(status)
 							}}
 						>
-							{label} <span className="count">{
+							{translate(label)} <span className="count">{
 							// translators: %d: number of snippets in the current view.
 								sprintf(_x('(%d)', 'table view count', 'code-snippets'), snippetsByStatus.get(status)?.length ?? 0)
 							}</span>
@@ -99,6 +101,7 @@ interface FilterByTagControlProps {
 }
 
 const FilterByTagControl: React.FC<FilterByTagControlProps> = ({ visibleSnippets }) => {
+	const { translate } = useTranslationPreview()
 	const { currentTag, setCurrentTag } = useSnippetsFilters()
 	const tagFilterId = useId()
 
@@ -122,7 +125,7 @@ const FilterByTagControl: React.FC<FilterByTagControlProps> = ({ visibleSnippets
 				aria-label={__('Filter snippets by tag', 'code-snippets')}
 				onChange={event => setCurrentTag(event.target.value)}
 			>
-				<option value="">{__('All Tags', 'code-snippets')}</option>
+				<option value="">{translate(__('All Tags', 'code-snippets'))}</option>
 				{currentTag && !tagsList.has(currentTag) && <option value={currentTag}>{currentTag}</option>}
 				{[...tagsList].map(tag =>
 					<option key={tag} value={tag}>{tag}</option>)}
