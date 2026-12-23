@@ -183,7 +183,7 @@ Users with permission to update plugins can open **Snippets > Settings > Advance
 == Upgrade Notice ==
 
 = 4.2.1 =
-Adds Connect your AI to the Snippets screen, for connecting Claude, Cursor or ChatGPT to your site through the free YOLO plugin, and functions for other plugins to manage snippets.
+Adds a Power up panel for connecting Claude, Cursor or ChatGPT to your site through the free YOLO plugin, a redesigned toolbar, and functions for other plugins to manage snippets.
 
 = 4.2.0 =
 Security release. Snippet code shown with the source shortcode or block is now hidden until you turn on "Show this code publicly" for that snippet. Check any notices in the Dashboard.
@@ -199,22 +199,33 @@ Adds the Stats overview and fixes saving feedback, description display, Elemento
 
 == Changelog ==
 
-= 4.2.1 (2026-12-16) =
+= 4.2.1 (2026-12-23) =
 
 __Added__
 
-* A Connect your AI button at the top right of the Snippets screen for administrators, showing whether an AI app is
-  connected to the site through the free YOLO plugin.
-* A Connect your AI sidebar that walks through connecting Claude, Cursor or ChatGPT. Once connected, prompts open
-  straight in the AI app, ready to send, with a prompt to fix the last error a snippet caused and a box for your own
-  requests.
-* A list of the changes your AI made, each with its own undo. Connect your AI works with YOLO 1.0 or later and asks you
-  to update an older YOLO.
-* One-click install and activate for YOLO, after a dialog that explains what YOLO is, where it is downloaded from and
-  how to remove it. The download is checked against YOLO's signed release before it is installed.
+* A Power up button at the top right of the Snippets screen for administrators, opening a panel with Connect your AI,
+  Code Snippets Pro and TranslateWP. Its animation can be turned off.
+* Connect your AI: connect Claude, Cursor or ChatGPT to the site through the free YOLO plugin, with steps for
+  downloading, installing and connecting it. Works with YOLO 1.0 or later.
+* Once an AI app is connected, prompts open straight in it, ready to send, with a prompt to fix the last error a snippet
+  caused and a box for your own requests.
+* A list of the changes your AI made, each with its own undo.
+* A preview of the Snippets screen in Spanish, French or German, and one-click install of the free TranslateWP plugin
+  from WordPress.org.
 * Functions for other plugins to list, view, save, activate, deactivate, trash and restore snippets, with the same
   permission checks as the Snippets screen.
 * A record of which snippet caused the last error on the site, which other plugins can read.
+
+__Changed__
+
+* Redesigned the toolbar at the top of the plugin's screens.
+* Snippets and Community Cloud results can be filtered by type from a menu.
+* The select all checkbox above the snippets list is shown only in card view.
+
+__Fixed__
+
+* Fixed search, bulk actions and pagination above the snippets list staying enabled when there was nothing to use them on.
+* Fixed Snippets not staying highlighted in the toolbar when adding or editing a snippet.
 
 = 4.2.0 (2026-12-07) =
 
