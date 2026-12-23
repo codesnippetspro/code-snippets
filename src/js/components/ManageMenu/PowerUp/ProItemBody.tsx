@@ -19,9 +19,9 @@ const features = [
 	{ label: __('Cloud Library', 'code-snippets'), Icon: LibraryIcon, query: { subpage: 'cloud-library' } },
 	{ label: __('Backup & Sync', 'code-snippets'), Icon: CloudIcon, query: { subpage: 'cloud-library' } },
 	{ label: __('Unified Snippets', 'code-snippets'), Icon: UnifiedSnippetsIcon, query: { subpage: 'unified-snippets' } },
-	{ label: __('AI Agent', 'code-snippets'), Icon: AiAgentIcon, query: { subpage: 'ai-agent' } },
 	{ label: __('Blueprints', 'code-snippets'), Icon: BlueprintIcon, query: { subpage: 'blueprints' } },
-	{ label: __('Conditions', 'code-snippets'), Icon: () => <span className="dashicons dashicons-randomize" />, query: { type: 'cond' } }
+	{ label: __('Conditions', 'code-snippets'), Icon: () => <span className="dashicons dashicons-randomize" />, query: { type: 'cond' } },
+	{ label: __('AI Agent', 'code-snippets'), Icon: AiAgentIcon, query: { subpage: 'ai-agent' } }
 ]
 
 const ProFeatures = () => {
