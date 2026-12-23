@@ -537,6 +537,18 @@ test.describe('Installing YOLO', () => {
 		await expect(page.getByRole('button', { name: 'Activate YOLO' })).toBeVisible({ timeout: 5_000 })
 	})
 
+	test('starts again from the download once an installed YOLO is deleted', async ({ page, baseURL }) => {
+		await page.evaluate(() => window.localStorage.setItem('code_snippets_yolo_downloaded', '1'))
+		await openSidebar(page, baseURL ?? '', { state: 'inactive' })
+		await expect(page.getByRole('button', { name: 'Activate YOLO' })).toBeVisible()
+
+		await page.route(STATUS_ROUTE, route => route.fulfill({ json: status(baseURL ?? '', { state: 'not_installed' }) }))
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+		await expect(link(page, 'Download YOLO')).toBeVisible({ timeout: 5_000 })
+		await expect(link(page, 'Install YOLO')).toHaveCount(0)
+	})
+
 	test('explains when the person cannot upload plugins', async ({ page, baseURL }) => {
 		const data = status(baseURL ?? '', { state: 'not_installed' })
 		await page.route(STATUS_ROUTE, route => route.fulfill({ json: { ...data, urls: { ...data.urls, upload: '' } } }))

@@ -2,6 +2,7 @@ import { __ } from '@wordpress/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAiBridgeAPI } from '../../../hooks/useAiBridgeAPI'
 import { unpackErrorResponse } from '../../../utils/errors'
+import { forgetYoloDownload } from './useYoloDownload'
 import type { AiBridgeScreenData, AiBridgeState } from '../../../types/AiBridge'
 
 /** How often the sidebar re-reads the connection while it is open and setup is unfinished, in milliseconds. */
@@ -57,6 +58,13 @@ export const useConnectAi = (isOpen: boolean): ConnectAiController => {
 	}, [])
 
 	const refresh = useCallback(() => fetchStatus().then(receive), [fetchStatus, receive])
+
+	// Once YOLO is installed the download step is done, so a YOLO deleted later starts again from Download YOLO.
+	useEffect(() => {
+		if ('not_installed' !== state) {
+			forgetYoloDownload()
+		}
+	}, [state])
 
 	// The sidebar is read each time it opens. The spinner shows only the first time, when there is nothing to show yet.
 	useEffect(() => {

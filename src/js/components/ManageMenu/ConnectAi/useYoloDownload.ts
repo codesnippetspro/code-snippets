@@ -11,6 +11,15 @@ const readRemembered = (): boolean => {
 	}
 }
 
+/** Forget that the download was started, so the next YOLO to be set up starts from its download. */
+export const forgetYoloDownload = (): void => {
+	try {
+		window.localStorage.removeItem(STORAGE_KEY)
+	} catch {
+		// Nothing was remembered.
+	}
+}
+
 export interface YoloDownload {
 
 	/** Whether the download was started in this browser. Whether it finished cannot be known. */
