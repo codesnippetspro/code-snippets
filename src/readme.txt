@@ -69,6 +69,16 @@ Cloud-connected Pro features require the appropriate licence and a connected Cod
 
 [Compare Free and Pro](https://codesnippets.pro/pricing/)
 
+= Power up: Connect your AI and TranslateWP =
+
+The Power up button on the Snippets screen opens a panel that offers two separate, optional plugins. Neither is needed to create or run snippets, and nothing is downloaded or installed until you choose to.
+
+**Connect your AI with YOLO.** [YOLO](https://yolo.rocks/) is a free, separate plugin that connects your own AI app, such as Claude, Cursor or ChatGPT, to your site. YOLO is not in the WordPress.org plugin directory: it and its updates come from [yolo-plugin.cloud](https://yolo-plugin.cloud/download/yolo). Code Snippets does not download or install YOLO. The panel links to the download, which your browser saves, and to WordPress's own **Plugins > Add New > Upload Plugin** screen, where you install the zip yourself. Once YOLO is active, Code Snippets shows its connection status and the recent changes your AI made, read from YOLO on your own site; Code Snippets makes no requests to YOLO's servers. Review YOLO's own documentation and terms before installing it.
+
+The panel's prompts can be opened in the AI app you pick. The prompt text is passed to that app through the link you click, and it is sent only when you send it from the app.
+
+**TranslateWP.** [TranslateWP](https://wordpress.org/plugins/translate/) is a free, separate plugin from the Code Snippets team, hosted on WordPress.org, with more information at [translatewp.ai](https://translatewp.ai/). A user who can install and activate plugins can click **One click install** in the panel: WordPress then downloads TranslateWP from WordPress.org with its own plugin installer, as it would from the Add Plugins screen, and activates it. The language preview in the panel runs in your browser, and nothing is saved or sent for translation.
+
 = Documentation and community =
 
 * [Documentation](https://codesnippets.pro/docs/)
