@@ -7,6 +7,7 @@ use Code_Snippets\Settings\Settings_Fields;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\Settings\are_settings_unified;
 use function Code_Snippets\Settings\do_settings_fields_with_headings;
+use function Code_Snippets\Settings\sanitize_settings;
 use function Code_Snippets\Utils\enqueue_code_editor;
 use function Code_Snippets\Utils\get_editor_themes;
 use const Code_Snippets\PLUGIN_FILE;
@@ -360,9 +361,16 @@ class Settings_Menu extends Admin_Menu {
 
 		check_admin_referer( 'code-snippets-options' );
 
-		// Retrieve the saved options and save them to the database.
-		$value = map_deep( wp_unslash( $_POST[ OPTION_NAME ] ), 'sanitize_key' );
-		update_site_option( OPTION_NAME, $value );
+		$posted = wp_unslash( $_POST[ OPTION_NAME ] );
+
+		if ( ! is_array( $posted ) ) {
+			return;
+		}
+
+		// The Network Admin has no Settings API, so the posted values are sanitized by
+		// the callback the single-site path registers. Keying them instead would strip
+		// each value down to a lowercase word, losing the field type it is stored as.
+		update_site_option( OPTION_NAME, sanitize_settings( $posted ) );
 
 		// Add an updated notice.
 		if ( ! count( get_settings_errors() ) ) {
