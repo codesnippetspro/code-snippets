@@ -109,7 +109,7 @@ test.describe('Code Snippets List Page Actions', () => {
 		try {
 			for (const type of ['css', 'js', 'cond']) {
 				await page.goto(`${URLS.SNIPPETS_ADMIN}&subpage=snippets&type=${type}`)
-				await expect(page.getByRole('heading', { level: 1, name: 'Local Snippets', exact: true })).toBeVisible()
+				await expect(page.getByRole('heading', { level: 1, name: 'My Local Snippets', exact: true })).toBeVisible()
 				await expect(page.getByRole('combobox', { name: 'Filter snippets by type' })).toBeVisible()
 				await expect(page.getByRole('searchbox', { name: 'Search Snippets:' })).toBeVisible()
 				await expect(snippetRowByName(page, snippetName)).toBeHidden()
@@ -132,7 +132,7 @@ test.describe('Code Snippets List Page Actions', () => {
 		await expect(page.getByRole('option', { name: /CSS Styles Pro/i })).toBeVisible()
 		await page.getByRole('option', { name: /HTML Content/i }).click()
 		await expect(page).toHaveURL(/[?&]type=html(?:&|$)/)
-		await expect(page.getByRole('heading', { level: 1, name: 'Local Snippets', exact: true })).toBeVisible()
+		await expect(page.getByRole('heading', { level: 1, name: 'My Local Snippets', exact: true })).toBeVisible()
 		await expect(row).toBeHidden()
 		const tags = page.getByRole('combobox', { name: 'Filter snippets by tag' })
 		const bulkActions = page.getByRole('combobox', { name: 'Select bulk action' })
@@ -147,7 +147,7 @@ test.describe('Code Snippets List Page Actions', () => {
 		await filter.press('ArrowDown')
 		await page.getByRole('option', { name: /PHP Functions/i }).click()
 		await expect(page.locator(SELECTORS.SNIPPET_TYPE_SELECT)).toHaveText(/php/i)
-		await expect(page.getByRole('heading', { level: 1, name: 'Local Snippets', exact: true })).toBeVisible()
+		await expect(page.getByRole('heading', { level: 1, name: 'My Local Snippets', exact: true })).toBeVisible()
 		await expect(search).toHaveValue(snippetName)
 		await expect(row).toBeVisible()
 		await expect(bulkActions.first()).toBeEnabled()
@@ -155,7 +155,7 @@ test.describe('Code Snippets List Page Actions', () => {
 		await filter.press('ArrowDown')
 		await page.getByRole('option', { name: 'All Types' }).click()
 		await expect(page).not.toHaveURL(/[?&]type=/)
-		await expect(page.getByRole('heading', { level: 1, name: 'Local Snippets', exact: true })).toBeVisible()
+		await expect(page.getByRole('heading', { level: 1, name: 'My Local Snippets', exact: true })).toBeVisible()
 	})
 
 	test('Card view keeps the selected tag visible when a type has no matches', async ({ page }) => {

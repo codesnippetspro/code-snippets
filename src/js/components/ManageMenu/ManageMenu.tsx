@@ -4,7 +4,9 @@ import { createInterpolateElement } from '@wordpress/element'
 import { type PreviewLanguage, TranslationPreviewContext } from '../../hooks/useTranslationPreview'
 import { fetchConstQueryParam, fetchQueryParam, updateQueryParams } from '../../utils/urls'
 import { DismissibleNotice, type NoticeType } from '../common/Notice'
+import { ScreenMetaSlot } from '../common/ScreenMetaSlot'
 import { Toolbar } from '../common/Toolbar'
+import { UpsellPage } from '../common/UpsellDialog'
 import { PowerUpButton, canPowerUp } from './PowerUp/PowerUpButton'
 import messages from './PowerUp/preview-messages.json'
 import { SUBPAGES, SUBPAGE_ENTRIES, type SubpageName } from './subpages'
@@ -74,6 +76,13 @@ interface PageContentParams {
 }
 
 const PageContent: React.FC<PageContentParams> = ({ subpage }) => {
+	if ('cloud-library' === subpage && 'bundles' === fetchQueryParam('tab')) {
+		return <>
+			<ScreenMetaSlot hidden />
+			<UpsellPage />
+		</>
+	}
+
 	const { Component } = SUBPAGE_ENTRIES[subpage]
 
 	return <Component />

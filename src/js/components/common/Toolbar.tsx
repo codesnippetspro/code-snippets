@@ -1,6 +1,6 @@
 import { __, _x } from '@wordpress/i18n'
 import classnames from 'classnames'
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { useTranslationPreview } from '../../hooks/useTranslationPreview'
 import { isLicensed, shouldShowUpsell } from '../../utils/screen'
 import { installTooltipPositioning } from '../../utils/tooltips'
@@ -9,6 +9,7 @@ import { SUBPAGES, SUBPAGE_ENTRIES, type SubpageName } from '../ManageMenu/subpa
 import { hasSeenDemo } from './demo/useDemoSeen'
 import { AiAgentIcon } from './icons/AiAgentIcon'
 import { BlueprintIcon } from './icons/BlueprintIcon'
+import { BundlesIcon } from './icons/BundlesIcon'
 import { CloudIcon } from './icons/CloudIcon'
 import { CommunityIcon } from './icons/CommunityIcon'
 import { HelpIcon } from './icons/HelpIcon'
@@ -25,7 +26,7 @@ import { KebabMenu, KebabMenuLink } from './KebabMenu'
 import { PromoBanner } from './PromoBanner'
 import { UniversalSearch } from './UniversalSearch/UniversalSearch'
 import { UpsellDialog } from './UpsellDialog'
-import type { PropsWithChildren, ReactNode, SVGProps } from 'react'
+import type { AnchorHTMLAttributes, HTMLAttributes, PropsWithChildren, ReactNode, SVGProps } from 'react'
 
 installTooltipPositioning()
 
@@ -185,31 +186,160 @@ const UpperNav: React.FC<ToolbarProps> = ({ actions }) => {
 	)
 }
 
-interface SubpageItemProps {
-	subpage: SubpageName
-	label: string
-	Icon: React.FC<SVGProps<SVGSVGElement>>
+const subpageUrl = (subpage: SubpageName, tab?: 'bundles') =>
+	buildUrl(window.CODE_SNIPPETS?.urls.manage, { subpage, tab })
+
+const getActiveFeature = () => {
+	if ('cloud-library' === activeSubpage || 'cloud-community' === activeSubpage) {
+		return 'bundles' === searchParams.get('tab') ? 'bundles' : 'snippets'
+	}
+
+	return activeSubpage
 }
 
-const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
-	const { translate } = useTranslationPreview()
-	const { demo, isPro } = SUBPAGE_ENTRIES[subpage]
-	const isNew = 'announce' === demo && shouldShowUpsell() && !hasSeenDemo(subpage)
+const activeFeature = getActiveFeature()
+
+const CloudLinks = ({ bundles = false }: { bundles?: boolean }) => {
+	const tab = bundles ? 'bundles' : undefined
+	const feature = bundles ? 'bundles' : 'snippets'
+	const current = activeFeature === feature ? activeSubpage : null
 
 	return (
-		<li>
+		<>
+			<KebabMenuLink href={subpageUrl('cloud-library', tab)} isCurrent={'cloud-library' === current}>
+				<LibraryIcon aria-hidden="true" />
+				{bundles ? __('My Cloud Bundles', 'code-snippets') : __('My Cloud Snippets', 'code-snippets')}
+				<span className="pro-chip">{_x('Pro', 'Upgrade to Pro', 'code-snippets')}</span>
+			</KebabMenuLink>
+			<KebabMenuLink href={subpageUrl('cloud-community', tab)} isCurrent={'cloud-community' === current}>
+				<CommunityIcon aria-hidden="true" />
+				{bundles ? __('Community Cloud Bundles', 'code-snippets') : __('Community Cloud Snippets', 'code-snippets')}
+				{bundles && <span className="pro-chip">{_x('Pro', 'Upgrade to Pro', 'code-snippets')}</span>}
+			</KebabMenuLink>
+		</>
+	)
+}
+
+type Feature = SubpageName | 'bundles'
+
+interface SubpageItemProps {
+	subpage: Feature
+	label: string
+	Icon: React.FC<SVGProps<SVGSVGElement>>
+	openFeature?: Feature
+	setOpenFeature?: (feature?: Feature) => void
+}
+
+const useFeatureMenu = ({ subpage, openFeature, setOpenFeature }: SubpageItemProps) => {
+	const isOpen = openFeature === subpage
+	const link = useRef<HTMLAnchorElement>(null)
+	const firstTap = useRef(false)
+	const open = () => setOpenFeature?.(subpage)
+	const close = () => setOpenFeature?.()
+
+	const itemProps: HTMLAttributes<HTMLLIElement> = {
+		onPointerEnter: event => {
+			if ('mouse' === event.pointerType) {
+				open()
+			}
+		},
+		onPointerLeave: event => {
+			if (isOpen && 'mouse' === event.pointerType && !event.currentTarget.contains(document.activeElement)) {
+				close()
+			}
+		},
+		onBlur: event => {
+			if (isOpen && !event.currentTarget.contains(event.relatedTarget)) {
+				close()
+			}
+		},
+		onKeyDownCapture: event => {
+			if (isOpen && 'Escape' === event.key) {
+				link.current?.focus()
+				close()
+			}
+		}
+	}
+
+	const linkProps: AnchorHTMLAttributes<HTMLAnchorElement> = {
+		onFocus: open,
+		onPointerDown: event => {
+			// Touch focus can open the row before the click arrives.
+			firstTap.current = 'touch' === event.pointerType && !isOpen
+		},
+		onClick: event => {
+			if (firstTap.current && event.detail) {
+				event.preventDefault()
+				open()
+			}
+			firstTap.current = false
+		}
+	}
+
+	return { isOpen, link, itemProps, linkProps }
+}
+
+const SubpageItem: React.FC<PropsWithChildren<SubpageItemProps>> = props => {
+	const { translate } = useTranslationPreview()
+	const { subpage, Icon, children } = props
+	const label = translate(props.label)
+	const { isOpen, link, itemProps, linkProps } = useFeatureMenu(props)
+	const bundles = 'bundles' === subpage
+	const { demo, isPro } = bundles ? {} : SUBPAGE_ENTRIES[subpage]
+	const href = bundles ? subpageUrl('cloud-library', 'bundles') : subpageUrl(subpage)
+	const isNew = !bundles && 'announce' === demo && shouldShowUpsell() && !hasSeenDemo(subpage)
+
+	return (
+		<li {...children && itemProps}>
 			<a
-				href={buildUrl(window.CODE_SNIPPETS?.urls.manage, { subpage: subpage })}
-				className={classnames(`${subpage}-link`, { 'active-link': subpage === activeSubpage })}
+				ref={link}
+				{...children && linkProps}
+				aria-expanded={children ? isOpen : undefined}
+				href={href}
+				className={classnames(`${subpage}-link`, { 'active-link': subpage === activeFeature })}
 			>
 				<Icon aria-hidden="true" />
-				<span className="toolbar-nav-label">{translate(label)}</span>
+				<span className="toolbar-nav-label">{label}</span>
 				{demo && (isNew
 					? <span className="new-chip">{__('New', 'code-snippets')}</span>
 					: <span className="demo-chip">{__('Demo', 'code-snippets')}</span>)}
 				{isPro && !isLicensed() && <span className="pro-chip">{__('Pro', 'code-snippets')}</span>}
 			</a>
+			{isOpen && (
+				<ul
+					className="kebab-menu-popover"
+					aria-label={label}
+					onFocus={event => {
+						if (event.target.matches(':focus-visible')) {
+							event.target.scrollIntoView({ block: 'nearest', inline: 'center' })
+						}
+					}}
+				>
+					{children}
+				</ul>)}
 		</li>
+	)
+}
+
+const FeatureMenus = () => {
+	const { translate } = useTranslationPreview()
+	const [openFeature, setOpenFeature] = useState<Feature>()
+	const menu = { openFeature, setOpenFeature }
+
+	return (
+		<>
+			<SubpageItem subpage="snippets" label={__('Snippets', 'code-snippets')} Icon={SnippetsIcon} {...menu}>
+				<KebabMenuLink href={subpageUrl('snippets')} isCurrent={'snippets' === activeSubpage}>
+					<SnippetsIcon aria-hidden="true" />
+					{translate(__('My Local Snippets', 'code-snippets'))}
+				</KebabMenuLink>
+				<CloudLinks />
+			</SubpageItem>
+
+			<SubpageItem subpage="bundles" label={__('Bundles', 'code-snippets')} Icon={BundlesIcon} {...menu}>
+				<CloudLinks bundles />
+			</SubpageItem>
+		</>
 	)
 }
 
@@ -225,23 +355,7 @@ const LowerNav = () =>
 						Icon={SearchIcon}
 					/>)}
 
-				<SubpageItem
-					subpage="snippets"
-					label={__('Snippets', 'code-snippets')}
-					Icon={SnippetsIcon}
-				/>
-
-				<SubpageItem
-					subpage="cloud-community"
-					label={__('Cloud Community', 'code-snippets')}
-					Icon={CommunityIcon}
-				/>
-
-				<SubpageItem
-					subpage="cloud-library"
-					label={__('Cloud Library', 'code-snippets')}
-					Icon={LibraryIcon}
-				/>
+				<FeatureMenus />
 
 				<SubpageItem
 					subpage="blueprints"

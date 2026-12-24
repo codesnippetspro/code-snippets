@@ -14,8 +14,8 @@ export const SEARCH_SOURCE_LABELS: Record<SearchSource, string> = {
 	stats: __('Stats', 'code-snippets'),
 	welcome: __('Welcome', 'code-snippets'),
 	docs: __('Docs', 'code-snippets'),
-	cloud: __('Cloud Library', 'code-snippets'),
-	community: __('Cloud Community', 'code-snippets')
+	cloud: __('My Cloud Snippets', 'code-snippets'),
+	community: __('Community Cloud Snippets', 'code-snippets')
 }
 
 export const SEARCH_LOADING_LABELS: Partial<Record<SearchSource, string>> = {

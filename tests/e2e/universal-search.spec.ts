@@ -158,7 +158,7 @@ test.describe('Universal search', () => {
 			.toBeVisible()
 		await expect(page.locator('.universal-search-dropdown').getByRole('link', { name: /^Upgrade to Pro/ }))
 			.toHaveAttribute('href', 'https://codesnippets.pro/pricing/')
-		await expect(resultsList(page).getByRole('group', { name: /^Cloud Library/ })).toHaveCount(0)
+		await expect(resultsList(page).getByRole('group', { name: /^My Cloud Snippets/ })).toHaveCount(0)
 	})
 
 	test('AI results are listed last without being asked for', async ({ page }) => {
@@ -191,7 +191,7 @@ test.describe('Universal search', () => {
 		await searchField(page).press('Enter')
 
 		await expect(page).toHaveURL(/subpage=search.*[?&]source=ai(?:&|$)/)
-		await expect(page.getByRole('region', { name: /^Cloud Community/ }).getByRole('heading', { name: AI_RESULT_NAME }))
+		await expect(page.getByRole('region', { name: /^Community Cloud Snippets/ }).getByRole('heading', { name: AI_RESULT_NAME }))
 			.toBeVisible()
 	})
 
@@ -207,7 +207,7 @@ test.describe('Universal search', () => {
 		await page.getByRole('navigation', { name: 'Search result sources' }).getByRole('button', { name: /^Search with AI/ }).click()
 
 		await expect(page).toHaveURL(/source=ai/)
-		await expect(page.getByRole('region', { name: /^Cloud Community/ }).getByRole('heading', { name: AI_RESULT_NAME }))
+		await expect(page.getByRole('region', { name: /^Community Cloud Snippets/ }).getByRole('heading', { name: AI_RESULT_NAME }))
 			.toBeVisible()
 		await expect(page.getByRole('checkbox', { name: 'Title' })).toHaveCount(0)
 		expect(methods).toContain('ai')
@@ -217,7 +217,7 @@ test.describe('Universal search', () => {
 		await forceLicenseState(page, false)
 		await page.goto(`${URLS.SNIPPETS_ADMIN}&subpage=search&s=Marigold&source=cloud`)
 
-		const tab = page.getByRole('navigation', { name: 'Search result sources' }).getByRole('button', { name: /^Cloud Library/ })
+		const tab = page.getByRole('navigation', { name: 'Search result sources' }).getByRole('button', { name: /^My Cloud Snippets/ })
 		await expect(tab).toContainText('Pro')
 		await expect(tab).toHaveAttribute('aria-current', 'page')
 
