@@ -60,6 +60,7 @@ class Welcome_Client {
 	 *     hero-item: ?array,
 	 *     features: ?array,
 	 *     partners: ?array,
+	 *     power_up: ?array,
 	 *     changelog: ?array
 	 * }
 	 */
@@ -245,6 +246,82 @@ class Welcome_Client {
 	}
 
 	/**
+	 * Parse the settings of the Power up button and panel.
+	 *
+	 * Each setting is optional: one that is missing or of the wrong type is read as not set, so the plugin's own default
+	 * applies.
+	 *
+	 * @param array $remote Remote settings.
+	 *
+	 * @return array{
+	 *     enabled: ?bool,
+	 *     label: string,
+	 *     items: array<int, array{
+	 *         id: string,
+	 *         title: string,
+	 *         hidden: bool,
+	 *         button_label: string,
+	 *         button_url: string,
+	 *         offer_text: string,
+	 *         offer_note: string,
+	 *         offer_ends: string
+	 *     }>
+	 * }
+	 */
+	private static function parse_power_up( array $remote ): array {
+		$items = [];
+
+		foreach ( self::safe_get_array( $remote, 'items' ) as $item ) {
+			$id = is_array( $item ) ? sanitize_key( self::safe_get_string( $item, 'id' ) ) : '';
+
+			if ( '' === $id ) {
+				continue;
+			}
+
+			$items[] = [
+				'id'           => $id,
+				'title'        => self::safe_get_string( $item, 'title' ),
+				'hidden'       => true === ( $item['hidden'] ?? false ),
+				'button_label' => self::safe_get_string( $item, 'button_label' ),
+				'button_url'   => self::safe_get_string( $item, 'button_url' ),
+				'offer_text'   => self::safe_get_string( $item, 'offer_text' ),
+				'offer_note'   => self::safe_get_string( $item, 'offer_note' ),
+				'offer_ends'   => self::safe_get_string( $item, 'offer_ends' ),
+			];
+		}
+
+		return [
+			'enabled' => isset( $remote['enabled'] ) && is_bool( $remote['enabled'] ) ? $remote['enabled'] : null,
+			'label'   => self::safe_get_string( $remote, 'label' ),
+			'items'   => $items,
+		];
+	}
+
+	/**
+	 * Retrieve the cached settings of the Power up button and panel, without fetching them.
+	 *
+	 * They arrive with the rest of the welcome data, which the admin fetches when its cache is empty.
+	 *
+	 * @return array{
+	 *     enabled: ?bool,
+	 *     label: string,
+	 *     items: array<int, array{
+	 *         id: string,
+	 *         title: string,
+	 *         hidden: bool,
+	 *         button_label: string,
+	 *         button_url: string,
+	 *         offer_text: string,
+	 *         offer_note: string,
+	 *         offer_ends: string
+	 *     }>
+	 * }
+	 */
+	public static function get_power_up(): array {
+		return self::parse_power_up( self::safe_get_array( self::get_cached_data(), 'power_up' ) );
+	}
+
+	/**
 	 * Fetch remote welcome data from the remote server and add it to the stored data.
 	 *
 	 * @return void
@@ -269,6 +346,7 @@ class Welcome_Client {
 		$this->welcome_data['hero-item'] = $this->parse_hero_item( self::safe_get_array( $remote_welcome_data, 'hero-item' ) );
 		$this->welcome_data['features'] = $this->parse_features( self::safe_get_array( $remote_welcome_data, 'features' ) );
 		$this->welcome_data['partners'] = $this->parse_partners( self::safe_get_array( $remote_welcome_data, 'partners' ) );
+		$this->welcome_data['power_up'] = self::parse_power_up( self::safe_get_array( $remote_welcome_data, 'power_up' ) );
 	}
 
 	/**

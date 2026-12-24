@@ -183,6 +183,44 @@ test.describe('Community Cloud Featured Snippets', () => {
 		expect(requests.at(-1)?.get('category')).toBe('7')
 	})
 
+	test('Selects and clears Cloud category and status badges independently', async ({ page }) => {
+		await page.route(isFeaturedRequest, route => route.fulfill({
+			json: {
+				...makeFeaturedResponse(),
+				available_filters: {
+					categories: [{ id: 7, name: 'Administration' }, { id: 9, name: 'Commerce' }],
+					statuses: [{ id: 4, name: 'Published' }, { id: 8, name: 'Pro Verified' }]
+				}
+			}
+		}))
+		await openCommunityCloud(page)
+
+		const category = page.getByRole('combobox', { name: 'Snippet Category' })
+		const status = page.getByRole('combobox', { name: 'Snippet Status' })
+		const menu = page.getByRole('listbox')
+		await category.press('ArrowDown')
+		await expect(menu.locator('.neutral-badge')).toHaveText(['Administration', 'Commerce'])
+		await menu.getByRole('option', { name: 'Administration' }).click()
+		await expect(page).toHaveURL(/[?&]category=7(?:&|$)/)
+
+		await status.press('ArrowDown')
+		await expect(menu.locator('.public-badge')).toHaveText('Published')
+		await expect(menu.locator('.success-badge')).toHaveText('Pro Verified')
+		await status.press('Escape')
+		await expect(menu).toBeHidden()
+		await status.press('ArrowDown')
+		await menu.getByRole('option', { name: 'Pro Verified' }).click()
+		await expect(page).toHaveURL(/[?&]status=8(?:&|$)/)
+
+		await category.press('ArrowDown')
+		await menu.getByRole('option', { name: 'All Categories' }).click()
+		await expect(page).not.toHaveURL(/[?&]category=/)
+		await expect(page).toHaveURL(/[?&]status=8(?:&|$)/)
+		await status.press('ArrowDown')
+		await menu.getByRole('option', { name: 'All Statuses' }).click()
+		await expect(page).not.toHaveURL(/[?&]status=/)
+	})
+
 	test('Search overrides featured heading', async ({ page }) => {
 		await openCommunityCloud(page)
 

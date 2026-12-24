@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { __ } from '@wordpress/i18n'
 import { createInterpolateElement } from '@wordpress/element'
+import { type PreviewLanguage, TranslationPreviewContext } from '../../hooks/useTranslationPreview'
 import { fetchConstQueryParam, fetchQueryParam, updateQueryParams } from '../../utils/urls'
 import { DismissibleNotice, type NoticeType } from '../common/Notice'
 import { ScreenMetaSlot } from '../common/ScreenMetaSlot'
 import { Toolbar } from '../common/Toolbar'
 import { UpsellPage } from '../common/UpsellDialog'
+import { PowerUpButton, canPowerUp } from './PowerUp/PowerUpButton'
+import messages from './PowerUp/preview-messages.json'
 import { SUBPAGES, SUBPAGE_ENTRIES, type SubpageName } from './subpages'
 
 const repositionTableOptionsSettings = () => {
@@ -86,6 +89,7 @@ const PageContent: React.FC<PageContentParams> = ({ subpage }) => {
 }
 
 export const ManageMenu = () => {
+	const [language, setLanguage] = useState<PreviewLanguage>('en')
 	const subpage = useMemo(() =>
 		fetchConstQueryParam('subpage', SUBPAGES) ?? SUBPAGES[0], [])
 
@@ -96,10 +100,10 @@ export const ManageMenu = () => {
 	}, [subpage])
 
 	return (
-		<>
-			<Toolbar />
+		<TranslationPreviewContext.Provider value={{ language, setLanguage, messages }}>
+			<Toolbar actions={canPowerUp() ? <PowerUpButton /> : undefined} />
 			<PageNotices />
 			<PageContent subpage={subpage} />
-		</>
+		</TranslationPreviewContext.Provider>
 	)
 }

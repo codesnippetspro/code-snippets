@@ -4,7 +4,7 @@ Donate link: https://codesnippets.pro
 Tags: code, snippets, php, functions, multisite
 License: GPL-2.0-or-later
 License URI: license.txt
-Stable tag: 4.2.0
+Stable tag: 4.2.1
 Requires at least: 5.5
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -68,6 +68,16 @@ A Cloud account is not required to create and run local PHP and HTML snippets. P
 Cloud-connected Pro features require the appropriate licence and a connected Code Snippets Cloud account. Local PHP and HTML snippets do not require a Cloud account. The free plugin includes interactive demos of selected Pro workflows; using the full tools requires Pro access.
 
 [Compare Free and Pro](https://codesnippets.pro/pricing/)
+
+= Power up: Connect your AI and TranslateWP =
+
+The Power up button on the Snippets screen opens a panel that offers two separate, optional plugins. Neither is needed to create or run snippets, and nothing is downloaded or installed until you choose to.
+
+**Connect your AI with YOLO.** [YOLO](https://yolo.rocks/) is a free, separate plugin that connects your own AI app, such as Claude, Cursor or ChatGPT, to your site. YOLO is not in the WordPress.org plugin directory: it and its updates come from [yolo-plugin.cloud](https://yolo-plugin.cloud/download/yolo). Code Snippets does not download or install YOLO. The panel links to the download, which your browser saves, and to WordPress's own **Plugins > Add New > Upload Plugin** screen, where you install the zip yourself. Once YOLO is active, Code Snippets shows its connection status and the recent changes your AI made, read from YOLO on your own site; Code Snippets makes no requests to YOLO's servers. Review YOLO's own documentation and terms before installing it.
+
+The panel's prompts can be opened in the AI app you pick. The prompt text is passed to that app through the link you click, and it is sent only when you send it from the app.
+
+**TranslateWP.** [TranslateWP](https://wordpress.org/plugins/translate/) is a free, separate plugin from the Code Snippets team, hosted on WordPress.org, with more information at [translatewp.ai](https://translatewp.ai/). A user who can install and activate plugins can click **One click install** in the panel: WordPress then downloads TranslateWP from WordPress.org with its own plugin installer, as it would from the Add Plugins screen, and activates it. The language preview in the panel runs in your browser, and nothing is saved or sent for translation.
 
 = Documentation and community =
 
@@ -182,6 +192,9 @@ Users with permission to update plugins can open **Snippets > Settings > Advance
 
 == Upgrade Notice ==
 
+= 4.2.1 =
+Adds a Power up panel for connecting Claude, Cursor or ChatGPT to your site through the free YOLO plugin, a redesigned toolbar, and functions for other plugins to manage snippets.
+
 = 4.2.0 =
 Security release. Snippet code shown with the source shortcode or block is now hidden until you turn on "Show this code publicly" for that snippet. Check any notices in the Dashboard.
 
@@ -195,6 +208,34 @@ Adds universal search; fixes snippet list caching, the search method menu, shari
 Adds the Stats overview and fixes saving feedback, description display, Elementor compatibility and translation notices. Back up your site before updating.
 
 == Changelog ==
+
+= 4.2.1 (2026-12-23) =
+
+__Added__
+
+* A Power up button at the top right of the Snippets screen for administrators, opening a panel with Connect your AI,
+  Code Snippets Pro and TranslateWP. Its animation can be turned off.
+* Connect your AI: connect Claude, Cursor or ChatGPT to the site through the free YOLO plugin, with steps for
+  downloading, installing and connecting it. Works with YOLO 1.0 or later.
+* Once an AI app is connected, prompts open straight in it, ready to send, with a prompt to fix the last error a snippet
+  caused and a box for your own requests.
+* A list of the changes your AI made, each with its own undo.
+* A preview of the Snippets screen in Spanish, French or German, and one-click install of the free TranslateWP plugin
+  from WordPress.org.
+* Functions for other plugins to list, view, save, activate, deactivate, trash and restore snippets, with the same
+  permission checks as the Snippets screen.
+* A record of which snippet caused the last error on the site, which other plugins can read.
+
+__Changed__
+
+* Redesigned the toolbar at the top of the plugin's screens.
+* Snippets and Community Cloud results can be filtered by type from a menu.
+* The select all checkbox above the snippets list is shown only in card view.
+
+__Fixed__
+
+* Fixed search, bulk actions and pagination above the snippets list staying enabled when there was nothing to use them on.
+* Fixed Snippets not staying highlighted in the toolbar when adding or editing a snippet.
 
 = 4.2.0 (2026-12-07) =
 

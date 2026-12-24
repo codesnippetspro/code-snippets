@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { __ } from '@wordpress/i18n'
 import { Spinner } from '@wordpress/components'
+import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
 import { handleUnknownError } from '../../../utils/errors'
 import { SubmitButton } from '../SubmitButton'
 import { TablePagination } from './TablePagination'
@@ -94,6 +95,7 @@ const BulkActions = function BulkActions<K extends Key, A extends string>({
 	disabled,
 	selectLabel
 }: BulkActionsProps<K, A>) {
+	const { translate } = useTranslationPreview()
 	const [selectedAction, setSelectedAction] = useState<A>()
 	const [isPerformingAction, setIsPerformingAction] = useState(false)
 
@@ -120,13 +122,13 @@ const BulkActions = function BulkActions<K extends Key, A extends string>({
 
 			<BulkActionSelect
 				{...{ which, actions, selectedAction, setSelectedAction, disabled }}
-				label={selectLabel ?? __('Bulk actions', 'code-snippets')}
+				label={selectLabel ?? translate(__('Bulk actions', 'code-snippets'))}
 			/>
 
 			<SubmitButton
 				id={`doaction${'bottom' === which ? '-2' : ''}`}
 				name="bulk_action"
-				text={__('Apply', 'code-snippets')}
+				text={translate(__('Apply', 'code-snippets'))}
 				className="action"
 				disabled={!!disabled || isPerformingAction || !selectedAction || 0 === selected.size}
 				onClick={handleSubmit}

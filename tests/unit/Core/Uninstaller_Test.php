@@ -2,6 +2,7 @@
 
 namespace Code_Snippets\Core;
 
+use Code_Snippets\API\Crash_Recorder;
 use Code_Snippets\Flat_Files\Snippet_Files;
 use Code_Snippets\REST_API\Preferences\Stats_View_Rest_Controller;
 use Code_Snippets\REST_API\Preferences\Snippet_View_REST_Controller;
@@ -76,6 +77,25 @@ class Uninstaller_Test extends UnitTestCase {
 		( new Uninstaller() )->uninstall_plugin();
 
 		$this->assertFalse( get_option( Snippet_Files::DIR_NAMES_OPTION ) );
+	}
+
+	/**
+	 * Complete uninstall removes the record of the last snippet error.
+	 *
+	 * @return void
+	 */
+	public function test_complete_uninstall_removes_the_last_crash(): void {
+		update_site_option(
+			'code_snippets_settings',
+			[
+				'general' => [ 'complete_uninstall' => true ],
+			]
+		);
+
+		Crash_Recorder::record_error( 5, new \RuntimeException( 'Failed' ) );
+		( new Uninstaller() )->uninstall_plugin();
+
+		$this->assertFalse( get_option( Crash_Recorder::OPTION ) );
 	}
 
 	/**

@@ -1,6 +1,7 @@
 import { __, _x } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useRef, useState } from 'react'
+import { useTranslationPreview } from '../../hooks/useTranslationPreview'
 import { isLicensed, shouldShowUpsell } from '../../utils/screen'
 import { installTooltipPositioning } from '../../utils/tooltips'
 import { buildUrl, fetchConstQueryParam } from '../../utils/urls'
@@ -25,7 +26,7 @@ import { KebabMenu, KebabMenuLink } from './KebabMenu'
 import { PromoBanner } from './PromoBanner'
 import { UniversalSearch } from './UniversalSearch/UniversalSearch'
 import { UpsellDialog } from './UpsellDialog'
-import type { AnchorHTMLAttributes, HTMLAttributes, PropsWithChildren, SVGProps } from 'react'
+import type { AnchorHTMLAttributes, HTMLAttributes, PropsWithChildren, ReactNode, SVGProps } from 'react'
 
 installTooltipPositioning()
 
@@ -146,7 +147,12 @@ const UpgradeButton: React.FC<UpgradeButtonProps> = ({ onClick }) =>
 		</button>
 	</li>
 
-const UpperNav: React.FC = () => {
+interface ToolbarProps {
+	/** Controls shown at the inline-end edge of the upper row, for the current screen only. */
+	actions?: ReactNode
+}
+
+const UpperNav: React.FC<ToolbarProps> = ({ actions }) => {
 	const [isUpsellDialogOpen, setIsUpsellDialogOpen] = useState(false)
 
 	return (
@@ -165,12 +171,15 @@ const UpperNav: React.FC = () => {
 
 			<nav className="toolbar-actions" aria-label={__('Main links', 'code-snippets')}>
 				<ul className="toolbar-actions-list">
-					{shouldShowUpsell() && <UpgradeButton onClick={() => setIsUpsellDialogOpen(true)} />}
+					{/* Screen actions take the upgrade button's place, so the two do not crowd the upper row. */}
+					{shouldShowUpsell() && !actions && <UpgradeButton onClick={() => setIsUpsellDialogOpen(true)} />}
 					<DocsLink />
 					<SettingsLink />
 					<MoreMenu />
 				</ul>
 			</nav>
+
+			{actions && <div className="code-snippets-toolbar-actions">{actions}</div>}
 
 			<UpsellDialog isOpen={isUpsellDialogOpen} setIsOpen={setIsUpsellDialogOpen} />
 		</div>
@@ -271,7 +280,9 @@ const useFeatureMenu = ({ subpage, openFeature, setOpenFeature }: SubpageItemPro
 }
 
 const SubpageItem: React.FC<PropsWithChildren<SubpageItemProps>> = props => {
-	const { subpage, label, Icon, children } = props
+	const { translate } = useTranslationPreview()
+	const { subpage, Icon, children } = props
+	const label = translate(props.label)
 	const { isOpen, link, itemProps, linkProps } = useFeatureMenu(props)
 	const bundles = 'bundles' === subpage
 	const { demo, isPro } = bundles ? {} : SUBPAGE_ENTRIES[subpage]
@@ -288,7 +299,7 @@ const SubpageItem: React.FC<PropsWithChildren<SubpageItemProps>> = props => {
 				className={classnames(`${subpage}-link`, { 'active-link': subpage === activeFeature })}
 			>
 				<Icon aria-hidden="true" />
-				{label}
+				<span className="toolbar-nav-label">{label}</span>
 				{demo && (isNew
 					? <span className="new-chip">{__('New', 'code-snippets')}</span>
 					: <span className="demo-chip">{__('Demo', 'code-snippets')}</span>)}
@@ -311,6 +322,7 @@ const SubpageItem: React.FC<PropsWithChildren<SubpageItemProps>> = props => {
 }
 
 const FeatureMenus = () => {
+	const { translate } = useTranslationPreview()
 	const [openFeature, setOpenFeature] = useState<Feature>()
 	const menu = { openFeature, setOpenFeature }
 
@@ -319,7 +331,7 @@ const FeatureMenus = () => {
 			<SubpageItem subpage="snippets" label={__('Snippets', 'code-snippets')} Icon={SnippetsIcon} {...menu}>
 				<KebabMenuLink href={subpageUrl('snippets')} isCurrent={'snippets' === activeSubpage}>
 					<SnippetsIcon aria-hidden="true" />
-					{__('My Local Snippets', 'code-snippets')}
+					{translate(__('My Local Snippets', 'code-snippets'))}
 				</KebabMenuLink>
 				<CloudLinks />
 			</SubpageItem>
@@ -366,9 +378,9 @@ const LowerNav = () =>
 		</nav>
 	</div>
 
-export const Toolbar = () =>
+export const Toolbar: React.FC<ToolbarProps> = ({ actions }) =>
 	<div className="code-snippets-toolbar">
 		<PromoBanner />
-		<UpperNav />
+		<UpperNav actions={actions} />
 		<LowerNav />
 	</div>

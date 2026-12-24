@@ -5,6 +5,7 @@ import { WithRestAPIContext } from '../../../hooks/useRestAPI'
 import { useSnippetView } from '../../../hooks/useSnippetView'
 import { WithSnippetsAPIContext } from '../../../hooks/useSnippetsAPI'
 import { WithSnippetsListContext } from '../../../hooks/useSnippetsList'
+import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
 import { getSnippetAddNewUrl } from '../../../utils/snippets/snippets'
 import { Notice } from '../../common/Notice'
 import { ScreenMetaSlot } from '../../common/ScreenMetaSlot'
@@ -49,6 +50,7 @@ const SafeModeNotice = () =>
 		: null
 
 const SnippetsTableInner = () => {
+	const { translate } = useTranslationPreview()
 	const { snippetView, setSnippetView } = useSnippetView()
 	const { currentType } = useSnippetsFilters()
 
@@ -57,9 +59,9 @@ const SnippetsTableInner = () => {
 			<ScreenMetaSlot />
 
 			<div className="snippets-page-header">
-				<h1>{__('My Local Snippets', 'code-snippets')}</h1>
+				<h1>{translate(__('My Local Snippets', 'code-snippets'))}</h1>
 				<a href={getSnippetAddNewUrl(currentType)} className="button button-primary">
-					{__('Add Snippet', 'code-snippets')}
+					{translate(__('Add Snippet', 'code-snippets'))}
 				</a>
 			</div>
 
