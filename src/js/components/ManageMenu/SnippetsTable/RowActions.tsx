@@ -4,6 +4,7 @@ import classnames from 'classnames'
 import React, { useState } from 'react'
 import { useSnippetsAPI } from '../../../hooks/useSnippetsAPI'
 import { useSnippetsList } from '../../../hooks/useSnippetsList'
+import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
 import { downloadSnippetExportFile } from '../../../utils/files'
 import { isNetworkAdmin } from '../../../utils/screen'
 import { cloneSnippetObject, getSnippetEditUrl } from '../../../utils/snippets/snippets'
@@ -18,12 +19,13 @@ interface RowActionsProps {
 }
 
 const PreviewButton: React.FC<RowActionsProps> = ({ snippet }) => {
+	const { translate } = useTranslationPreview()
 	const [isPreviewOpen, setIsPreviewOpen] = useState(false)
 
 	return (
 		<>
 			<Button link onClick={() => setIsPreviewOpen(true)}>
-				{__('Preview', 'code-snippets')}
+				{translate(__('Preview', 'code-snippets'))}
 			</Button>
 
 			{isPreviewOpen && (
@@ -101,6 +103,7 @@ export const SnippetActionButton: React.FC<SnippetActionButtonProps> = ({ action
 	)
 }
 const DeleteActionLink: React.FC<RowActionsProps> = ({ snippet }) => {
+	const { translate } = useTranslationPreview()
 	const { refreshSnippetsList } = useSnippetsList()
 	const { requestDelete, deleteDialogProps } = useDeleteSnippet({ snippet, onSuccess: refreshSnippetsList })
 
@@ -109,7 +112,7 @@ const DeleteActionLink: React.FC<RowActionsProps> = ({ snippet }) => {
 			<SnippetActionButton
 				action={requestDelete}
 				className="delete"
-				label={snippet.trashed ? __('Delete Permanently', 'code-snippets') : __('Trash', 'code-snippets')}
+				label={snippet.trashed ? translate(__('Delete Permanently', 'code-snippets')) : translate(__('Trash', 'code-snippets'))}
 				workingLabel={snippet.trashed ? __('Deleting…', 'code-snippets') : __('Trashing…', 'code-snippets')}
 				failedLabel={__('Failed to delete', 'code-snippets')}
 			/>
@@ -120,6 +123,7 @@ const DeleteActionLink: React.FC<RowActionsProps> = ({ snippet }) => {
 }
 
 const ActionLinks: React.FC<RowActionsProps> = ({ snippet }) => {
+	const { translate } = useTranslationPreview()
 	const api = useSnippetsAPI()
 	const { refreshSnippetsList } = useSnippetsList()
 
@@ -127,13 +131,13 @@ const ActionLinks: React.FC<RowActionsProps> = ({ snippet }) => {
 
 	const editLink = !snippet.trashed
 		? <a href={getSnippetEditUrl(snippet)}>
-			{snippet.locked ? __('View', 'code-snippets') : __('Edit', 'code-snippets')}
+			{snippet.locked ? translate(__('View', 'code-snippets')) : translate(__('Edit', 'code-snippets'))}
 		</a>
 		: null
 
 	const cloneButton = !snippet.trashed
 		? <SnippetActionButton
-			label={__('Clone', 'code-snippets')}
+			label={translate(__('Clone', 'code-snippets'))}
 			workingLabel={__('Cloning…', 'code-snippets')}
 			action={() => api.create(cloneSnippetObject(snippet)).then(refreshSnippetsList)}
 		/>
@@ -141,7 +145,7 @@ const ActionLinks: React.FC<RowActionsProps> = ({ snippet }) => {
 
 	const exportButton = !snippet.trashed
 		? <SnippetActionButton
-			label={__('Export', 'code-snippets')}
+			label={translate(__('Export', 'code-snippets'))}
 			workingLabel={__('Exporting…', 'code-snippets')}
 			action={() =>
 				api.export(snippet)
@@ -151,7 +155,7 @@ const ActionLinks: React.FC<RowActionsProps> = ({ snippet }) => {
 
 	const restoreButton = snippet.trashed
 		? <SnippetActionButton
-			label={__('Restore', 'code-snippets')}
+			label={translate(__('Restore', 'code-snippets'))}
 			workingLabel={__('Restoring…', 'code-snippets')}
 			action={() => api.restore(snippet).then(refreshSnippetsList)}
 		/>

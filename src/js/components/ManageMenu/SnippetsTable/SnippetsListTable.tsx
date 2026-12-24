@@ -1,8 +1,7 @@
 import { __, _n, sprintf } from '@wordpress/i18n'
 import React, { useEffect, useMemo, useState } from 'react'
 import classnames from 'classnames'
-import { getSnippetKey, getSnippetType, isSnippetActive } from '../../../utils/snippets/snippets'
-import { buildUrl } from '../../../utils/urls'
+import { getSnippetAddNewUrl, getSnippetKey, getSnippetType, isSnippetActive } from '../../../utils/snippets/snippets'
 import { ConfirmDialog } from '../../common/ConfirmDialog'
 import { ListTable } from '../../common/ListTable'
 import { DismissibleNotice } from '../../common/Notice'
@@ -80,7 +79,7 @@ const NoItemsMessage = () => {
 		</>
 		: <>
 			{emptyMessage}{' '}
-			<a href={buildUrl(window.CODE_SNIPPETS?.urls.addNew, { type: currentType })}>
+			<a href={getSnippetAddNewUrl(currentType)}>
 				{__('Add a new snippet.', 'code-snippets')}
 			</a>
 		</>
@@ -151,7 +150,6 @@ const SnippetsView: React.FC<SnippetsViewProps> = ({
 			doAction={doAction}
 			totalPages={pageCount}
 			extraTableNav={extraTableNav}
-			selectAllControl
 			endTableNav={endTableNav}
 			rowClassName={snippet => getRowClassName(snippet, activeByCondition)}
 			noItems={<NoItemsMessage />}

@@ -1,22 +1,33 @@
 import { __, _x } from '@wordpress/i18n'
 import classnames from 'classnames'
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
+import { useTranslationPreview } from '../../hooks/useTranslationPreview'
 import { isLicensed, shouldShowUpsell } from '../../utils/screen'
+import { installTooltipPositioning } from '../../utils/tooltips'
 import { buildUrl, fetchConstQueryParam } from '../../utils/urls'
 import { SUBPAGES, SUBPAGE_ENTRIES, type SubpageName } from '../ManageMenu/subpages'
 import { hasSeenDemo } from './demo/useDemoSeen'
 import { AiAgentIcon } from './icons/AiAgentIcon'
 import { BlueprintIcon } from './icons/BlueprintIcon'
+import { CloudIcon } from './icons/CloudIcon'
 import { CommunityIcon } from './icons/CommunityIcon'
+import { HelpIcon } from './icons/HelpIcon'
+import { ImportIcon } from './icons/ImportIcon'
 import { LibraryIcon } from './icons/LibraryIcon'
 import { SearchIcon } from './icons/SearchIcon'
 import { SettingsIcon } from './icons/SettingsIcon'
 import { SnippetsIcon } from './icons/SnippetsIcon'
+import { StatsIcon } from './icons/StatsIcon'
 import { UnifiedSnippetsIcon } from './icons/UnifiedSnippetsIcon'
+import { UpgradeIcon } from './icons/UpgradeIcon'
+import { WhatsNewIcon } from './icons/WhatsNewIcon'
+import { KebabMenu, KebabMenuLink } from './KebabMenu'
 import { PromoBanner } from './PromoBanner'
 import { UniversalSearch } from './UniversalSearch/UniversalSearch'
 import { UpsellDialog } from './UpsellDialog'
-import type { SVGProps } from 'react'
+import type { PropsWithChildren, ReactNode, SVGProps } from 'react'
+
+installTooltipPositioning()
 
 const searchParams = new URLSearchParams(window.location.search)
 
@@ -24,124 +35,150 @@ const managePageSlug = window.CODE_SNIPPETS?.urls.manage
 	? new URL(window.CODE_SNIPPETS.urls.manage).searchParams.get('page')
 	: null
 
-// The manage screen resolves an absent or unrecognised `subpage` to the first subpage, so
-// mirror that fallback here — comparing against the raw param would leave every lower-nav
-// tab inactive on the default Snippets view, which is where the page opens.
-const activeSubpage = searchParams.get('page') === managePageSlug
-	? fetchConstQueryParam('subpage', SUBPAGES) ?? SUBPAGES[0]
-	: null
+const getActiveSubpage = (): SubpageName | null => {
+	const page = searchParams.get('page')
 
-interface UpperNavItemProps {
-	name: string
-	url: string
-	label: string
+	if ('add-snippet' === page || 'edit-snippet' === page) {
+		return 'snippets'
+	}
+
+	// The manage screen falls back to the first subpage for missing or unknown values.
+	return page === managePageSlug
+		? fetchConstQueryParam('subpage', SUBPAGES) ?? SUBPAGES[0]
+		: null
 }
 
-const UpperNavItem = ({ name, url, label }: UpperNavItemProps) => {
-	const pageSlug = useMemo(() => new URL(url).searchParams.get('page'), [url])
+const activeSubpage = getActiveSubpage()
 
-	const isActive = !searchParams.get('subpage') && searchParams.get('page') === pageSlug
-
-	return (
-		<li>
-			<a
-				href={url}
-				className={classnames(`${name}-link`, { 'active-link': isActive })}
-				{...!pageSlug && { target: '_blank', rel: 'noopener noreferrer' }}
-			>
-				{label}
-			</a>
-		</li>
-	)
+const isCurrentPage = (url: string): boolean => {
+	const pageSlug = new URL(url).searchParams.get('page')
+	return null !== pageSlug && !searchParams.get('subpage') && searchParams.get('page') === pageSlug
 }
-const UpperNavItems = () =>
-	<>
-		{window.CODE_SNIPPETS?.urls.stats && (
-			<UpperNavItem
-				name="stats"
-				url={window.CODE_SNIPPETS.urls.stats}
-				label={__('Stats', 'code-snippets')}
-			/>)}
 
-		{window.CODE_SNIPPETS?.urls.import && (
-			<UpperNavItem
-				name="import-snippets"
-				url={window.CODE_SNIPPETS.urls.import}
-				label={_x('Import', 'snippets', 'code-snippets')}
-			/>)}
+interface ToolbarIconItemProps {
+	tooltip: string
+}
 
-		{window.CODE_SNIPPETS?.urls.welcome && (
-			<UpperNavItem
-				name="welcome"
-				url={window.CODE_SNIPPETS.urls.welcome}
-				label={__('New', 'code-snippets')}
-			/>)}
-
-		<UpperNavItem
-			name="docs"
-			url="https://codesnippets.pro/docs"
-			label={__('Docs', 'code-snippets')}
-		/>
-
-		<UpperNavItem
-			name="cloud"
-			url={window.CODE_SNIPPETS?.urls.cloud ?? 'https://codesnippets.cloud'}
-			label={__('Cloud Dashboard', 'code-snippets')}
-		/>
-
-	</>
-
-const MoreNav = () =>
-	<li className="toolbar-more-item">
-		<details className="toolbar-more-menu">
-			<summary>
-				{__('More', 'code-snippets')}
-				<span className="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
-			</summary>
-			<ul>
-				<UpperNavItems />
-			</ul>
-		</details>
+// The trigger inside already carries this text as its accessible name, so the
+// tooltip is a visual hint only and stays hidden from assistive technology.
+const ToolbarIconItem: React.FC<PropsWithChildren<ToolbarIconItemProps>> = ({ tooltip, children }) =>
+	<li className="tooltip tooltip-block tooltip-end toolbar-icon-item">
+		{children}
+		<span className="tooltip-content" aria-hidden="true">{tooltip}</span>
 	</li>
 
-const UpperNav: React.FC = () => {
+const DocsLink = () =>
+	<ToolbarIconItem tooltip={__('Docs', 'code-snippets')}>
+		<a
+			href="https://codesnippets.pro/docs"
+			className="toolbar-icon-link"
+			aria-label={__('Docs (opens in a new tab)', 'code-snippets')}
+			target="_blank"
+			rel="noopener noreferrer"
+		>
+			<HelpIcon aria-hidden="true" />
+		</a>
+	</ToolbarIconItem>
+
+const SettingsLink = () => {
+	const settingsUrl = window.CODE_SNIPPETS?.urls.settings
+
+	return settingsUrl
+		? <ToolbarIconItem tooltip={__('Settings', 'code-snippets')}>
+			<a
+				href={settingsUrl}
+				className={classnames('toolbar-icon-link', { 'active-link': isCurrentPage(settingsUrl) })}
+				aria-label={__('Settings', 'code-snippets')}
+				aria-current={isCurrentPage(settingsUrl) ? 'page' : undefined}
+			>
+				<SettingsIcon aria-hidden="true" />
+			</a>
+		</ToolbarIconItem>
+		: null
+}
+
+const MoreMenu = () => {
+	const { import: importUrl, stats: statsUrl, welcome: welcomeUrl, cloud: cloudUrl } = window.CODE_SNIPPETS?.urls ?? {}
+	const isActive = [importUrl, statsUrl, welcomeUrl].some(url => url && isCurrentPage(url))
+
+	return (
+		<ToolbarIconItem tooltip={__('More', 'code-snippets')}>
+			<KebabMenu
+				label={__('More', 'code-snippets')}
+				className={classnames('toolbar-icon-menu', { 'active-link': isActive })}
+			>
+				{statsUrl &&
+					<KebabMenuLink href={statsUrl} isCurrent={isCurrentPage(statsUrl)}>
+						<StatsIcon aria-hidden="true" />
+						{__('Stats', 'code-snippets')}
+					</KebabMenuLink>}
+
+				{importUrl &&
+					<KebabMenuLink href={importUrl} isCurrent={isCurrentPage(importUrl)}>
+						<ImportIcon aria-hidden="true" />
+						{_x('Import', 'snippets', 'code-snippets')}
+					</KebabMenuLink>}
+
+				{welcomeUrl &&
+					<KebabMenuLink href={welcomeUrl} isCurrent={isCurrentPage(welcomeUrl)}>
+						<WhatsNewIcon aria-hidden="true" />
+						{__('What\'s new', 'code-snippets')}
+					</KebabMenuLink>}
+
+				<KebabMenuLink href={cloudUrl ?? 'https://codesnippets.cloud'} external>
+					<CloudIcon aria-hidden="true" />
+					{__('Cloud Dashboard', 'code-snippets')}
+				</KebabMenuLink>
+			</KebabMenu>
+		</ToolbarIconItem>
+	)
+}
+
+interface UpgradeButtonProps {
+	onClick: VoidFunction
+}
+
+const UpgradeButton: React.FC<UpgradeButtonProps> = ({ onClick }) =>
+	<li>
+		<button type="button" className="toolbar-upgrade-button" onClick={onClick}>
+			<UpgradeIcon aria-hidden="true" />
+			<span className="toolbar-upgrade-label">{__('Upgrade', 'code-snippets')}</span>
+		</button>
+	</li>
+
+interface ToolbarProps {
+	/** Controls shown at the inline-end edge of the upper row, for the current screen only. */
+	actions?: ReactNode
+}
+
+const UpperNav: React.FC<ToolbarProps> = ({ actions }) => {
 	const [isUpsellDialogOpen, setIsUpsellDialogOpen] = useState(false)
 
 	return (
 		<div className="code-snippets-toolbar-upper">
-			<div className="logo">
+			<div className="toolbar-brand">
 				<img
 					src={`${window.CODE_SNIPPETS?.urls.plugin}/assets/icon.svg`}
 					alt={__('Code Snippets logo', 'code-snippets')}
 					aria-hidden="true"
 				/>
 
-				<div>{__('Code Snippets', 'code-snippets')}</div>
+				<span className="toolbar-brand-name">{__('Code Snippets', 'code-snippets')}</span>
 			</div>
 
 			<UniversalSearch />
 
-			<nav aria-label={__('Main links', 'code-snippets')}>
-				<ul>
-					<UpperNavItems />
-					<MoreNav />
-
-					{shouldShowUpsell() && (
-						<li className="toolbar-upgrade-item">
-							<a
-								className="button button-large button-secondary"
-								href="https://codesnippets.pro/pricing/"
-								target="_blank" rel="noopener noreferrer"
-								onClick={event => {
-									event.preventDefault()
-									setIsUpsellDialogOpen(true)
-								}}
-							>
-								{__('Upgrade to Pro', 'code-snippets')}
-							</a>
-						</li>)}
+			<nav className="toolbar-actions" aria-label={__('Main links', 'code-snippets')}>
+				<ul className="toolbar-actions-list">
+					{/* Screen actions take the upgrade button's place, so the two do not crowd the upper row. */}
+					{shouldShowUpsell() && !actions && <UpgradeButton onClick={() => setIsUpsellDialogOpen(true)} />}
+					<DocsLink />
+					<SettingsLink />
+					<MoreMenu />
 				</ul>
 			</nav>
+
+			{actions && <div className="code-snippets-toolbar-actions">{actions}</div>}
 
 			<UpsellDialog isOpen={isUpsellDialogOpen} setIsOpen={setIsUpsellDialogOpen} />
 		</div>
@@ -155,6 +192,7 @@ interface SubpageItemProps {
 }
 
 const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
+	const { translate } = useTranslationPreview()
 	const { demo, isPro } = SUBPAGE_ENTRIES[subpage]
 	const isNew = 'announce' === demo && shouldShowUpsell() && !hasSeenDemo(subpage)
 
@@ -165,7 +203,7 @@ const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
 				className={classnames(`${subpage}-link`, { 'active-link': subpage === activeSubpage })}
 			>
 				<Icon aria-hidden="true" />
-				<span className="toolbar-nav-label">{label}</span>
+				<span className="toolbar-nav-label">{translate(label)}</span>
 				{demo && (isNew
 					? <span className="new-chip">{__('New', 'code-snippets')}</span>
 					: <span className="demo-chip">{__('Demo', 'code-snippets')}</span>)}
@@ -174,21 +212,6 @@ const SubpageItem: React.FC<SubpageItemProps> = ({ subpage, label, Icon }) => {
 		</li>
 	)
 }
-
-const SettingsItem = () =>
-	window.CODE_SNIPPETS?.urls.settings
-		? <li>
-			<a
-				href={window.CODE_SNIPPETS.urls.settings}
-				className={classnames('settings-link', {
-					'active-link': 'snippets-settings' === searchParams.get('page')
-				})}
-			>
-				<SettingsIcon aria-hidden="true" />
-				<span className="toolbar-nav-label">{__('Settings', 'code-snippets')}</span>
-			</a>
-		</li>
-		: null
 
 const LowerNav = () =>
 	<div className="code-snippets-toolbar-lower">
@@ -237,15 +260,13 @@ const LowerNav = () =>
 					label={__('Unified Snippets', 'code-snippets')}
 					Icon={UnifiedSnippetsIcon}
 				/>
-
-				<SettingsItem />
 			</ul>
 		</nav>
 	</div>
 
-export const Toolbar = () =>
+export const Toolbar: React.FC<ToolbarProps> = ({ actions }) =>
 	<div className="code-snippets-toolbar">
 		<PromoBanner />
-		<UpperNav />
+		<UpperNav actions={actions} />
 		<LowerNav />
 	</div>

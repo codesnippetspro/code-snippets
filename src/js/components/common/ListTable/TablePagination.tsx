@@ -34,10 +34,7 @@ const PaginationControls: React.FC<PaginationControlsProps> = ({
 	return (
 		<nav className="tablenav-pages-nav" aria-label={navLabel}>
 			<form aria-label={navLabel}
-				className={classnames('tablenav-pages', {
-					'one-page': totalPages && 1 === totalPages,
-					'no-pages': !totalPages
-				})}
+				className={classnames('tablenav-pages', { 'one-page': 1 === totalPages })}
 				onSubmit={event => {
 					event.preventDefault()
 					setCurrentPage(inputValue)
@@ -89,6 +86,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
 	pageSearchParam
 }) => {
 	const [inputValue, setInputValue] = useState(currentPage)
+	const empty = 0 === totalItems
 
 	const setCurrentPageSafe = (page: number) => {
 		if (page) {
@@ -104,7 +102,11 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
 
 	return (
 		<PaginationControls
-			{...{ which, inputValue, currentPage, totalItems, totalPages, disabled, setInputValue }}
+			{...{ which, totalItems, setInputValue }}
+			currentPage={empty ? 0 : currentPage}
+			inputValue={empty ? 0 : inputValue}
+			totalPages={empty ? 0 : totalPages}
+			disabled={empty || disabled}
 			setCurrentPage={setCurrentPageSafe}
 		/>
 	)

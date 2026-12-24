@@ -55,7 +55,7 @@ const BackwardNavigationButtons: React.FC<NavigationButtonsProps> = ({
 	currentPage,
 	...buttonProps
 }) =>
-	1 === currentPage
+	1 >= currentPage
 		? <>
 			<span className="tablenav-pages-navspan button disabled" aria-hidden="true">&laquo;</span>{'\n'}
 			<span className="tablenav-pages-navspan button disabled" aria-hidden="true">&lsaquo;</span>{'\n'}

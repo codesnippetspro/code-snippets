@@ -1,0 +1,1092 @@
+// "Connect your AI": the YOLO item in the Power up panel, and the variables the whole panel shares.
+// Styled after YOLO's own admin screens: navy and orange, Plus Jakarta Sans at
+// heavy weights with tight tracking, white cards with large rounded corners.
+
+:root {
+	--cs-yolo-navy: #080f35;
+	--cs-yolo-navy-soft: #0b1033;
+	--cs-yolo-orange: #ff7810;
+	--cs-yolo-ink: #080f35;
+	--cs-yolo-muted: #4a5068;
+	--cs-yolo-line: #e3e6ef;
+	--cs-yolo-surface: #f8fafd;
+	--cs-yolo-peach: #ffefe3;
+	--cs-yolo-amber: #f5b72b;
+	--cs-yolo-amber-surface: #fff6dc;
+	--cs-yolo-amber-ink: #5c3b00;
+	--cs-yolo-green: #1a8a4a;
+	--cs-yolo-green-surface: #e7f6ec;
+	--cs-yolo-green-ink: #0f5c30;
+	--cs-yolo-link: #1f4fb5;
+	--cs-yolo-card-radius: 20px;
+	--cs-yolo-font: 'Plus Jakarta Sans', -apple-system, blinkmacsystemfont, 'Segoe UI', roboto, sans-serif;
+	--cs-yolo-sidebar-inline-size: min(500px, 100vw);
+}
+
+/* Sidebar content */
+
+.cs-connect-ai {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	padding-block: 24px 28px;
+	padding-inline: 26px;
+	font-family: var(--cs-yolo-font);
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--cs-yolo-ink);
+
+	p {
+		margin: 0;
+		font-size: inherit;
+		line-height: inherit;
+	}
+
+	h2,
+	h3,
+	h4,
+	h5 {
+		margin: 0;
+		font-family: var(--cs-yolo-font);
+		color: var(--cs-yolo-ink);
+	}
+}
+
+.cs-connect-ai__top {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.cs-connect-ai__logo {
+	inline-size: 120px;
+	block-size: auto;
+}
+
+.cs-connect-ai__close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 36px;
+	block-size: 36px;
+	margin-inline-start: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--cs-yolo-muted);
+	cursor: pointer;
+
+	&:hover {
+		background: rgb(8 15 53 / 6%);
+		color: var(--cs-yolo-ink);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+	}
+}
+
+.cs-connect-ai__hero {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.cs-connect-ai__headline.cs-connect-ai__headline {
+	margin-block: 6px 10px;
+	font-size: 27px;
+	font-weight: 800;
+	line-height: 1.12;
+	letter-spacing: -0.035em;
+}
+
+.cs-connect-ai__description {
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai__robot {
+	flex: none;
+	inline-size: 84px;
+	block-size: auto;
+	margin-block-start: 18px;
+
+	@media screen and (width <= 480px) {
+		display: none;
+	}
+}
+
+.cs-connect-ai-eyebrow {
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--cs-yolo-muted);
+
+	&--plain {
+		font-size: 13px;
+		font-weight: 600;
+		letter-spacing: 0;
+		text-transform: none;
+	}
+}
+
+/* Status pill and banner */
+
+.cs-connect-ai-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding-block: 5px;
+	padding-inline: 12px;
+	border-radius: 999px;
+	font-size: 13px;
+	font-weight: 700;
+
+	&--alert {
+		background: var(--cs-yolo-orange);
+		color: var(--cs-yolo-navy);
+	}
+
+	&--progress {
+		background: var(--cs-yolo-amber-surface);
+		color: var(--cs-yolo-amber-ink);
+	}
+
+	&--success {
+		background: var(--cs-yolo-green-surface);
+		color: var(--cs-yolo-green-ink);
+	}
+}
+
+.cs-connect-ai-pill__dot {
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: currentcolor;
+
+	.cs-connect-ai-pill--progress & {
+		background: var(--cs-yolo-amber);
+	}
+
+	.cs-connect-ai-pill--success & {
+		background: var(--cs-yolo-green);
+	}
+}
+
+.cs-connect-ai-banner {
+	padding-block: 14px;
+	padding-inline: 20px;
+	border: 1px solid;
+	border-inline-start-width: 6px;
+	border-radius: 14px;
+
+	&--alert {
+		padding-block: 18px;
+		background: var(--cs-yolo-peach);
+		border-color: #ffc89e;
+		border-inline-start-color: var(--cs-yolo-orange);
+		box-shadow: 0 6px 20px rgb(255 120 16 / 14%);
+	}
+
+	&--progress {
+		background: var(--cs-yolo-amber-surface);
+		border-color: #f7dd94;
+		border-inline-start-color: var(--cs-yolo-amber);
+	}
+
+	&--success {
+		background: var(--cs-yolo-green-surface);
+		border-color: #b9e2c7;
+		border-inline-start-color: var(--cs-yolo-green);
+	}
+}
+
+.cs-connect-ai-banner__title.cs-connect-ai-banner__title {
+	font-size: 15px;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+
+	.cs-connect-ai-banner--alert & {
+		font-size: 17px;
+	}
+}
+
+/* Sections and cards */
+
+.cs-connect-ai-section {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.cs-connect-ai-section__header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.cs-connect-ai .cs-connect-ai-section__heading {
+	font-size: 19px;
+	font-weight: 800;
+	letter-spacing: -0.025em;
+}
+
+.cs-connect-ai-card {
+	margin: 0;
+	padding: 0;
+	background: #fff;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: var(--cs-yolo-card-radius);
+	box-shadow: 0 1px 2px rgb(8 15 53 / 4%);
+}
+
+.cs-connect-ai-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--cs-yolo-ink);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+
+	&:hover {
+		color: var(--cs-yolo-link);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+		box-shadow: none;
+	}
+}
+
+.cs-connect-ai-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-block-size: 44px;
+	padding-block: 10px;
+	padding-inline: 22px;
+	border: 1.5px solid var(--cs-yolo-navy);
+	border-radius: 999px;
+	font-family: var(--cs-yolo-font);
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+
+	&--dark {
+		background: var(--cs-yolo-navy);
+		color: #fff;
+
+		&:hover,
+		&:focus {
+			background: var(--cs-yolo-navy-soft);
+			color: #fff;
+		}
+	}
+
+	&--outline {
+		background: #fff;
+		color: var(--cs-yolo-navy);
+
+		&:hover,
+		&:focus {
+			background: var(--cs-yolo-surface);
+			color: var(--cs-yolo-navy);
+		}
+	}
+
+	&:focus {
+		border-radius: 999px;
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+	}
+
+	&:disabled {
+		cursor: wait;
+		opacity: 0.7;
+	}
+}
+
+/* Setup steps */
+
+.cs-connect-ai-steps {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cs-connect-ai-step {
+	margin: 0;
+	padding-block: 18px;
+	padding-inline: 20px;
+	background: #fff;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: var(--cs-yolo-card-radius);
+
+	&--current {
+		border-color: #d4d8e5;
+		box-shadow: 0 6px 18px rgb(8 15 53 / 7%);
+	}
+}
+
+.cs-connect-ai-step__header {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+
+.cs-connect-ai-step__marker {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 30px;
+	block-size: 30px;
+	border-radius: 50%;
+	background: #eef1f6;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--cs-yolo-muted);
+
+	.cs-connect-ai-step--current & {
+		background: var(--cs-yolo-orange);
+		color: var(--cs-yolo-navy);
+	}
+
+	.cs-connect-ai-step--done & {
+		background: var(--cs-yolo-green);
+		color: #fff;
+	}
+}
+
+.cs-connect-ai .cs-connect-ai-step__title {
+	font-size: 16px;
+	font-weight: 800;
+	letter-spacing: -0.015em;
+}
+
+.cs-connect-ai-step__body {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin-block-start: 14px;
+	padding-inline-start: 44px;
+
+	@media screen and (width <= 480px) {
+		padding-inline-start: 0;
+	}
+}
+
+.cs-connect-ai-step__text {
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-step__hint {
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-step__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+
+	.components-spinner {
+		margin: 0;
+	}
+}
+
+.cs-connect-ai-apps {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+}
+
+.cs-connect-ai-app {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding-block: 14px 12px;
+	padding-inline: 8px;
+	border: 1.5px solid var(--cs-yolo-line);
+	border-radius: 14px;
+	background: #fff;
+	font-family: var(--cs-yolo-font);
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--cs-yolo-ink);
+	cursor: pointer;
+
+	&:hover {
+		border-color: #c4c9d8;
+	}
+
+	&[aria-pressed='true'] {
+		border-color: var(--cs-yolo-navy);
+		box-shadow: inset 0 0 0 1px var(--cs-yolo-navy);
+	}
+
+	&--link {
+		text-decoration: none;
+
+		&:hover,
+		&:focus {
+			color: var(--cs-yolo-ink);
+			box-shadow: none;
+		}
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+	}
+}
+
+.cs-connect-ai-app__logo {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 40px;
+	block-size: 40px;
+	border-radius: 10px;
+	background: var(--cs-yolo-surface);
+	color: #000;
+
+	svg {
+		inline-size: 24px;
+		block-size: 24px;
+	}
+}
+
+.cs-connect-ai-app-steps {
+	margin: 0;
+	padding-inline-start: 20px;
+	color: var(--cs-yolo-muted);
+
+	li {
+		margin-block-end: 4px;
+	}
+}
+
+.cs-connect-ai-address {
+	display: flex;
+	align-items: stretch;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: 12px;
+	background: var(--cs-yolo-surface);
+	overflow: hidden;
+}
+
+.cs-connect-ai .cs-connect-ai-address__value {
+	flex: 1;
+	min-inline-size: 0;
+	margin: 0;
+	padding-block: 10px;
+	padding-inline: 14px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	font-family: 'JetBrains Mono', ui-monospace, sfmono-regular, menlo, monospace;
+	font-size: 13px;
+	color: var(--cs-yolo-ink);
+	box-shadow: none;
+
+	&:focus {
+		box-shadow: inset 0 0 0 2px var(--cs-color-accent);
+	}
+}
+
+.cs-connect-ai .cs-connect-ai-address__copy.button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	min-block-size: 0;
+	margin: 0;
+	padding-inline: 16px;
+	border: 0;
+	border-inline-start: 1px solid var(--cs-yolo-line);
+	border-radius: 0;
+	background: #fff;
+	font-weight: 700;
+	color: var(--cs-yolo-ink);
+	text-decoration: underline;
+
+	svg {
+		display: none;
+	}
+}
+
+.cs-connect-ai-inline-notice {
+	padding-block: 10px;
+	padding-inline: 14px;
+	border-radius: 12px;
+	border-inline-start: 4px solid;
+
+	p + p {
+		margin-block-start: 6px;
+	}
+
+	&--error {
+		background: #fcf0f1;
+		border-inline-start-color: var(--cs-color-error);
+	}
+
+	&--success {
+		background: var(--cs-yolo-green-surface);
+		border-inline-start-color: var(--cs-yolo-green);
+	}
+
+	a {
+		font-weight: 700;
+		color: var(--cs-yolo-ink);
+	}
+}
+
+.cs-connect-ai-loading {
+	display: flex;
+	justify-content: center;
+}
+
+/* Connected: latest connection and activity */
+
+.cs-connect-ai-connection {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	padding: 12px;
+}
+
+.cs-connect-ai-connection__art {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 118px;
+	block-size: 92px;
+	border-radius: 14px;
+	background: #f1f3f8;
+}
+
+.cs-connect-ai-connection__terminal {
+	display: inline-flex;
+	gap: 6px;
+	padding-block: 10px;
+	padding-inline: 12px;
+	border-radius: 9px;
+	background: var(--cs-yolo-navy);
+	font-family: 'JetBrains Mono', ui-monospace, sfmono-regular, menlo, monospace;
+	font-size: 15px;
+	font-weight: 700;
+	color: #fff;
+}
+
+.cs-connect-ai-connection__logo {
+	inline-size: 56px;
+	block-size: 56px;
+	object-fit: contain;
+}
+
+.cs-connect-ai-connection__prompt {
+	color: var(--cs-yolo-orange);
+}
+
+.cs-connect-ai-connection__details {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-inline-size: 0;
+}
+
+.cs-connect-ai-connection__name.cs-connect-ai-connection__name {
+	font-size: 18px;
+	font-weight: 800;
+	letter-spacing: -0.02em;
+	overflow-wrap: anywhere;
+}
+
+.cs-connect-ai-connection__meta {
+	margin-block-end: 4px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-activity {
+	list-style: none;
+}
+
+.cs-connect-ai-activity__item {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	margin: 0;
+	padding-block: 14px;
+	padding-inline: 18px;
+
+	& + & {
+		border-block-start: 1px solid var(--cs-yolo-line);
+	}
+}
+
+.cs-connect-ai-activity__dot {
+	flex: none;
+	inline-size: 8px;
+	block-size: 8px;
+	margin-block-start: 7px;
+	border-radius: 50%;
+	background: var(--cs-yolo-orange);
+
+	.cs-connect-ai-activity__item--undone & {
+		background: #8a90a6;
+	}
+}
+
+.cs-connect-ai-activity__text {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.cs-connect-ai-activity__summary.cs-connect-ai-activity__summary {
+	font-weight: 600;
+}
+
+.cs-connect-ai-activity__meta {
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-activity__reason {
+	margin-block-start: 4px;
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-activity__status {
+	flex: none;
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-activity__undo {
+	flex: none;
+
+	.components-spinner {
+		margin: 0;
+	}
+}
+
+.cs-connect-ai-empty.cs-connect-ai-empty {
+	padding-block: 16px;
+	padding-inline: 18px;
+	color: var(--cs-yolo-muted);
+}
+
+/* Prompt cards */
+
+.cs-connect-ai-prompts {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cs-connect-ai-prompt {
+	display: grid;
+	grid-template-columns: 42% minmax(0, 1fr);
+	margin: 0;
+	background: #fff;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: var(--cs-yolo-card-radius);
+	box-shadow: 0 1px 2px rgb(8 15 53 / 4%);
+
+	/* Below the sidebar's full width, two columns would squeeze the Open in button onto two lines. */
+	@media screen and (width <= 500px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.cs-connect-ai-prompt__art {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-block-size: 130px;
+	padding: 16px;
+
+	// The panel rounds its own corners, as the card does not clip its contents: the app list opens over the card.
+	border-start-start-radius: calc(var(--cs-yolo-card-radius) - 1px);
+	border-end-start-radius: calc(var(--cs-yolo-card-radius) - 1px);
+
+	@media screen and (width <= 500px) {
+		border-start-end-radius: calc(var(--cs-yolo-card-radius) - 1px);
+		border-end-start-radius: 0;
+	}
+
+	.cs-connect-ai-prompt--snippets & {
+		background: #dbe9ff;
+	}
+
+	.cs-connect-ai-prompt--settings & {
+		background: #fed;
+	}
+
+	.cs-connect-ai-prompt--content & {
+		background: #dcf3e3;
+	}
+
+	.cs-connect-ai-prompt--extensions & {
+		background: #ebe6ff;
+	}
+}
+
+.cs-connect-ai-prompt__body {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	padding-block: 18px;
+	padding-inline: 18px;
+}
+
+.cs-connect-ai .cs-connect-ai-prompt__title {
+	font-size: 16px;
+	font-weight: 800;
+	letter-spacing: -0.015em;
+}
+
+.cs-connect-ai-prompt__text {
+	color: var(--cs-yolo-muted);
+}
+
+.cs-connect-ai-prompt__copy {
+	margin-block-start: 4px;
+	padding: 0;
+	border: 0;
+	background: none;
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--cs-yolo-link);
+	cursor: pointer;
+
+	&:hover {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+	}
+}
+
+.cs-connect-ai-prompt__copy:disabled {
+	color: var(--cs-yolo-muted);
+	text-decoration: none;
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+/* Open a prompt in the AI app */
+
+.cs-connect-ai-prompt-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 10px 16px;
+	margin-block-start: 6px;
+
+	.cs-connect-ai-prompt__copy {
+		margin-block-start: 0;
+		min-block-size: 34px;
+	}
+}
+
+.cs-connect-ai-open-group {
+	display: flex;
+	position: relative;
+	flex-direction: column;
+}
+
+.cs-connect-ai-open-split {
+	display: inline-flex;
+	align-items: stretch;
+}
+
+.cs-connect-ai-open {
+	padding-inline: 14px 12px;
+	border-start-start-radius: 999px;
+	border-end-start-radius: 999px;
+
+	&[aria-disabled='true'] {
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+
+	&--choose {
+		padding-inline: 14px;
+		border-radius: 999px;
+	}
+}
+
+.cs-connect-ai-open-toggle {
+	padding-inline: 8px 10px;
+	border-inline-start: 1px solid rgb(255 255 255 / 25%);
+	border-start-end-radius: 999px;
+	border-end-end-radius: 999px;
+
+	.dashicons {
+		inline-size: 16px;
+		block-size: 16px;
+		font-size: 16px;
+	}
+}
+
+.cs-connect-ai-open,
+.cs-connect-ai-open-toggle {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 34px;
+	border: 0;
+	background: var(--cs-yolo-navy);
+	color: #fff;
+	font-family: var(--cs-yolo-font);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+
+	&:hover,
+	&:focus {
+		background: var(--cs-yolo-navy-soft);
+		color: #fff;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+		box-shadow: none;
+	}
+}
+
+.cs-connect-ai-open-menu {
+	position: absolute;
+	z-index: 10;
+	inset-block-start: calc(100% + 6px);
+	inset-inline-start: 0;
+	inline-size: max(100%, 180px);
+	padding: 4px;
+	background: #fff;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: 12px;
+	box-shadow: 0 10px 28px rgb(8 15 53 / 18%);
+
+	.components-menu-item__button {
+		inline-size: 100%;
+		min-block-size: 34px;
+		font-family: var(--cs-yolo-font);
+	}
+
+	// WordPress gives each item a minimum width meant for wider menus, which pushes the tick out of this one.
+	.components-menu-item__item {
+		flex: 1;
+		min-inline-size: 0;
+	}
+}
+
+/* Fix the last error */
+
+.cs-connect-ai-error {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px;
+	border-color: #f0c4c8;
+}
+
+.cs-connect-ai .cs-connect-ai-error__summary {
+	margin: 0;
+	font-weight: 700;
+}
+
+.cs-connect-ai .cs-connect-ai-error__message {
+	margin: 0;
+
+	code {
+		display: block;
+		padding-block: 8px;
+		padding-inline: 10px;
+		border-radius: 8px;
+		background: #fcf0f1;
+		font-size: 12px;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+}
+
+.cs-connect-ai-error__links {
+	display: flex;
+	gap: 16px;
+}
+
+/* Ask your AI */
+
+.cs-connect-ai-ask {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 14px;
+}
+
+.cs-connect-ai .cs-connect-ai-ask__field {
+	inline-size: 100%;
+	min-block-size: 72px;
+	padding-block: 10px;
+	padding-inline: 12px;
+	border: 1px solid var(--cs-yolo-line);
+	border-radius: 12px;
+	font-family: inherit;
+	font-size: 14px;
+	resize: vertical;
+
+	&:focus {
+		border-color: var(--cs-color-accent);
+		box-shadow: 0 0 0 1px var(--cs-color-accent);
+		outline: 2px solid transparent;
+	}
+}
+
+// Small illustrations in the style of YOLO's own cards.
+.cs-connect-ai-art__card {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	inline-size: 100%;
+	max-inline-size: 150px;
+	padding: 10px;
+	border-radius: 10px;
+	background: #fff;
+	font-size: 11px;
+	font-weight: 700;
+	color: var(--cs-yolo-ink);
+	box-shadow: 0 6px 14px rgb(8 15 53 / 12%);
+	transform: rotate(calc(-2deg * var(--cs-direction-multiplier)));
+}
+
+.cs-connect-ai-art__row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	inline-size: 100%;
+
+	&--split {
+		justify-content: space-between;
+	}
+}
+
+.cs-connect-ai-art__toggle {
+	display: inline-block;
+	flex: none;
+	inline-size: 18px;
+	block-size: 9px;
+	border-radius: 999px;
+	background: #c5c9d4;
+
+	&.is-on {
+		background: #2271b1;
+	}
+}
+
+.cs-connect-ai-art__tag {
+	padding-block: 1px;
+	padding-inline: 6px;
+	border-radius: 999px;
+	font-size: 9px;
+	font-weight: 700;
+
+	&--warning {
+		margin-inline-start: auto;
+		background: #ffe3cc;
+		color: #8a3b00;
+	}
+
+	&--success {
+		background: #d8f1e0;
+		color: var(--cs-yolo-green-ink);
+	}
+
+	&--info {
+		background: #dbe9ff;
+		color: #1c3f8f;
+	}
+}
+
+.cs-connect-ai-art__line {
+	display: block;
+	inline-size: 100%;
+	block-size: 5px;
+	border-radius: 3px;
+	background: #e3e6ef;
+
+	&--short {
+		inline-size: 70%;
+	}
+}
+
+.cs-connect-ai-art__stack {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	inline-size: 100%;
+	max-inline-size: 150px;
+}
+
+.cs-connect-ai-art__pill {
+	padding-block: 6px;
+	padding-inline: 10px;
+	border-radius: 8px;
+	font-size: 10px;
+	font-weight: 700;
+
+	&--old {
+		background: #fff;
+		color: #6b7085;
+		text-decoration: line-through;
+	}
+
+	&--new {
+		background: var(--cs-yolo-navy);
+		color: #fff;
+	}
+}
+
+/* Footer */
+
+.cs-connect-ai__footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding-block-start: 4px;
+	font-size: 13px;
+	color: var(--cs-yolo-muted);
+}
