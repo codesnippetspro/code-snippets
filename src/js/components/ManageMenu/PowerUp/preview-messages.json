@@ -2,7 +2,7 @@
 	"labels": {
 		"All Snippets": {"es": "Todos los fragmentos", "fr": "Tous les extraits", "de": "Alle Snippets"},
 		"All Types": {"es": "Todos los tipos", "fr": "Tous les types", "de": "Alle Typen"},
-		"Local Snippets": {"es": "Fragmentos locales", "fr": "Extraits locaux", "de": "Lokale Snippets"},
+		"My Local Snippets": {"es": "Mis fragmentos locales", "fr": "Mes extraits locaux", "de": "Meine lokalen Snippets"},
 		"Add Snippet": {"es": "Añadir fragmento", "fr": "Ajouter un extrait", "de": "Snippet hinzufügen"},
 		"Functions": {"es": "Funciones", "fr": "Fonctions", "de": "Funktionen"},
 		"Content": {"es": "Contenido", "fr": "Contenu", "de": "Inhalt"},
