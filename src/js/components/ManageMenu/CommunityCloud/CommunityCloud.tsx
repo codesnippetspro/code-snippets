@@ -1,14 +1,13 @@
-import React, { useState } from 'react'
 import { __, sprintf } from '@wordpress/i18n'
+import React from 'react'
 import { WithRestAPIContext } from '../../../hooks/useRestAPI'
 import { useSnippetView } from '../../../hooks/useSnippetView'
 import { isLicensed } from '../../../utils/screen'
-import { updateQueryParams } from '../../../utils/urls'
 import { ScreenMetaSlot } from '../../common/ScreenMetaSlot'
-import { SubnavTabs, getTabFromQuery } from '../../common/SubnavTabs'
+import { getTabFromQuery } from '../../common/SubnavTabs'
 import { WithCloudSnippetDownloadsContext } from '../../common/cloud/WithCloudSnippetDownloadsContext'
 import { UpsellPage } from '../../common/UpsellDialog'
-import { WithCloudSearchContext, useCloudSearch } from './WithCloudSearchContext'
+import { WithCloudSearchContext } from './WithCloudSearchContext'
 import { CloudSearch } from './CloudSearch'
 import type { SubnavTab } from '../../common/SubnavTabs'
 
@@ -27,24 +26,11 @@ const TABS: SubnavTab<'snippets' | 'bundles'>[] = [
 ]
 
 const CommunityCloudInner = () => {
-	const [currentTab, setCurrentTab] = useState(() => getTabFromQuery(TABS, TAB_QUERY_PARAM))
+	const currentTab = getTabFromQuery(TABS, TAB_QUERY_PARAM)
 	const { snippetView, setSnippetView } = useSnippetView()
-	const { searchResults } = useCloudSearch()
 
 	return (
 		<>
-			<SubnavTabs
-				className="community-cloud-nav"
-				ariaLabel={__('Community Cloud types', 'code-snippets')}
-				tabs={TABS}
-				getTabCount={tab => 'snippets' === tab.name ? searchResults?.totalItems : undefined}
-				currentTab={currentTab}
-				setCurrentTab={tab => {
-					updateQueryParams({ [TAB_QUERY_PARAM]: tab.name })
-					setCurrentTab(tab)
-				}}
-			/>
-
 			<ScreenMetaSlot hidden={'bundles' === currentTab.name} />
 
 			{(!currentTab.pro || isLicensed()) && (
@@ -52,7 +38,7 @@ const CommunityCloudInner = () => {
 					<div className="snippets-page-header">
 						<h1>{
 							// translators: %s: label of the currently selected community cloud tab.
-							sprintf(__('Community Cloud: %s', 'code-snippets'), currentTab.label)}</h1>
+							sprintf(__('Community Cloud %s', 'code-snippets'), currentTab.label)}</h1>
 					</div>
 
 					<hr className="wp-header-end" />

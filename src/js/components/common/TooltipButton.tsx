@@ -1,8 +1,11 @@
 import classnames from 'classnames'
 import React from 'react'
+import { installTooltipPositioning } from '../../utils/tooltips'
 import { Button } from './Button'
 import type { ReactNode } from 'react'
 import type { ButtonProps } from './Button'
+
+installTooltipPositioning()
 
 export interface TooltipButtonProps extends ButtonProps {
 	tooltip: ReactNode

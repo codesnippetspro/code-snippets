@@ -2,6 +2,22 @@ import { addQueryArgs } from '@wordpress/url'
 
 export type UrlQueryArgs = Record<string, boolean | number | string | undefined | null>
 
+/**
+ * Return an address only when it is a full http or https URL, for links and images built from fetched content.
+ */
+export const webUrl = (url: unknown): string | undefined => {
+	if ('string' !== typeof url) {
+		return undefined
+	}
+
+	try {
+		const { protocol } = new URL(url.trim())
+		return 'http:' === protocol || 'https:' === protocol ? url.trim() : undefined
+	} catch {
+		return undefined
+	}
+}
+
 export const fetchQueryParam = (name: string): string | undefined => {
 	const urlParams = new URLSearchParams(window.location.search)
 	return urlParams.get(name) ?? undefined
@@ -85,4 +101,20 @@ export const buildUrl = (
 	}
 
 	return addQueryArgs(base, processedArgs)
+}
+
+/**
+ * Bring the element named by the URL fragment into view.
+ *
+ * Screens rendered by React do not exist yet when the browser looks for the
+ * fragment on load, so the jump to it, and its `:target` styling, are lost.
+ * Navigating to the same fragment again once the screen has rendered restores
+ * both, without adding a history entry.
+ */
+export const revealLocationHash = (): void => {
+	const { hash } = window.location
+
+	if (1 < hash.length && document.getElementById(decodeURIComponent(hash.slice(1)))) {
+		window.location.replace(hash)
+	}
 }

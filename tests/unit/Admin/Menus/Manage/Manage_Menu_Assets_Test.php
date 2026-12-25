@@ -34,10 +34,12 @@ class Manage_Menu_Assets_Test extends AdminUnitTestCase {
 	public function test_enqueue_localizes_manage_data(): void {
 		$filter = static fn() => PHP_INT_MAX;
 		add_filter( 'code_snippets/manage/inline_snippets_limit', $filter );
+		add_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );
 
 		$this->enqueue_assets();
 		$localized = $this->get_localized_data();
 
+		remove_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );
 		remove_filter( 'code_snippets/manage/inline_snippets_limit', $filter );
 
 		$this->assertSame(
@@ -55,9 +57,75 @@ class Manage_Menu_Assets_Test extends AdminUnitTestCase {
 				'typeCounts',
 				'listOrder',
 				'snippetsList',
+				'powerUp',
+				'aiBridge',
 			],
 			array_keys( $localized )
 		);
+	}
+
+	/**
+	 * The "Connect your AI" button receives the connection state it is coloured by.
+	 *
+	 * @return void
+	 */
+	public function test_enqueue_localizes_ai_bridge_state_for_administrators(): void {
+		add_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );
+
+		$this->enqueue_assets();
+		$localized = $this->get_localized_data();
+
+		remove_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );
+
+		$this->assertArrayHasKey( 'aiBridge', $localized );
+		$this->assertSame( code_snippets()->ai_bridge->get_state(), $localized['aiBridge']['state'] );
+	}
+
+	/**
+	 * When the button is hidden, no connection state is sent to the page.
+	 *
+	 * @return void
+	 */
+	public function test_enqueue_omits_ai_bridge_state_when_the_button_is_hidden(): void {
+		add_filter( 'code_snippets/ai_bridge/show_button', '__return_false' );
+
+		$this->enqueue_assets();
+		$localized = $this->get_localized_data();
+
+		remove_filter( 'code_snippets/ai_bridge/show_button', '__return_false' );
+
+		$this->assertArrayNotHasKey( 'aiBridge', $localized );
+	}
+
+	/**
+	 * The Power up button receives its items and whether any are new to this user.
+	 *
+	 * @return void
+	 */
+	public function test_enqueue_localizes_power_up_items(): void {
+		$this->enqueue_assets();
+		$localized = $this->get_localized_data();
+
+		$this->assertArrayHasKey( 'powerUp', $localized );
+		$expected = json_decode( wp_json_encode( code_snippets()->power_up->get_screen_data() ), true );
+		$this->assertSame( $expected, $localized['powerUp'] );
+	}
+
+	/**
+	 * Without the Power up panel, nothing about it or the AI connection is sent to the page.
+	 *
+	 * @return void
+	 */
+	public function test_enqueue_omits_power_up_when_the_panel_is_disabled(): void {
+		add_filter( 'code_snippets/power_up/enabled', '__return_false' );
+
+		$this->enqueue_assets();
+		$localized = $this->get_localized_data();
+
+		remove_filter( 'code_snippets/power_up/enabled', '__return_false' );
+
+		$this->assertArrayNotHasKey( 'powerUp', $localized );
+		$this->assertArrayNotHasKey( 'aiBridge', $localized );
 	}
 
 	/**

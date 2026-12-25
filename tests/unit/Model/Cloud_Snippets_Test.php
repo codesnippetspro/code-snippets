@@ -146,6 +146,25 @@ class Cloud_Snippets_Test extends UnitTestCase {
 	}
 
 	/**
+	 * An error reply carries its details under `data`, which must not be read as snippets.
+	 *
+	 * @return void
+	 */
+	public function test_error_reply_yields_no_snippets(): void {
+		$result = Cloud_Snippets::unpack_api_response(
+			[
+				'success' => false,
+				'message' => 'Validation failed, please refer to the errors in the data object.',
+				'data'    => [ 's_method' => [ 'The selected s method is invalid.' ] ],
+			]
+		);
+
+		$this->assertInstanceOf( Cloud_Snippets::class, $result );
+		$this->assertSame( [], $result->snippets );
+		$this->assertSame( 0, $result->total_snippets );
+	}
+
+	/**
 	 * Passing null results in a null result.
 	 *
 	 * @return void
@@ -185,7 +204,7 @@ class Cloud_Snippets_Test extends UnitTestCase {
 	 */
 	public function test_model_sanitizes_description_value(): void {
 		$snippet = new Cloud_Snippet( [ 'description' => '<strong>Allowed</strong><script>alert("unsafe")</script>' ] );
-		$this->assertSame( '<strong>Allowed</strong>alert("unsafe")', $snippet->description );
+		$this->assert_kses_removed_script( '<strong>Allowed</strong>', 'alert("unsafe")', $snippet->description );
 
 		$snippet->description = [ 'nested' ];
 		$this->assertSame( '', $snippet->description );
@@ -205,7 +224,7 @@ class Cloud_Snippets_Test extends UnitTestCase {
 			]
 		);
 
-		$this->assertSame( '<strong>Allowed</strong>alert("unsafe")', $result->snippets[0]->description );
+		$this->assert_kses_removed_script( '<strong>Allowed</strong>', 'alert("unsafe")', $result->snippets[0]->description );
 	}
 
 	/**
@@ -224,7 +243,7 @@ class Cloud_Snippets_Test extends UnitTestCase {
 			]
 		);
 
-		$this->assertSame( '<strong>Allowed</strong>alert("unsafe")', $result->snippets[0]->description );
+		$this->assert_kses_removed_script( '<strong>Allowed</strong>', 'alert("unsafe")', $result->snippets[0]->description );
 		$this->assertSame( '123', $result->snippets[1]->description );
 		$this->assertSame( '', $result->snippets[2]->description );
 	}

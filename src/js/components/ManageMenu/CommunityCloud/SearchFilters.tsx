@@ -1,76 +1,84 @@
 import { __ } from '@wordpress/i18n'
-import React, { Fragment } from 'react'
+import React from 'react'
+import { SNIPPET_TYPES } from '../../../types/Snippet'
+import { SNIPPET_TYPE_LABELS } from '../../../utils/snippets/snippets'
+import { SnippetTypeSelect } from '../../common/SnippetTypeSelect'
 import { useCloudSearch } from './WithCloudSearchContext'
-import type { AvailableCloudFilters, CloudSearchParams } from './WithCloudSearchContext'
+import type { SnippetType } from '../../../types/Snippet'
+import type { SnippetTypeOption } from '../../common/SnippetTypeSelect'
+import type { CloudFilterOption } from './WithCloudSearchContext'
 
-interface FilterInfo {
-	paramName: keyof CloudSearchParams
-	filterName: keyof AvailableCloudFilters
+const CLOUD_TYPE_ALIASES = new Map<string, SnippetType>([
+	['javascript', 'js'],
+	['condition', 'cond'],
+	['conditions', 'cond']
+])
+
+const toTypeOption = ({ id, name }: CloudFilterOption): SnippetTypeOption => {
+	const key = name.trim().toLowerCase()
+	const type = CLOUD_TYPE_ALIASES.get(key) ?? SNIPPET_TYPES.find(candidate => candidate === key)
+
+	return { value: String(id), type, label: type ? SNIPPET_TYPE_LABELS[type] : name }
+}
+
+const typeOrder = ({ type }: SnippetTypeOption) =>
+	type ? SNIPPET_TYPES.indexOf(type) : SNIPPET_TYPES.length
+
+interface CloudFilterProps {
+	id: string
 	label: string
-	allOptionLabel: string
-
+	allLabel: string
+	options?: CloudFilterOption[]
+	value: string | number
+	onChange: (value: string) => void
 }
 
-const FILTERS: FilterInfo[] = [
-	{
-		paramName: 'category',
-		filterName: 'categories',
-		label: __('Snippet Category', 'code-snippets'),
-		allOptionLabel: __('All Categories', 'code-snippets')
-	},
-	{
-		paramName: 'type',
-		filterName: 'types',
-		label: __('Snippet Type', 'code-snippets'),
-		allOptionLabel: __('All Types', 'code-snippets')
-	},
-	{
-		paramName: 'status',
-		filterName: 'statuses',
-		label: __('Snippet Status', 'code-snippets'),
-		allOptionLabel: __('All Statuses', 'code-snippets')
-	}
-]
-
-const normaliseFilterValue = (filter: keyof CloudSearchParams, params: CloudSearchParams, value: string) => {
-	if ('' === value) {
-		return undefined
-	}
-
-	if ('number' === typeof params[filter]) {
-		const numberValue = Number(value)
-		return isNaN(numberValue) ? undefined : numberValue
-	}
-
-	return value
-}
+const CloudFilter = ({ id, label, allLabel, options, value, onChange }: CloudFilterProps) =>
+	options?.length
+		? <select
+			id={id}
+			aria-label={label}
+			className="cloud-search-category-filter"
+			value={value}
+			onChange={event => onChange(event.target.value)}
+		>
+			<option value="">{allLabel}</option>
+			{options.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+		</select>
+		: null
 
 export const SearchFilters = () => {
-	const { availableFilters, searchParams, doSearch } = useCloudSearch()
+	const { availableFilters: { categories, types, statuses }, searchParams, doSearch } = useCloudSearch()
 
-	const visibleFilters = FILTERS.filter(({ filterName }) =>
-		availableFilters[filterName] && 0 < availableFilters[filterName].length)
+	if (!categories?.length && !types?.length && !statuses?.length) {
+		return null
+	}
 
-	return 0 < visibleFilters.length
-		? <div className="alignleft actions">
-			{visibleFilters.map(({ label, allOptionLabel, filterName, paramName }) =>
-				<Fragment key={filterName}>
-					<label htmlFor={`cloud-search-${filterName}`} className="screen-reader-text">
-						{label}
-					</label>
-
-					<select
-						id={`cloud-search-${filterName}`}
-						className="cloud-search-category-filter"
-						value={searchParams[paramName]}
-						onChange={event =>
-							doSearch({ [paramName]: normaliseFilterValue(paramName, searchParams, event.target.value) })}
-					>
-						<option value="">{allOptionLabel}</option>
-						{availableFilters[filterName]?.map(filterOption =>
-							<option key={filterOption.id} value={filterOption.id}>{filterOption.name}</option>)}
-					</select>
-				</Fragment>)}
+	return (
+		<div className="alignleft actions">
+			{!!types?.length && <SnippetTypeSelect
+				label={__('Snippet Type', 'code-snippets')}
+				options={types.map(toTypeOption).sort((a, b) => typeOrder(a) - typeOrder(b))}
+				value={searchParams.type}
+				onChange={type => doSearch({ type })}
+				onSelectAll={() => doSearch({ type: '' })}
+			/>}
+			<CloudFilter
+				id="cloud-search-categories"
+				label={__('Snippet Category', 'code-snippets')}
+				allLabel={__('All Categories', 'code-snippets')}
+				options={categories}
+				value={searchParams.category}
+				onChange={category => doSearch({ category })}
+			/>
+			<CloudFilter
+				id="cloud-search-statuses"
+				label={__('Snippet Status', 'code-snippets')}
+				allLabel={__('All Statuses', 'code-snippets')}
+				options={statuses}
+				value={searchParams.status}
+				onChange={status => doSearch({ status: Number(status) })}
+			/>
 		</div>
-		: null
+	)
 }
