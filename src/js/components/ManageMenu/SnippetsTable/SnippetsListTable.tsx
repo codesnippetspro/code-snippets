@@ -146,6 +146,7 @@ const SnippetsView: React.FC<SnippetsViewProps> = ({
 			initialSort={getInitialSort()}
 			className={classnames({ 'truncate-row-values': truncateRowValues })}
 			columns={columns}
+			expandableRows
 			actions={actions}
 			doAction={doAction}
 			totalPages={pageCount}

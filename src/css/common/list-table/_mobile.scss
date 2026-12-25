@@ -1,0 +1,219 @@
+// Narrow screens: a row stacks into a summary line plus the remaining columns.
+// The table then fits the viewport instead of scrolling sideways, values get
+// the full width, and the per-row toggle reveals the extra columns.
+
+.list-table-mobile-label,
+.snippet-row-toggle {
+	display: none;
+}
+
+@media (width <= 782px) {
+	.wp-list-table.expandable-rows,
+	.wp-list-table.expandable-rows > thead,
+	.wp-list-table.expandable-rows > tbody,
+	.wp-list-table.expandable-rows > thead > tr,
+	.wp-list-table.expandable-rows > tbody > tr {
+		display: block;
+	}
+
+	// The shared cell rhythm and row separators were built for table layout.
+	// WordPress also makes every body cell a positioning context at this width,
+	// which would anchor the row toggle to the name cell instead of the row.
+	.wp-list-table.expandable-rows > tbody > tr > th,
+	.wp-list-table.expandable-rows > tbody > tr > td {
+		position: static;
+		padding: 0;
+		border: 0;
+		box-shadow: none;
+		vertical-align: middle;
+	}
+
+	// The footer repeats the headings and the select-all box. Its duplication
+	// costs more room than it earns once the rows are stacked.
+	.wp-list-table.expandable-rows > tfoot {
+		display: none;
+	}
+
+	// The headings become a wrapped row of sort controls. They no longer line up
+	// with the stacked cells, but sorting stays within reach on a phone.
+	.wp-list-table.expandable-rows > thead > tr {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 2px;
+		padding: 4px;
+	}
+
+	.wp-list-table.expandable-rows > thead th:not(.hidden) {
+		display: block;
+		flex: 0 0 auto;
+		padding: 0 4px;
+		border: 0;
+	}
+
+	.wp-list-table.expandable-rows > thead th.column-activate {
+		display: none;
+	}
+
+	.wp-list-table.expandable-rows > thead td.check-column {
+		display: block;
+		flex: 0 0 auto;
+		padding: 8px;
+	}
+
+	.wp-list-table.expandable-rows > tbody > tr {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px 8px;
+		padding-block: 8px;
+		padding-inline: 8px 52px;
+		border-block-end: 1px solid var(--cs-color-border);
+	}
+
+	.wp-list-table.expandable-rows > tbody > tr.active-snippet > th.check-column {
+		border-inline-start: 2px solid #2ea2cc;
+	}
+
+	// Rows without the accent bar keep the transparent border, so toggling a
+	// snippet does not shift the row contents sideways.
+	.wp-list-table.expandable-rows > tbody > tr:not(.active-snippet) > th.check-column {
+		border-inline-start: 2px solid transparent;
+	}
+
+	.wp-list-table.expandable-rows > tbody > tr.no-items {
+		padding-inline: 16px;
+	}
+
+	.wp-list-table.expandable-rows > tbody > tr > td.column-activate:not(.hidden) {
+		display: flex;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		min-inline-size: 44px;
+		min-block-size: 44px;
+	}
+
+	.wp-list-table.expandable-rows > tbody > tr > td.column-name:not(.hidden) {
+		display: flex;
+		flex: 1 1 10rem;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px 8px;
+		min-inline-size: 0;
+	}
+
+	.wp-list-table.expandable-rows > tbody > tr > td.column-name > .snippet-name-group {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+	}
+
+	// A phone has no hover, so the title attribute cannot be reached and a
+	// clipped name cannot be recovered. The stacked row has room to wrap.
+	.wp-list-table.expandable-rows > tbody > tr > td.column-name .snippet-name {
+		overflow: visible;
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+
+	.wp-list-table.expandable-rows > tbody > tr > td.column-name > .row-actions {
+		flex: 1 1 100%;
+	}
+
+	.wp-list-table.expandable-rows > tbody > tr:not(.no-items) > td:not(.is-row-summary, .check-column, .hidden) {
+		display: none;
+		flex: 1 1 100%;
+		padding-inline-start: 8px;
+	}
+
+	.wp-list-table.expandable-rows > tbody > tr.is-row-expanded > td:not(.is-row-summary, .check-column, .hidden) {
+		display: grid;
+		grid-template-columns: 7rem minmax(0, 1fr);
+		align-items: baseline;
+		gap: 8px;
+		overflow-wrap: anywhere;
+	}
+
+	.wp-list-table.expandable-rows .list-table-mobile-label {
+		display: block;
+		font-weight: 600;
+		color: var(--cs-color-text-muted);
+	}
+
+	.wp-list-table.expandable-rows > tbody > tr > td.column-date {
+		inline-size: auto;
+		min-inline-size: 0;
+		max-inline-size: none;
+		text-align: start;
+		overflow: visible;
+	}
+
+	// The Screen Option truncation caps were sized for table columns; the
+	// stacked layout has the full row width to work with.
+	.wp-list-table.expandable-rows.truncate-row-values > tbody > tr > td.column-name > .snippet-name-group,
+	.wp-list-table.expandable-rows.truncate-row-values > tbody > tr > td.column-desc .snippet-description-content {
+		max-inline-size: 100%;
+	}
+
+	.wp-list-table.expandable-rows .snippet-row-toggle {
+		position: absolute;
+		inset-block-start: 6px;
+		inset-inline-end: 6px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		inline-size: 44px;
+		block-size: 44px;
+		margin: 0;
+		padding: 0;
+		background: none;
+		border: 0;
+		color: var(--cs-color-text-muted);
+		cursor: pointer;
+
+		&:hover {
+			color: var(--cs-color-text);
+		}
+
+		&:focus {
+			box-shadow: none;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--cs-color-accent);
+			outline-offset: -2px;
+			border-radius: 5px;
+		}
+
+		.snippet-row-toggle-icon {
+			inline-size: 20px;
+			block-size: 20px;
+			transition: transform 0.15s ease;
+		}
+	}
+
+	.wp-list-table.expandable-rows > tbody > tr.is-row-expanded .snippet-row-toggle-icon {
+		transform: rotate(180deg);
+	}
+}
+
+// The two summary controls are smaller than a fingertip on their own, so their
+// labels carry a full touch target while the controls themselves stay put.
+@media (width <= 782px) {
+	.wp-list-table.expandable-rows > tbody > tr > th.check-column > .check-column-target,
+	.wp-list-table.expandable-rows > tbody > tr > td.column-activate > .snippet-activation-target {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-inline-size: 44px;
+		min-block-size: 44px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wp-list-table.expandable-rows .snippet-row-toggle-icon {
+		transition: none;
+	}
+}
