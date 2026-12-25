@@ -4,10 +4,28 @@ import ESLintPlugin from 'eslint-webpack-plugin'
 import RemoveEmptyScriptsPlugin from 'webpack-remove-empty-scripts'
 import { toCamelCase } from '../../src/js/utils/text'
 import { dependencies } from '../../package.json'
-import type { Configuration } from 'webpack'
+import type { Configuration, ExternalItemFunctionData } from 'webpack'
 
 const SOURCE_DIR = './src/js/entries'
 const DEST_DIR = './src/dist'
+
+// The CodeMirror addons require the core with a path relative to their own
+// folder. WordPress already loads it on window, so send those requests there
+// instead of bundling a second copy of the library.
+const codeMirrorAddonExternals = (
+	{ context, request }: ExternalItemFunctionData,
+	callback: (error?: null | Error, result?: string | string[]) => void
+): void => {
+	if (
+		/[\\/]node_modules[\\/]codemirror[\\/]/.test(context) &&
+		/(?:^|\/)lib\/codemirror(?:\.js)?$/.test(request)
+	) {
+		callback(null, ['wp', 'CodeMirror'])
+		return
+	}
+
+	callback()
+}
 
 const babelConfig = {
 	presets: [
@@ -43,23 +61,26 @@ export const jsWebpackConfig: Configuration = {
 		clean: true
 	},
 	externalsType: 'window',
-	externals: {
-		'react': 'React',
-		'react-dom': 'ReactDOM',
-		'react-dom/client': 'ReactDOM',
-		'react/jsx-runtime': 'ReactJSXRuntime',
-		'jquery': 'jQuery',
-		'tinymce': 'tinymce',
-		'codemirror': ['wp', 'CodeMirror'],
-		...Object.fromEntries(
-			Object.keys(dependencies)
-				.filter(name => name.startsWith('@wordpress/'))
-				.map(packageName => [
-					packageName,
-					['wp', toCamelCase(packageName.replace('@wordpress/', ''))]
-				])
-		)
-	},
+	externals: [
+		{
+			'react': 'React',
+			'react-dom': 'ReactDOM',
+			'react-dom/client': 'ReactDOM',
+			'react/jsx-runtime': 'ReactJSXRuntime',
+			'jquery': 'jQuery',
+			'tinymce': 'tinymce',
+			'codemirror': ['wp', 'CodeMirror'],
+			...Object.fromEntries(
+				Object.keys(dependencies)
+					.filter(name => name.startsWith('@wordpress/'))
+					.map(packageName => [
+						packageName,
+						['wp', toCamelCase(packageName.replace('@wordpress/', ''))]
+					])
+			)
+		},
+		codeMirrorAddonExternals
+	],
 	resolve: {
 		modules: [resolve(__dirname, '..', '..', 'node_modules')],
 		extensions: ['.ts', '.tsx', '.js', '.jsx', '.json']

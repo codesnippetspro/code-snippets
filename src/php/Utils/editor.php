@@ -61,6 +61,12 @@ function enqueue_code_editor( string $type, array $extra_atts = [] ) {
 		$default_atts[ $field['codemirror'] ] = $plugin_settings['editor'][ $field_id ];
 	}
 
+	// The fold gutter only exists when folding is on. Leaving it out keeps an
+	// empty strip of gutter from showing when the setting is disabled.
+	if ( empty( $default_atts['foldGutter'] ) ) {
+		$default_atts['gutters'] = array_diff( $default_atts['gutters'], array( 'CodeMirror-foldgutter' ) );
+	}
+
 	// Merge the default attributes with the ones passed into the function.
 	$atts = wp_parse_args( $default_atts, $extra_atts );
 	$atts = apply_filters( 'code_snippets_codemirror_atts', $atts );
