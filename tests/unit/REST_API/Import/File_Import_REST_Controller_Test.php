@@ -87,6 +87,102 @@ class File_Import_REST_Controller_Test extends AdminUnitTestCase {
 	}
 
 	/**
+	 * Parse an XML export file with the given contents.
+	 *
+	 * @param string $xml File contents.
+	 *
+	 * @return WP_REST_Response
+	 */
+	private function parse_xml_export( string $xml ): WP_REST_Response {
+		$path = wp_tempnam( 'export.code-snippets.xml' );
+		file_put_contents( $path, $xml ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		$this->files[] = $path;
+
+		$request = new WP_REST_Request( 'POST', '/code-snippets/v1/import/file-upload/parse' );
+		$request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
+		$request->set_file_params(
+			[
+				'files' => [
+					'name'     => 'export.code-snippets.xml',
+					'type'     => 'text/xml',
+					'tmp_name' => $path,
+					'error'    => UPLOAD_ERR_OK,
+					'size'     => filesize( $path ),
+				],
+			]
+		);
+
+		return rest_do_request( $request );
+	}
+
+	/**
+	 * Write a file outside the export that an XML entity could point at.
+	 *
+	 * @param string $contents File contents.
+	 *
+	 * @return string File path.
+	 */
+	private function create_outside_file( string $contents ): string {
+		$path = wp_tempnam( 'outside.txt' );
+		file_put_contents( $path, $contents ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		$this->files[] = $path;
+		return $path;
+	}
+
+	/**
+	 * A plain XML export is parsed.
+	 *
+	 * @return void
+	 */
+	public function test_xml_export_is_parsed(): void {
+		$response = $this->parse_xml_export(
+			'<?xml version="1.0"?><snippets><snippet scope="global"><name>XML snippet</name><code>return 1;</code></snippet></snippets>'
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'XML snippet', $response->get_data()['snippets'][0]['name'] );
+	}
+
+	/**
+	 * An empty XML file is refused.
+	 *
+	 * @return void
+	 */
+	public function test_empty_xml_file_is_refused(): void {
+		$this->assertSame( 400, $this->parse_xml_export( '' )->get_status() );
+	}
+
+	/**
+	 * XML files that declare a document type are refused and other files are never read into them.
+	 *
+	 * @return void
+	 */
+	public function test_xml_with_document_type_is_refused(): void {
+		$marker = 'OUTSIDE-FILE-7d2a';
+		$outside = $this->create_outside_file( $marker );
+
+		$documents = [
+			'external entity' => '<?xml version="1.0"?><!DOCTYPE snippets [<!ENTITY ext SYSTEM "file://' . $outside . '">]>' .
+				'<snippets><snippet><name>&ext;</name><code>return 1;</code></snippet></snippets>',
+			'internal entity' => '<?xml version="1.0"?><!DOCTYPE snippets [<!ENTITY int "' . $marker . '">]>' .
+				'<snippets><snippet><name>&int;</name><code>return 1;</code></snippet></snippets>',
+		];
+
+		$documents['UTF-16 external entity'] = "\xFF\xFE" . mb_convert_encoding(
+			str_replace( '<?xml version="1.0"?>', '<?xml version="1.0" encoding="UTF-16"?>', $documents['external entity'] ),
+			'UTF-16LE',
+			'UTF-8'
+		);
+
+		foreach ( $documents as $label => $xml ) {
+			$response = $this->parse_xml_export( $xml );
+
+			$this->assertStringNotContainsString( $marker, wp_json_encode( $response->get_data() ), $label );
+			$this->assertSame( 400, $response->get_status(), $label );
+		}
+	}
+
+	/**
 	 * A snippet that had a condition is flagged, as the condition is not imported.
 	 *
 	 * @return void

@@ -3,10 +3,15 @@
 namespace Code_Snippets\REST_API;
 
 use Code_Snippets\Model\Snippet;
+use Code_Snippets\REST_API\Snippets\Snippets_REST_Controller;
 use Code_Snippets\UnitTestCase;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_UnitTest_Factory;
+use function Code_Snippets\activate_snippet;
+use function Code_Snippets\clean_snippets_cache;
+use function Code_Snippets\code_snippets;
+use function Code_Snippets\get_snippet;
 use function Code_Snippets\save_snippet;
 
 /**
@@ -379,7 +384,8 @@ class REST_API_Snippets_Permissions_Test extends UnitTestCase {
 	}
 
 	/**
-	 * Test that stringly-typed truthy values also trigger the network capability check.
+	 * Test that stringly-typed truthy values are refused: by the network capability check, or as an invalid value
+	 * when they are not a boolean at all.
 	 *
 	 * @dataProvider provide_truthy_network_values
 	 *
@@ -398,10 +404,8 @@ class REST_API_Snippets_Permissions_Test extends UnitTestCase {
 			[ 'network' => $value ]
 		);
 
-		$this->assert_forbidden_or_unauthorised(
-			$response,
-			"Expected forged network=$value to be blocked."
-		);
+		$this->assertContains( $response->get_status(), [ 400, 401, 403 ], "Expected network=$value to be refused." );
+		$this->assertStringNotContainsString( 'Network Snippet Fixture', (string) wp_json_encode( $response->get_data() ) );
 	}
 
 	/**
@@ -476,13 +480,35 @@ class REST_API_Snippets_Permissions_Test extends UnitTestCase {
 
 		$this->assertSame( 200, $response->get_status() );
 
-		$response = $this->dispatch(
-			'GET',
-			"/$this->namespace/$this->base_route/$this->network_snippet_id",
-			[ 'network' => true ]
-		);
+		$item = "/$this->namespace/$this->base_route/$this->network_snippet_id";
+		$response = $this->dispatch( 'GET', $item, [ 'network' => true ] );
 
 		$this->assertSame( 200, $response->get_status() );
+
+		$export = $this->dispatch( 'GET', "$item/export", [ 'network' => true ] );
+		$this->assertSame( 200, $export->get_status() );
+		$this->assertStringContainsString( 'Network Snippet Fixture', (string) wp_json_encode( $export->get_data() ) );
+
+		$export_code = $this->dispatch( 'GET', "$item/export-code", [ 'network' => true ] );
+		$this->assertSame( 200, $export_code->get_status() );
+		$this->assertStringContainsString( 'network fixture', (string) wp_json_encode( $export_code->get_data() ) );
+
+		$updated = $this->dispatch(
+			'POST',
+			$item,
+			[
+				'network' => true,
+				'desc'    => 'Updated by a network manager.',
+			]
+		);
+		$this->assertSame( 200, $updated->get_status() );
+		$this->assertSame( 'Updated by a network manager.', get_snippet( $this->network_snippet_id, true )->desc );
+
+		$this->assertContains( $this->dispatch( 'DELETE', $item, [ 'network' => true ] )->get_status(), [ 200, 204 ] );
+		$this->assertTrue( get_snippet( $this->network_snippet_id, true )->trashed, 'Moved to the trash' );
+
+		$this->assertContains( $this->dispatch( 'POST', "$item/restore", [ 'network' => true ] )->get_status(), [ 200, 204 ] );
+		$this->assertFalse( get_snippet( $this->network_snippet_id, true )->trashed, 'Restored' );
 	}
 
 	/**
@@ -503,5 +529,136 @@ class REST_API_Snippets_Permissions_Test extends UnitTestCase {
 				? $message
 				: sprintf( 'Expected 401 or 403, got %d', $status )
 		);
+	}
+
+	/**
+	 * A site value of `network`, in any spelling, only ever reaches site snippets.
+	 *
+	 * @dataProvider provide_site_network_spellings
+	 *
+	 * @param mixed $value Value of `network`.
+	 */
+	public function test_site_network_values_only_reach_site_snippets( $value ) {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Network scope only exists on multisite installs.' );
+		}
+
+		activate_snippet( $this->network_snippet_id, true );
+		wp_set_current_user( self::$subsite_admin_id );
+
+		$collection = "/$this->namespace/$this->base_route";
+		$item = "$collection/$this->network_snippet_id";
+		$requests = [
+			[ 'GET', $collection ],
+			[ 'GET', $item ],
+			[ 'GET', "$item/export" ],
+			[ 'GET', "$item/export-code" ],
+			[ 'POST', "$item/deactivate" ],
+			[ 'POST', "$item/activate" ],
+			[ 'POST', "$item/restore" ],
+			[ 'DELETE', $item ],
+		];
+
+		foreach ( $requests as [ $method, $endpoint ] ) {
+			$body = (string) wp_json_encode( $this->dispatch( $method, $endpoint, [ 'network' => $value ] )->get_data() );
+
+			$this->assertStringNotContainsString( 'Network Snippet Fixture', $body, "$method $endpoint" );
+			$this->assertStringNotContainsString( 'network fixture', $body, "$method $endpoint" );
+		}
+
+		$network = get_snippet( $this->network_snippet_id, true );
+
+		$this->assertSame( $this->network_snippet_id, $network->id, 'Network snippet still exists' );
+		$this->assertTrue( $network->active, 'Network snippet still active' );
+		$this->assertFalse( $network->trashed, 'Network snippet not in the trash' );
+	}
+
+	/**
+	 * Data provider for spellings of a site value of `network`.
+	 *
+	 * @return array<string, array{mixed}>
+	 */
+	public function provide_site_network_spellings(): array {
+		return [
+			'string "false"' => [ 'false' ],
+			'string "FALSE"' => [ 'FALSE' ],
+			'string "no"'    => [ 'no' ],
+			'string "0"'     => [ '0' ],
+			'boolean false'  => [ false ],
+		];
+	}
+
+	/**
+	 * The handlers read the scope the same way as the permission checks, also for a value no route has sanitised.
+	 *
+	 * @dataProvider provide_site_network_spellings
+	 *
+	 * @param mixed $value Value of `network`.
+	 */
+	public function test_handlers_read_the_scope_like_the_permission_checks( $value ) {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Network scope only exists on multisite installs.' );
+		}
+
+		activate_snippet( $this->network_snippet_id, true );
+		$this->create_site_snippet_with_id( $this->network_snippet_id );
+		$controller = new Snippets_REST_Controller();
+
+		$handlers = [ 'get_item', 'export_item', 'export_item_code', 'deactivate_item', 'update_item', 'delete_item', 'restore_item', 'get_items' ];
+
+		foreach ( $handlers as $handler ) {
+			$request = new WP_REST_Request( 'POST', "/$this->namespace/$this->base_route/$this->network_snippet_id" );
+			$request->set_url_params( [ 'id' => $this->network_snippet_id ] );
+			$request->set_query_params(
+				[
+					'network' => $value,
+					'desc'    => 'Changed through the site scope.',
+				]
+			);
+
+			$response = $controller->$handler( $request );
+			$body = (string) wp_json_encode( is_wp_error( $response ) ? $response->get_error_message() : $response->get_data() );
+
+			$this->assertStringNotContainsString( 'Network Snippet Fixture', $body, $handler );
+			$this->assertStringNotContainsString( 'network fixture', $body, $handler );
+		}
+
+		$network = get_snippet( $this->network_snippet_id, true );
+		$site_twin = get_snippet( $this->network_snippet_id, false );
+
+		$this->assertTrue( $network->active, 'Network snippet still active' );
+		$this->assertFalse( $network->trashed, 'Network snippet not in the trash' );
+		$this->assertNotSame( 'Changed through the site scope.', $network->desc, 'Network snippet unchanged' );
+		$this->assertStringNotContainsString( 'network fixture', $site_twin->code, 'Site snippet keeps its own code' );
+	}
+
+	/**
+	 * Store a site snippet under a given ID, as the separately numbered site and network tables allow.
+	 *
+	 * @param int $id Snippet ID.
+	 *
+	 * @return void
+	 */
+	private function create_site_snippet_with_id( int $id ): void {
+		global $wpdb;
+
+		$table = code_snippets()->db->table;
+
+		if ( ! get_snippet( $id, false )->id ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- The test needs a row with a chosen ID.
+			$wpdb->insert(
+				$table,
+				[
+					'id'          => $id,
+					'name'        => 'Site twin',
+					'description' => '',
+					'code'        => '// site twin',
+					'tags'        => '',
+					'scope'       => 'global',
+					'active'      => 0,
+				]
+			);
+			clean_snippets_cache( $table );
+		}
 	}
 }

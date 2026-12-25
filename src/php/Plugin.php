@@ -6,6 +6,8 @@ use Code_Snippets\Admin\Bootstrap_Admin;
 use Code_Snippets\Admin\Feedback_Error_Capture;
 use Code_Snippets\Admin\Feedback_Panel;
 use Code_Snippets\Admin\Menus\Manage\Manage_Menu;
+use Code_Snippets\AI_Bridge\AI_Bridge;
+use Code_Snippets\API\Crash_Recorder;
 use Code_Snippets\Client\Docs_Client;
 use Code_Snippets\Client\Feedback_Client;
 use Code_Snippets\Controller\Cloud_Search_Controller;
@@ -27,11 +29,14 @@ use Code_Snippets\REST_API\Import\Plugins_Import_REST_Controller;
 use Code_Snippets\REST_API\Preferences\Demos_Seen_REST_Controller;
 use Code_Snippets\REST_API\Preferences\Stats_View_Rest_Controller;
 use Code_Snippets\REST_API\Preferences\Snippet_View_REST_Controller;
+use Code_Snippets\REST_API\AI_Bridge\AI_Bridge_REST_Controller;
+use Code_Snippets\REST_API\Power_Up\Power_Up_REST_Controller;
 use Code_Snippets\REST_API\REST_Cache_Bypass;
 use Code_Snippets\REST_API\Search\Search_REST_Controller;
 use Code_Snippets\REST_API\Snippets\Recently_Active_REST_Controller;
 use Code_Snippets\REST_API\Snippets\Snippets_REST_Controller;
 use Code_Snippets\Search\Universal_Search;
+use Code_Snippets\Power_Up\Power_Up;
 use function Code_Snippets\Settings\are_settings_unified;
 
 /**
@@ -102,6 +107,20 @@ class Plugin {
 	public Basic_Cloud_Connection $cloud_connection;
 
 	/**
+	 * Connection to a person's own AI app through the YOLO plugin.
+	 *
+	 * @var AI_Bridge
+	 */
+	public AI_Bridge $ai_bridge;
+
+	/**
+	 * The Power up panel on the Snippets screen.
+	 *
+	 * @var Power_Up
+	 */
+	public Power_Up $power_up;
+
+	/**
 	 * Class constructor
 	 */
 	public function __construct() {
@@ -115,8 +134,10 @@ class Plugin {
 	private function load_utilities() {
 		require_once __DIR__ . '/Utils/editor.php';
 		require_once __DIR__ . '/Utils/options.php';
+		require_once __DIR__ . '/Utils/requests.php';
 		require_once __DIR__ . '/Settings/settings.php';
 		require_once __DIR__ . '/snippet-ops.php';
+		require_once __DIR__ . '/API/functions.php';
 	}
 
 	/**
@@ -139,7 +160,10 @@ class Plugin {
 		$this->licensing = new Licensing();
 
 		$this->cloud_connection = new Basic_Cloud_Connection();
+		$this->ai_bridge = new AI_Bridge();
+		$this->power_up = new Power_Up( $this->ai_bridge );
 
+		Crash_Recorder::register();
 		new Evaluate_Content( $this->db );
 		new Evaluate_Functions( $this->db );
 
@@ -151,7 +175,6 @@ class Plugin {
 			new Feedback_Error_Capture( new Feedback_Panel() );
 		}
 
-		new Shortcodes();
 		new MCE_Plugin();
 		new Upgrader( PLUGIN_VERSION, $this->db );
 		new Admin_Bar();
@@ -186,6 +209,9 @@ class Plugin {
 		new Feedback_REST_Controller( new Feedback_Client( new Feedback_Connection() ) );
 
 		new Search_REST_Controller( new Universal_Search( $cloud_search, new Docs_Client() ) );
+
+		new AI_Bridge_REST_Controller( $this->ai_bridge );
+		new Power_Up_REST_Controller( $this->power_up );
 	}
 
 	/**
@@ -423,6 +449,8 @@ class Plugin {
 						'snippets' => esc_url_raw( rest_url( Cloud_Snippets_REST_Controller::get_base_route() ) ),
 					],
 					'search'         => esc_url_raw( rest_url( Search_REST_Controller::get_base_route() ) ),
+					'aiBridge'       => esc_url_raw( rest_url( AI_Bridge_REST_Controller::get_base_route() ) ),
+					'powerUp'        => esc_url_raw( rest_url( Power_Up_REST_Controller::get_base_route() ) ),
 				],
 				'urls'               => [
 					'plugin'    => esc_url_raw( plugins_url( '', PLUGIN_FILE ) ),

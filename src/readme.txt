@@ -4,9 +4,9 @@ Donate link: https://codesnippets.pro
 Tags: code, snippets, php, functions, multisite
 License: GPL-2.0-or-later
 License URI: license.txt
-Stable tag: 4.1.1
+Stable tag: 4.2.1
 Requires at least: 5.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 
 Manage custom WordPress code in one dashboard. Create PHP and HTML snippets, preview code, track snippet totals and reuse code across sites.
@@ -32,7 +32,7 @@ Code Snippets has been available on WordPress.org since 2012 and is active on 1 
 = Included in the free plugin =
 
 * **PHP snippets without editing theme files.** Add custom functions and WordPress hooks from your dashboard.
-* **Reusable HTML content.** Create content snippets and insert them into posts and pages with shortcodes.
+* **Reusable content.** Create HTML content snippets, with PHP if you need it, and insert them into posts and pages with shortcodes.
 * **Control where PHP runs.** Choose everywhere, administration only or front end only. Run-once snippets are available for manually confirmed one-time tasks.
 * **A built-in code editor.** Work with syntax highlighting, code checking and adjustable editor preferences.
 * **Organised snippet management.** Use names, descriptions, tags, search, filters, sorting and bulk actions. Browse in table or card view, preview code without opening the editor, and lock important snippets to help prevent accidental edits or deletion.
@@ -68,6 +68,16 @@ A Cloud account is not required to create and run local PHP and HTML snippets. P
 Cloud-connected Pro features require the appropriate licence and a connected Code Snippets Cloud account. Local PHP and HTML snippets do not require a Cloud account. The free plugin includes interactive demos of selected Pro workflows; using the full tools requires Pro access.
 
 [Compare Free and Pro](https://codesnippets.pro/pricing/)
+
+= Power up: Connect your AI and TranslateWP =
+
+The Power up button on the Snippets screen opens a panel that offers two separate, optional plugins. Neither is needed to create or run snippets, and nothing is downloaded or installed until you choose to.
+
+**Connect your AI with YOLO.** [YOLO](https://yolo.rocks/) is a free, separate plugin that connects your own AI app, such as Claude, Cursor or ChatGPT, to your site. YOLO is not in the WordPress.org plugin directory: it and its updates come from [yolo-plugin.cloud](https://yolo-plugin.cloud/download/yolo). Code Snippets does not download or install YOLO. The panel links to the download, which your browser saves, and to WordPress's own **Plugins > Add New > Upload Plugin** screen, where you install the zip yourself. Once YOLO is active, Code Snippets shows its connection status and the recent changes your AI made, read from YOLO on your own site; Code Snippets makes no requests to YOLO's servers. Review YOLO's own documentation and terms before installing it.
+
+The panel's prompts can be opened in the AI app you pick. The prompt text is passed to that app through the link you click, and it is sent only when you send it from the app.
+
+**TranslateWP.** [TranslateWP](https://wordpress.org/plugins/translate/) is a free, separate plugin from the Code Snippets team, hosted on WordPress.org, with more information at [translatewp.ai](https://translatewp.ai/). A user who can install and activate plugins can click **One click install** in the panel: WordPress then downloads TranslateWP from WordPress.org with its own plugin installer, as it would from the Add Plugins screen, and activates it. The language preview in the panel runs in your browser, and nothing is saved or sent for translation.
 
 = Documentation and community =
 
@@ -182,16 +192,86 @@ Users with permission to update plugins can open **Snippets > Settings > Advance
 
 == Upgrade Notice ==
 
+= 4.2.1 =
+Adds a Power up panel for connecting Claude, Cursor or ChatGPT to your site through the free YOLO plugin, a redesigned toolbar, and functions for other plugins to manage snippets.
+
+= 4.2.0 =
+Security release. Snippet code shown with the source shortcode or block is now hidden until you turn on "Show this code publicly" for that snippet. Check any notices in the Dashboard.
+
 = 4.1.1 =
 Restores welcome banners with a new promotional banner design, fixes file-based execution, settings caching and changelog date issues, and improves validation on the Import screen.
 
 = 4.1.0 =
-Adds universal search; fixes snippet list caching, search method menu,
+Adds universal search; fixes snippet list caching, the search method menu, sharing network snippets with subsites, slow remote requests delaying admin screens, and safe mode.
 
 = 4.0.0 =
 Adds the Stats overview and fixes saving feedback, description display, Elementor compatibility and translation notices. Back up your site before updating.
 
 == Changelog ==
+
+= 4.2.1 (2026-12-23) =
+
+__Added__
+
+* A Power up button at the top right of the Snippets screen for administrators, opening a panel with Connect your AI,
+  Code Snippets Pro and TranslateWP. Its animation can be turned off.
+* Connect your AI: connect Claude, Cursor or ChatGPT to the site through the free YOLO plugin, with steps for
+  downloading, installing and connecting it. Works with YOLO 1.0 or later.
+* Once an AI app is connected, prompts open straight in it, ready to send, with a prompt to fix the last error a snippet
+  caused and a box for your own requests.
+* A list of the changes your AI made, each with its own undo.
+* A preview of the Snippets screen in Spanish, French or German, and one-click install of the free TranslateWP plugin
+  from WordPress.org.
+* Functions for other plugins to list, view, save, activate, deactivate, trash and restore snippets, with the same
+  permission checks as the Snippets screen.
+* A record of which snippet caused the last error on the site, which other plugins can read.
+
+__Changed__
+
+* Redesigned the toolbar at the top of the plugin's screens.
+* Snippets and Community Cloud results can be filtered by type from a menu.
+* The select all checkbox above the snippets list is shown only in card view.
+
+__Fixed__
+
+* Fixed search, bulk actions and pagination above the snippets list staying enabled when there was nothing to use them on.
+* Fixed Snippets not staying highlighted in the toolbar when adding or editing a snippet.
+
+= 4.2.0 (2026-12-07) =
+
+__Security__
+
+* Security hardening for how snippet code is shown on the site, for permission checks and for imports. Thanks to Michele
+  Cerreta (Pizero) and dxlerYT for responsibly disclosing these issues.
+
+__Added__
+
+* What's new, Changelog and Resources tabs on the Welcome screen.
+* A Security Scan section in the snippet editor that introduces the Pro scanner.
+
+__Changed__
+
+* Snippet code shown with the source shortcode or block now needs "Show this code publicly" turned on for that snippet.
+* "Evaluate PHP code" and "Evaluate additional shortcode tags" are now settings of each content snippet instead of
+  shortcode attributes. The update sets them from each snippet's code, and a notice lists the snippets to check.
+* More consistent buttons, notices, tooltips and tables across the plugin's screens.
+* Tested up to WordPress 7.2, with better compatibility with the WordPress.org Plugin Check tool.
+
+__Fixed__
+
+* Fixed Save and Activate and Save and Deactivate in Safari, and pressing Enter in the title field deactivating an
+  active snippet.
+* Fixed error checking in the code editor: valid CSS such as `fr` units and `var()` is no longer flagged, and CSS is
+  checked again on WordPress 7.1 and later.
+* Fixed the snippet preview: code overlapping the line numbers, and PHP line numbers not matching the editor.
+* Fixed Complete Uninstall removing shared data while the other edition is still installed, failing when both are
+  deleted together, and leaving network options behind.
+* Fixed multisite: bulk actions on a subsite reaching a network snippet with the same ID, and a snippets table upgrade
+  or the network table not being completed.
+* Fixed the Snippets screen failing to load with damaged welcome data, and the list of plugins to migrate from failing
+  to load on WordPress before 6.8.
+* Fixed content shortcodes on one page showing different copies of a snippet with file-based execution.
+* Fixed the size of the cloud search form, and its search button staying enabled with an empty query.
 
 = 4.1.1 (2026-11-25) =
 

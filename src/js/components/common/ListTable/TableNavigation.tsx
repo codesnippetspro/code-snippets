@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { __ } from '@wordpress/i18n'
 import { Spinner } from '@wordpress/components'
+import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
 import { handleUnknownError } from '../../../utils/errors'
 import { SubmitButton } from '../SubmitButton'
 import { TablePagination } from './TablePagination'
@@ -50,6 +51,7 @@ interface BulkActionSelectProps<A extends string> {
 	selectedAction: A | undefined
 	setSelectedAction: Dispatch<SetStateAction<A | undefined>>
 	label: string
+	disabled?: boolean
 }
 
 const BulkActionSelect = <A extends string>({
@@ -57,12 +59,14 @@ const BulkActionSelect = <A extends string>({
 	actions,
 	selectedAction,
 	setSelectedAction,
+	disabled,
 	label
 }: BulkActionSelectProps<A>) =>
 	<select
 		name={`action${'bottom' === which ? '-2' : ''}`}
 		id={`bulk-action-selector-${which}`}
-		value={selectedAction}
+		disabled={'top' === which && disabled}
+		value={selectedAction ?? '-1'}
 		onChange={({ target: { value } }) => {
 			if (!value || '-1' === value) {
 				setSelectedAction(undefined)
@@ -91,6 +95,7 @@ const BulkActions = function BulkActions<K extends Key, A extends string>({
 	disabled,
 	selectLabel
 }: BulkActionsProps<K, A>) {
+	const { translate } = useTranslationPreview()
 	const [selectedAction, setSelectedAction] = useState<A>()
 	const [isPerformingAction, setIsPerformingAction] = useState(false)
 
@@ -116,14 +121,14 @@ const BulkActions = function BulkActions<K extends Key, A extends string>({
 			</label>
 
 			<BulkActionSelect
-				{...{ which, actions, selectedAction, setSelectedAction }}
-				label={selectLabel ?? __('Bulk actions', 'code-snippets')}
+				{...{ which, actions, selectedAction, setSelectedAction, disabled }}
+				label={selectLabel ?? translate(__('Bulk actions', 'code-snippets'))}
 			/>
 
 			<SubmitButton
 				id={`doaction${'bottom' === which ? '-2' : ''}`}
 				name="bulk_action"
-				text={__('Apply', 'code-snippets')}
+				text={translate(__('Apply', 'code-snippets'))}
 				className="action"
 				disabled={!!disabled || isPerformingAction || !selectedAction || 0 === selected.size}
 				onClick={handleSubmit}
@@ -182,17 +187,18 @@ export const TableNav = <K extends Key, A extends string>({
 	...paginationProps
 }: TableNavProps<K, A>) => {
 	const isTop = 'top' === which
-	const hasBulkActions = 0 < totalItems && Boolean(actions)
+	const showPagination = 0 < totalPages || isTop && 0 === totalItems
+	const hasBulkActions = (isTop || 0 < totalItems) && actions && doAction
 
-	return isTop && Boolean(extraTableNav ?? endTableNav) || hasBulkActions || 0 < totalPages
+	return isTop && Boolean(extraTableNav ?? endTableNav) || hasBulkActions || showPagination
 		? <div className={`tablenav ${which}`}>
 
-			{0 < totalItems && actions && doAction && (
+			{hasBulkActions && (
 				<BulkActions
 					which={which}
 					actions={actions}
 					doAction={doAction}
-					disabled={paginationProps.disabled}
+					disabled={0 === totalItems || paginationProps.disabled}
 					selected={selected}
 					onActionSuccess={() => setSelected(new Set())}
 				/>)}
@@ -203,10 +209,15 @@ export const TableNav = <K extends Key, A extends string>({
 
 			{isTop ? extraTableNav?.(which) : null}
 
-			{0 < totalPages || isTop && endTableNav
+			{showPagination || isTop && endTableNav
 				? <div className="tablenav-end-group">
-					{0 < totalPages &&
-						<TablePagination {...{ totalPages, totalItems, which, ...paginationProps }} />}
+					{showPagination && (
+						<TablePagination
+							{...paginationProps}
+							which={which}
+							totalItems={totalItems}
+							totalPages={totalPages}
+						/>)}
 					{isTop ? endTableNav?.(which) : null}
 				</div>
 				: null}

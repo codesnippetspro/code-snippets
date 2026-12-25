@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 110" fill="none" aria-hidden="true">
+<g transform="rotate(-20 54 55)" stroke="#1b389c" stroke-width="2">
+<circle cx="54" cy="55" r="38" fill="#fffdf8"/>
+<ellipse cx="54" cy="55" rx="19" ry="38"/>
+<path d="M16 55h76M54 17v76M22 35q32 13 64 0M22 75q32-13 64 0"/>
+</g>
+<path fill="#1b389c" d="M3 11Q3 3 11 3H38Q46 3 46 11V30Q46 38 38 38H22L12 47V38Q3 38 3 30Z"/>
+<path fill="#eaab5f" d="M62 73Q62 65 70 65H98Q106 65 106 73V91Q106 99 98 99H92V108L81 99H70Q62 99 62 91Z"/>
+<text x="16" y="29" font-family="sans-serif" font-weight="bold" font-size="24" fill="white">A</text>
+<text x="73" y="90" font-size="21" fill="#101f4d">文</text>
+<path fill="#eaab5f" d="M91 1Q91 14 104 14Q91 14 91 27Q91 14 78 14Q91 14 91 1"/>
+</svg>

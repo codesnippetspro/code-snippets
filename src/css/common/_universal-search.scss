@@ -1,13 +1,9 @@
 @use 'theme';
 @use 'badges';
 
-// Below this width the header cannot fit the search field beside its links,
-// so the field collapses to a button that opens it over them.
-$collapse-width: 1160px;
-
 .universal-search {
 	position: relative;
-	flex: 1;
+	flex: 0 1 330px;
 	display: flex;
 	justify-content: center;
 	min-inline-size: 0;
@@ -25,7 +21,6 @@ $collapse-width: 1160px;
 	display: flex;
 	align-items: center;
 	inline-size: 100%;
-	max-inline-size: 500px;
 
 	> .dashicons-search {
 		position: absolute;
@@ -34,32 +29,71 @@ $collapse-width: 1160px;
 		pointer-events: none;
 	}
 
-	// The shared control styles in `_wp-admin.scss` set the border, radius and focus
-	// ring; this selector outranks them only to make room for the icon and key hint.
+	// Some screens render the toolbar outside `.wrap`, beyond the reach of the shared
+	// control styles in `_wp-admin.scss`, so the field carries the control tokens itself.
 	.code-snippets-toolbar & input.universal-search-input[type='search'] {
 		inline-size: 100%;
+		min-block-size: 34px;
 		margin: 0;
-		padding-inline: 36px 40px;
-		background: var(--cs-color-surface);
+		padding-block: 0;
+		padding-inline: 36px 32px;
+		border: 1px solid transparent;
+		border-radius: var(--cs-control-radius);
+		background: var(--cs-color-surface-muted);
+		color: var(--cs-color-text);
+		font-size: 13px;
 		line-height: normal;
+		transition: background-color 120ms ease-out, border-color 120ms ease-out;
+
+		&::placeholder {
+			color: var(--cs-color-text-muted);
+		}
+
+		&:hover {
+			border-color: var(--cs-color-border-subtle);
+		}
+
+		&:focus {
+			border-color: var(--cs-color-accent);
+			background: var(--cs-color-surface);
+			box-shadow: none;
+			outline: none;
+		}
+
+		&:focus-visible {
+			outline: 1px solid var(--cs-color-accent);
+			outline-offset: 0;
+		}
 	}
 
 	&:focus-within > .dashicons-search {
 		color: var(--cs-color-accent);
 	}
+}
 
-	kbd {
-		position: absolute;
-		inset-inline-end: 10px;
-		padding-block: 1px;
-		padding-inline: 6px;
-		border: 1px solid var(--cs-color-border);
-		border-radius: 3px;
-		background: none;
-		color: var(--cs-color-text-muted);
-		font-size: 11px;
-		line-height: 1.4;
-		pointer-events: none;
+// Hints at the `/` shortcut while the field is idle and empty.
+.universal-search-shortcut {
+	position: absolute;
+	inset-inline-end: 8px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 18px;
+	block-size: 18px;
+	box-sizing: border-box;
+	padding-inline: 4px;
+	border: 1px solid var(--cs-color-border-subtle);
+	border-radius: 4px;
+	background: var(--cs-color-surface);
+	color: var(--cs-color-text-subtle);
+	font-family: inherit;
+	font-size: 11px;
+	line-height: 1;
+	pointer-events: none;
+
+	.universal-search-field:focus-within &,
+	.universal-search-input:not(:placeholder-shown) ~ & {
+		display: none;
 	}
 }
 
@@ -90,8 +124,8 @@ $collapse-width: 1160px;
 	position: absolute;
 	inset-block-start: calc(100% + 8px);
 	inset-inline-start: 50%;
-	transform: translateX(calc(-50% * var(--cs-direction-multiplier)));
 	z-index: 1000;
+	transform: translateX(calc(-50% * var(--cs-direction-multiplier)));
 	display: flex;
 	flex-direction: column;
 	inline-size: 700px;
@@ -425,7 +459,7 @@ $collapse-width: 1160px;
 	}
 }
 
-@media (width <= $collapse-width) {
+@media (width <= 1024px) {
 	.code-snippets-toolbar-upper {
 		position: relative;
 	}
@@ -434,6 +468,12 @@ $collapse-width: 1160px;
 		position: static;
 		flex: none;
 		margin-inline-start: auto;
+	}
+
+	// The search collapses to a button, so the actions give up their share of
+	// the spare width and the button sits beside them.
+	.code-snippets-toolbar-upper .toolbar-actions {
+		flex: none;
 	}
 
 	.code-snippets-toolbar-upper .universal-search + nav {
@@ -459,14 +499,6 @@ $collapse-width: 1160px;
 			max-inline-size: none;
 			transform: translateY(-50%);
 			background: var(--cs-color-surface);
-
-			input.universal-search-input {
-				padding-inline-end: 12px;
-			}
-
-			kbd {
-				display: none;
-			}
 		}
 
 		.universal-search-collapse {

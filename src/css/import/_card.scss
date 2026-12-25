@@ -1,12 +1,27 @@
 @use '../common/theme';
 
 .snippets-table-card {
+	// Cells follow the rhythm of the snippets list table: even padding, text starting on the same line in
+	// every column, and the checkboxes of the header and the rows in one column, clear of the table border.
 	.wp-list-table {
 		border-radius: 5px;
-	}
 
-	th.check-column {
-		padding: 8px 0;
+		:is(thead, tbody) :is(th, td) {
+			padding-block: 12px;
+			padding-inline: 10px;
+			line-height: 20px;
+			vertical-align: top;
+		}
+
+		:is(thead, tbody) :is(th, td).check-column {
+			inline-size: 46px;
+			padding-inline: 16px 0;
+		}
+
+		.check-column input[type='checkbox'] {
+			display: grid;
+			margin: 0;
+		}
 	}
 
 	.tablenav {

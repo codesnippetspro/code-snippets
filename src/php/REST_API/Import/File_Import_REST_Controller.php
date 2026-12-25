@@ -10,6 +10,7 @@ use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
+use function Code_Snippets\apply_incoming_snippet_settings;
 use function Code_Snippets\code_snippets;
 use function Code_Snippets\get_snippets;
 use function Code_Snippets\save_snippet;
@@ -268,6 +269,8 @@ class File_Import_REST_Controller extends REST_Controller {
 				'shared_network',
 				'modified',
 				'cloud_id',
+				'run_php',
+				'process_shortcodes',
 			];
 
 			foreach ( $import_fields as $field ) {
@@ -276,6 +279,7 @@ class File_Import_REST_Controller extends REST_Controller {
 				}
 			}
 
+			apply_incoming_snippet_settings( $snippet, is_array( $snippet_data ) ? $snippet_data : [] );
 			$snippets[] = $snippet;
 		}
 
@@ -394,7 +398,23 @@ class File_Import_REST_Controller extends REST_Controller {
 	private function parse_xml_file( string $file_path, string $file_name ) {
 		$dom = new DOMDocument( '1.0', get_bloginfo( 'charset' ) );
 
-		if ( ! $dom->load( $file_path ) ) {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$raw_data = file_get_contents( $file_path );
+
+		// PHP 8 no longer loads external entities by default; earlier versions have to be told not to.
+		$disable_loader = PHP_VERSION_ID < 80000;
+		// phpcs:ignore Generic.PHP.DeprecatedFunctions.Deprecated, PHPCompatibility.FunctionUse.RemovedFunctions.libxml_disable_entity_loaderDeprecated -- only called on PHP 7.
+		$previous_loader_state = $disable_loader ? libxml_disable_entity_loader( true ) : false;
+
+		$loaded = is_string( $raw_data ) && '' !== $raw_data && $dom->loadXML( $raw_data, LIBXML_NONET );
+
+		if ( $disable_loader ) {
+			// phpcs:ignore Generic.PHP.DeprecatedFunctions.Deprecated, PHPCompatibility.FunctionUse.RemovedFunctions.libxml_disable_entity_loaderDeprecated -- only called on PHP 7.
+			libxml_disable_entity_loader( $previous_loader_state );
+		}
+
+		// Snippet exports never declare a document type, so any file that does is refused before its content is read.
+		if ( ! $loaded || null !== $dom->doctype ) {
 			/* translators: %s: file name */
 			$message = __( 'Invalid XML in file %s', 'code-snippets' );
 			return new WP_Error( 'invalid_xml', sprintf( $message, $file_name ) );

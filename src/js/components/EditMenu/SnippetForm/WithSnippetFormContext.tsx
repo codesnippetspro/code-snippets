@@ -10,6 +10,7 @@ import type { CodeEditorInstance } from '../../../types/vendor/WordPressCodeEdit
 
 export interface SnippetFormContext {
 	snippet: Snippet
+	savedSnippet: Snippet
 	isWorking: boolean
 	isReadOnly: boolean
 	isDirty: boolean
@@ -39,6 +40,9 @@ const getSnippetDraftState = (snippet: Snippet) => ({
 	priority: snippet.priority,
 	active: snippet.active,
 	locked: snippet.locked,
+	publicSource: snippet.public_source,
+	runPhp: snippet.run_php,
+	processShortcodes: snippet.process_shortcodes,
 	network: snippet.network,
 	sharedNetwork: snippet.shared_network,
 	conditionId: snippet.conditionId
@@ -88,6 +92,7 @@ export const WithSnippetFormContext: React.FC<WithSnippetFormContextProps> = ({ 
 
 	const value: SnippetFormContext = {
 		snippet,
+		savedSnippet,
 		isWorking,
 		isReadOnly,
 		isDirty,

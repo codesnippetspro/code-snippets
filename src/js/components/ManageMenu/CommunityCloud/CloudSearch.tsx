@@ -62,7 +62,7 @@ const SearchBox = () => {
 			<button
 				type="submit"
 				className="button button-primary cloud-search-submit"
-				disabled={isSearching}
+				disabled={isSearching || !query.trim()}
 			>
 				{isSearching ? <Spinner /> : __('Search Cloud Library', 'code-snippets')}
 			</button>

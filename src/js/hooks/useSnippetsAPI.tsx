@@ -38,6 +38,9 @@ const mapToSchema = ({
 	active,
 	network,
 	locked,
+	public_source,
+	run_php,
+	process_shortcodes,
 	trashed,
 	shared_network,
 	conditionId
@@ -51,6 +54,9 @@ const mapToSchema = ({
 	active,
 	network,
 	locked,
+	public_source,
+	run_php,
+	process_shortcodes,
 	trashed,
 	shared_network,
 	condition_id: conditionId

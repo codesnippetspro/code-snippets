@@ -17,7 +17,7 @@ class Welcome_Client_Test extends UnitTestCase {
 	 * All remote news items remain available to the welcome screen.
 	 *
 	 * @return void
-	 * @throws ReflectionException
+	 * @throws ReflectionException If the reflected class or member does not exist.
 	 */
 	public function test_preserves_all_hero_items() {
 		$items = [
@@ -57,7 +57,7 @@ class Welcome_Client_Test extends UnitTestCase {
 	 *
 	 * @return void
 	 *
-	 * @throws ReflectionException
+	 * @throws ReflectionException If the reflected class or property does not exist.
 	 */
 	public function test_reads_legacy_cached_hero_item() {
 		$item = [
@@ -147,5 +147,196 @@ class Welcome_Client_Test extends UnitTestCase {
 		$this->assertSame( '2026-12-01 00:00', $banner['end_datetime']->format( 'Y-m-d H:i' ) );
 		$this->assertSame( [ 'Only feature' ], array_column( $client->get_features(), 'title' ) );
 		$this->assertSame( [], $client->get_partners() );
+	}
+
+	/**
+	 * A news list from the feed with an entry that is not a list keeps only the readable entries.
+	 *
+	 * @return void
+	 */
+	public function test_damaged_news_entries_from_the_feed_are_skipped(): void {
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$feed = [ 'hero-item' => [ 'damaged', [ 'name' => 'Kept' ] ] ];
+
+		$respond = static function () use ( $feed ) {
+			return [
+				'headers'  => [],
+				'body'     => wp_json_encode( $feed ),
+				'response' => [
+					'code'    => 200,
+					'message' => 'OK',
+				],
+				'cookies'  => [],
+			];
+		};
+
+		add_filter( 'pre_http_request', $respond );
+		$client = new Welcome_Client();
+		remove_filter( 'pre_http_request', $respond );
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$this->assertSame( [ 'Kept' ], array_column( $client->get_hero_items(), 'name' ) );
+	}
+
+	/**
+	 * Stored welcome data with a banner that is not a list is read as having no banner.
+	 *
+	 * @return void
+	 */
+	public function test_damaged_stored_banner_is_read_as_no_banner(): void {
+		set_transient( 'code_snippets_welcome_data', [ 'banner' => 'damaged' ] );
+
+		$banner = ( new Welcome_Client() )->get_banner();
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$this->assertSame( [], $banner );
+	}
+
+	/**
+	 * Damaged parts of the stored welcome data are read as empty, and damaged banner fields as empty values.
+	 *
+	 * @return void
+	 */
+	public function test_damaged_stored_welcome_data_is_read_as_empty(): void {
+		set_transient(
+			'code_snippets_welcome_data',
+			[
+				'hero-item' => 'damaged',
+				'features'  => 'damaged',
+				'partners'  => 3,
+				'changelog' => 'damaged',
+				'banner'    => [
+					'key'            => [ 'not', 'a', 'key' ],
+					'headline_free'  => [ 'not text' ],
+					'text_free'      => 'Shown text',
+					'start_datetime' => 'not a date',
+				],
+			]
+		);
+
+		$client = new Welcome_Client();
+		$banner = $client->get_banner();
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$this->assertSame( [], $client->get_hero_item() );
+		$this->assertSame( [], $client->get_features() );
+		$this->assertSame( [], $client->get_partners() );
+		$this->assertSame( [], $client->get_changelog() );
+		$this->assertSame( '', $banner['key'] );
+		$this->assertSame( '', $banner['headline_free'] );
+		$this->assertSame( 'Shown text', $banner['text_free'] );
+		$this->assertNull( $banner['start_datetime'] );
+	}
+
+	/**
+	 * The Power up settings are read from the fetched feed, and settings of the wrong type are read as not set.
+	 *
+	 * @return void
+	 */
+	public function test_reads_power_up_settings_from_the_feed(): void {
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$feed = [
+			'power_up' => [
+				'enabled' => 'no',
+				'label'   => 'Boost',
+				'items'   => [
+					[
+						'id'           => 'Pro',
+						'title'        => 'Go Pro',
+						'hidden'       => false,
+						'button_label' => 'Upgrade',
+						'button_url'   => 'https://codesnippets.pro/pricing/',
+						'offer_text'   => '30% off this week',
+						'offer_note'   => 'Ends Sunday.',
+						'offer_ends'   => '2026-12-31T23:59',
+					],
+					[ 'title' => 'No ID' ],
+					'not an item',
+					[
+						'id'     => 'translatewp',
+						'title'  => [ 'not', 'a', 'string' ],
+						'hidden' => true,
+					],
+				],
+			],
+		];
+
+		$respond = static function () use ( $feed ) {
+			return [
+				'headers'  => [],
+				'body'     => wp_json_encode( $feed ),
+				'response' => [
+					'code'    => 200,
+					'message' => 'OK',
+				],
+				'cookies'  => [],
+			];
+		};
+
+		add_filter( 'pre_http_request', $respond );
+		new Welcome_Client();
+		remove_filter( 'pre_http_request', $respond );
+
+		$settings = Welcome_Client::get_power_up();
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$this->assertNull( $settings['enabled'] );
+		$this->assertSame( 'Boost', $settings['label'] );
+		$this->assertSame(
+			[
+				[
+					'id'           => 'pro',
+					'title'        => 'Go Pro',
+					'hidden'       => false,
+					'button_label' => 'Upgrade',
+					'button_url'   => 'https://codesnippets.pro/pricing/',
+					'offer_text'   => '30% off this week',
+					'offer_note'   => 'Ends Sunday.',
+					'offer_ends'   => '2026-12-31T23:59',
+				],
+				[
+					'id'           => 'translatewp',
+					'title'        => '',
+					'hidden'       => true,
+					'button_label' => '',
+					'button_url'   => '',
+					'offer_text'   => '',
+					'offer_note'   => '',
+					'offer_ends'   => '',
+				],
+			],
+			$settings['items']
+		);
+	}
+
+	/**
+	 * Without a cached feed, the Power up panel has no settings from the cloud and nothing is fetched.
+	 *
+	 * @return void
+	 */
+	public function test_power_up_settings_are_empty_without_a_cached_feed(): void {
+		delete_transient( 'code_snippets_welcome_data' );
+
+		$fetched = false;
+		$track = static function ( $response ) use ( &$fetched ) {
+			$fetched = true;
+			return $response;
+		};
+
+		add_filter( 'pre_http_request', $track );
+		$settings = Welcome_Client::get_power_up();
+		remove_filter( 'pre_http_request', $track );
+
+		$this->assertFalse( $fetched );
+		$this->assertSame(
+			[
+				'enabled' => null,
+				'label'   => '',
+				'items'   => [],
+			],
+			$settings
+		);
 	}
 }

@@ -1,5 +1,62 @@
 # Changelog
 
+## [4.2.1] (2026-12-23)
+
+### Added
+* A Power up button at the top right of the Snippets screen for administrators, opening a panel with Connect your AI,
+  Code Snippets Pro and TranslateWP. Its animation can be turned off.
+* Connect your AI: connect Claude, Cursor or ChatGPT to the site through the free YOLO plugin, with steps for
+  downloading, installing and connecting it. Works with YOLO 1.0 or later.
+* Once an AI app is connected, prompts open straight in it, ready to send, with a prompt to fix the last error a snippet
+  caused and a box for your own requests.
+* A list of the changes your AI made, each with its own undo.
+* A preview of the Snippets screen in Spanish, French or German, and one-click install of the free TranslateWP plugin
+  from WordPress.org.
+* Functions for other plugins to list, view, save, activate, deactivate, trash and restore snippets, with the same
+  permission checks as the Snippets screen.
+* A record of which snippet caused the last error on the site, which other plugins can read.
+
+### Changed
+* Redesigned the toolbar at the top of the plugin's screens.
+* Snippets and Community Cloud results can be filtered by type from a menu.
+* The select all checkbox above the snippets list is shown only in card view.
+
+### Fixed
+* Fixed search, bulk actions and pagination above the snippets list staying enabled when there was nothing to use them on.
+* Fixed Snippets not staying highlighted in the toolbar when adding or editing a snippet.
+
+## [4.2.0] (2026-12-07)
+
+### Security
+* Security hardening for how snippet code is shown on the site, for permission checks and for imports. Thanks to Michele
+  Cerreta (Pizero) and dxlerYT for responsibly disclosing these issues.
+
+### Added
+* What's new, Changelog and Resources tabs on the Welcome screen.
+* A Security Scan section in the snippet editor that introduces the Pro scanner.
+
+### Changed
+* Snippet code shown with the source shortcode or block now needs "Show this code publicly" turned on for that snippet.
+* "Evaluate PHP code" and "Evaluate additional shortcode tags" are now settings of each content snippet instead of
+  shortcode attributes. The update sets them from each snippet's code, and a notice lists the snippets to check.
+* More consistent buttons, notices, tooltips and tables across the plugin's screens.
+* Tested up to WordPress 7.2, with better compatibility with the WordPress.org Plugin Check tool.
+
+### Fixed
+* Fixed Save and Activate and Save and Deactivate in Safari, and pressing Enter in the title field deactivating an
+  active snippet.
+* Fixed error checking in the code editor: valid CSS such as `fr` units and `var()` is no longer flagged, and CSS is
+  checked again on WordPress 7.1 and later.
+* Fixed the snippet preview: code overlapping the line numbers, and PHP line numbers not matching the editor.
+* Fixed Complete Uninstall removing shared data while the other edition is still installed, failing when both are
+  deleted together, and leaving network options behind.
+* Fixed multisite: bulk actions on a subsite reaching a network snippet with the same ID, and a snippets table upgrade
+  or the network table not being completed.
+* Fixed the Snippets screen failing to load with damaged welcome data, and the list of plugins to migrate from failing
+  to load on WordPress before 6.8.
+* Fixed content shortcodes on one page showing different copies of a snippet with file-based execution.
+* Fixed the size of the cloud search form, and its search button staying enabled with an empty query.
+
 ## [4.1.1] (2026-11-25)
 
 ### Changed

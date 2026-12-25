@@ -37,6 +37,13 @@ class DB {
 	public string $ms_table;
 
 	/**
+	 * Columns of a snippet table that the plugin writes to.
+	 *
+	 * @var string[]
+	 */
+	private const COLUMNS = [ 'id', 'name', 'description', 'code', 'tags', 'scope', 'condition_id', 'priority', 'active', 'modified', 'revision', 'cloud_id', 'created_by', 'updated_by' ];
+
+	/**
 	 * Class constructor.
 	 */
 	public function __construct() {
@@ -89,7 +96,9 @@ class DB {
 
 		if ( $refresh || ! isset( $checked[ $table_name ] ) ) {
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching, caching is handled through $checked variable.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- Checks whether the plugin's own table exists; no WordPress API does this.
 			$result = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_name ) ) );
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 			$checked[ $table_name ] = $result === $table_name;
 		}
 
@@ -133,6 +142,26 @@ class DB {
 	}
 
 	/**
+	 * Determine whether a snippet table has every column the plugin writes to.
+	 *
+	 * The error wpdb reports belongs to the last query dbDelta() ran, so a column it failed to add earlier is only
+	 * noticed by looking at the table.
+	 *
+	 * @param string $table_name Snippet table name.
+	 *
+	 * @return bool
+	 */
+	private static function has_current_columns( string $table_name ): bool {
+		global $wpdb;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The plugin's own table, named from $wpdb->prefix; no WordPress API lists columns.
+		$columns = $wpdb->get_col( "SHOW COLUMNS FROM `$table_name`" );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+
+		return ! array_diff( self::COLUMNS, $columns );
+	}
+
+	/**
 	 * Create a single snippet table.
 	 *
 	 * @param string $table_name The name of the table to create.
@@ -169,9 +198,30 @@ class DB {
 			) $charset_collate;";
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		dbDelta( $sql );
 
-		$success = empty( $wpdb->last_error );
+		// dbDelta() changes network-wide tables only from the main site, but a missing one can be created from any site.
+		$is_new_table = is_multisite() && ! self::table_exists( $table_name, true );
+		$allow_creation = static function (): bool {
+			return true;
+		};
+
+		if ( $is_new_table ) {
+			add_filter( 'wp_should_upgrade_global_tables', $allow_creation );
+		}
+
+		try {
+			dbDelta( $sql );
+		} finally {
+			if ( $is_new_table ) {
+				remove_filter( 'wp_should_upgrade_global_tables', $allow_creation );
+			}
+		}
+
+		if ( $is_new_table ) {
+			self::table_exists( $table_name, true );
+		}
+
+		$success = empty( $wpdb->last_error ) && self::has_current_columns( $table_name );
 
 		if ( $success ) {
 			do_action( 'code_snippets/create_table', $table_name );
@@ -335,6 +385,7 @@ class DB {
 			? 'AND active=1'
 			: 'AND active <> -1';
 
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The plugin's own table, named from $wpdb->prefix; any values are prepared.
 		$snippets = $wpdb->get_results(
 		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 			$wpdb->prepare(
@@ -347,6 +398,7 @@ class DB {
 			),
 			'ARRAY_A'
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		// Cache the full list of snippets.
 		if ( is_array( $snippets ) ) {

@@ -4,9 +4,10 @@ import { __, sprintf } from '@wordpress/i18n'
 import React, { Fragment } from 'react'
 import { useSnippetsAPI } from '../../../hooks/useSnippetsAPI'
 import { useSnippetsList } from '../../../hooks/useSnippetsList'
+import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
 import { handleUnknownError } from '../../../utils/errors'
 import { isNetworkAdmin } from '../../../utils/screen'
-import { SNIPPET_SCOPE_ICONS, getSnippetDisplayName, getSnippetEditUrl, getSnippetLocation, getSnippetType } from '../../../utils/snippets/snippets'
+import { SNIPPET_SCOPE_ICONS, getSnippetDisplayName, getSnippetEditUrl, getSnippetKey, getSnippetLocation, getSnippetType } from '../../../utils/snippets/snippets'
 import { getRunOnceNonce } from '../../../utils/restAPI'
 import { buildUrl } from '../../../utils/urls'
 import { Badge } from '../../common/Badge'
@@ -62,7 +63,7 @@ const ActivationSwitch: React.FC<ColumnProps> = ({ snippet }) => {
 
 	return (
 		<input
-			id={`snippet-${snippet.id}-switch`}
+			id={`snippet-${getSnippetKey(snippet)}-switch`}
 			type="checkbox"
 			role="switch"
 			checked={snippet.active}
@@ -115,22 +116,51 @@ export const SnippetExtraIcons: React.FC<ColumnProps> = ({ snippet }) =>
 			</Tooltip>)}
 	</div>
 
-export const SnippetName: React.FC<ColumnProps> = ({ snippet }) =>
-	<span className="snippet-name-group">
-		{!snippet.trashed && (isNetworkAdmin() || !snippet.network || window.CODE_SNIPPETS_MANAGE?.hasNetworkCap)
-			? <a
-				href={getSnippetEditUrl(snippet)}
-				className="snippet-name"
-				title={getSnippetDisplayName(snippet)}
-			>
-				{getSnippetDisplayName(snippet)}
-			</a>
-			: <span className="snippet-name" title={getSnippetDisplayName(snippet)}>
-				{getSnippetDisplayName(snippet)}
-			</span>}
+export const SnippetName: React.FC<ColumnProps> = ({ snippet }) => {
+	const { translate } = useTranslationPreview('names')
+	const name = translate(getSnippetDisplayName(snippet))
 
-		{snippet.shared_network && <span className="badge">{__('Shared on Network', 'code-snippets')}</span>}
-	</span>
+	return (
+		<span className="snippet-name-group">
+			{!snippet.trashed && (isNetworkAdmin() || !snippet.network || window.CODE_SNIPPETS_MANAGE?.hasNetworkCap)
+				? <a
+					href={getSnippetEditUrl(snippet)}
+					className="snippet-name"
+					title={name}
+				>
+					{name}
+				</a>
+				: <span className="snippet-name" title={name}>
+					{name}
+				</span>}
+
+			{snippet.shared_network && <span className="badge">{__('Shared on Network', 'code-snippets')}</span>}
+		</span>
+	)
+}
+
+export const SnippetDescription: React.FC<ColumnProps> = ({ snippet }) => {
+	const { language, translate } = useTranslationPreview('descriptions')
+	const description = snippet.desc
+
+	if ('en' !== language && description) {
+		const paragraphs = description.replace(/<\/?p>/gu, '\n').trim().split(/\n+/u)
+		// Older sample snippets have two periods at the end of the shortcode description.
+		const originals = paragraphs.map(text => text.replace(/page\.\.$/u, 'page.'))
+		const translated = originals.map(text => translate(text))
+
+		if (translated.every((text, index) => text !== originals[index])) {
+			return <div className="snippet-description-content" lang={language}>{translated.join(' ')}</div>
+		}
+	}
+
+	return <div className="snippet-description-content"><RawHTML>{description}</RawHTML></div>
+}
+
+const ColumnTitle: React.FC<{ label: string }> = ({ label }) => {
+	const { translate } = useTranslationPreview()
+	return <>{translate(label)}</>
+}
 
 const NameColumn: React.FC<ColumnProps> = ({ snippet }) =>
 	<>
@@ -226,20 +256,20 @@ const baseTableColumns: ListTableColumn<Snippet>[] = [
 	},
 	{
 		id: 'id',
-		title: __('ID', 'code-snippets'),
+		title: <ColumnTitle label={__('ID', 'code-snippets')} />,
 		sortedValue: snippet => snippet.id,
 		render: snippet => snippet.id
 	},
 	{
 		id: 'name',
-		title: __('Name', 'code-snippets'),
+		title: <ColumnTitle label={__('Name', 'code-snippets')} />,
 		isPrimary: true,
 		sortedValue: snippet => getSnippetDisplayName(snippet).toLowerCase(),
 		render: snippet => <NameColumn snippet={snippet} />
 	},
 	{
 		id: 'type',
-		title: __('Type', 'code-snippets'),
+		title: <ColumnTitle label={__('Type', 'code-snippets')} />,
 		sortedValue: snippet => getSnippetType(snippet),
 		render: snippet => <TypeColumn snippet={snippet} />
 	},
@@ -251,29 +281,29 @@ const baseTableColumns: ListTableColumn<Snippet>[] = [
 	},
 	{
 		id: 'desc',
-		title: __('Description', 'code-snippets'),
-		render: snippet => <div className="snippet-description-content"><RawHTML>{snippet.desc}</RawHTML></div>
+		title: <ColumnTitle label={__('Description', 'code-snippets')} />,
+		render: snippet => <SnippetDescription snippet={snippet} />
 	},
 	{
 		id: 'tags',
-		title: __('Tags', 'code-snippets'),
+		title: <ColumnTitle label={__('Tags', 'code-snippets')} />,
 		render: snippet => <TagsColumn snippet={snippet} />
 	},
 	{
 		id: 'date',
-		title: __('Modified', 'code-snippets'),
+		title: <ColumnTitle label={__('Modified', 'code-snippets')} />,
 		sortedValue: snippet => snippet.modified ? new Date(snippet.modified).toISOString() : '',
 		render: snippet => <DateColumn snippet={snippet} />
 	},
 	{
 		id: 'priority',
-		title: __('Priority', 'code-snippets'),
+		title: <ColumnTitle label={__('Priority', 'code-snippets')} />,
 		sortedValue: snippet => snippet.priority,
 		render: snippet => <SnippetPriorityInput snippet={snippet} />
 	},
 	{
 		id: 'author',
-		title: __('Author', 'code-snippets'),
+		title: <ColumnTitle label={__('Author', 'code-snippets')} />,
 		sortedValue: snippet => getAuthorDisplayName(snippet).toLowerCase(),
 		render: snippet => <AuthorColumn snippet={snippet} />
 	}

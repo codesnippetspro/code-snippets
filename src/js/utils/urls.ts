@@ -2,6 +2,22 @@ import { addQueryArgs } from '@wordpress/url'
 
 export type UrlQueryArgs = Record<string, boolean | number | string | undefined | null>
 
+/**
+ * Return an address only when it is a full http or https URL, for links and images built from fetched content.
+ */
+export const webUrl = (url: unknown): string | undefined => {
+	if ('string' !== typeof url) {
+		return undefined
+	}
+
+	try {
+		const { protocol } = new URL(url.trim())
+		return 'http:' === protocol || 'https:' === protocol ? url.trim() : undefined
+	} catch {
+		return undefined
+	}
+}
+
 export const fetchQueryParam = (name: string): string | undefined => {
 	const urlParams = new URLSearchParams(window.location.search)
 	return urlParams.get(name) ?? undefined
