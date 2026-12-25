@@ -1,5 +1,6 @@
 import { __ } from '@wordpress/i18n'
 import '../../entries/editor'
+import { getCodeEditorSettings } from '../../utils/editor'
 
 const parseSelect = (select: HTMLSelectElement) => select.options[select.selectedIndex].value
 const parseCheckbox = (checkbox: HTMLInputElement) => checkbox.checked
@@ -10,7 +11,7 @@ const initialiseCodeMirror = () => {
 	const textarea = document.getElementById('code_snippets_editor_preview')
 
 	if (textarea && codeEditor) {
-		window.code_snippets_editor_preview = codeEditor.initialize(textarea)
+		window.code_snippets_editor_preview = codeEditor.initialize(textarea, getCodeEditorSettings(codeEditor))
 
 		// CodeMirror's own input is unlabelled; name it so the preview reads as what it is.
 		window.code_snippets_editor_preview.codemirror.getInputField().setAttribute('aria-label', __('Code editor preview', 'code-snippets'))

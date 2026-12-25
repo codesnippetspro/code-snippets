@@ -1,6 +1,10 @@
 .cloud-create-modal {
 	.components-modal__content {
 		min-inline-size: 550px;
+
+		@media (width <= 600px) {
+			min-inline-size: auto;
+		}
 	}
 
 	.banner {
