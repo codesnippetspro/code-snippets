@@ -214,7 +214,7 @@ final class Search_Index {
 	public function get_welcome_entries(): array {
 		$welcome_url         = code_snippets()->get_menu_url( 'welcome', $this->url_context );
 		$changelog_url       = add_query_arg( 'tab', 'changelog', $welcome_url );
-		$resources_url       = add_query_arg( 'tab', 'resources', $welcome_url );
+		$whats_new_url       = add_query_arg( 'tab', 'whats-new', $welcome_url );
 		$welcome_label       = __( 'Welcome', 'code-snippets' );
 		$whats_new_path      = self::build_path( $welcome_label, __( "What's new", 'code-snippets' ) );
 		$getting_started_path = self::build_path( $welcome_label, __( 'Getting started', 'code-snippets' ) );
@@ -233,7 +233,7 @@ final class Search_Index {
 				'type'        => 'guide',
 				'title'       => __( 'Helpful articles', 'code-snippets' ),
 				'description' => __( 'Guides and tutorials for getting started with snippets.', 'code-snippets' ),
-				'url'         => $resources_url . '#helpful-articles',
+				'url'         => $whats_new_url . '#helpful-articles',
 				'path'        => $getting_started_path,
 			],
 			[
@@ -241,7 +241,7 @@ final class Search_Index {
 				'type'        => 'guide',
 				'title'       => __( 'Exclusive deals from our partners', 'code-snippets' ),
 				'description' => __( 'Offers on other WordPress products from Code Snippets partners.', 'code-snippets' ),
-				'url'         => $resources_url . '#partner-deals',
+				'url'         => $whats_new_url . '#partner-deals',
 				'path'        => self::build_path( $welcome_label, __( 'Partners', 'code-snippets' ) ),
 			],
 		];
@@ -275,7 +275,7 @@ final class Search_Index {
 				'type'        => 'guide',
 				'title'       => Search_Query::plain_text( (string) $article['title'] ),
 				'description' => Search_Query::plain_text( is_scalar( $article['description'] ?? null ) ? (string) $article['description'] : '' ),
-				'url'         => $resources_url . '#helpful-articles',
+				'url'         => $whats_new_url . '#helpful-articles',
 				'path'        => $getting_started_path,
 			];
 		}

@@ -11,7 +11,7 @@ import type { SubnavTab } from '../common/SubnavTabs'
 const DATA = window.CODE_SNIPPETS_WELCOME
 const TAB_QUERY_PARAM = 'tab'
 
-type WelcomeTabName = 'whats-new' | 'changelog' | 'resources'
+type WelcomeTabName = 'whats-new' | 'changelog'
 
 const TABS: SubnavTab<WelcomeTabName>[] = [
 	{
@@ -21,18 +21,14 @@ const TABS: SubnavTab<WelcomeTabName>[] = [
 	{
 		name: 'changelog',
 		label: __('Changelog', 'code-snippets')
-	},
-	{
-		name: 'resources',
-		label: __('Resources', 'code-snippets')
 	}
 ]
 
-const WhatsNew = () => {
+const NewsCards = () => {
 	const [loadedImages, setLoadedImages] = useState<string[]>([])
 
 	return (
-		<>
+		<div className="code-snippets-updates">
 			{DATA?.hero.map(({ name, follow_url, image_url }) => (
 				<div key={follow_url} className="code-snippets-card code-snippets-news-item">
 					<figure>
@@ -44,7 +40,7 @@ const WhatsNew = () => {
 						/>
 					</figure>
 					<div className="code-snippets-header-wrapper">
-						<h2>{name}</h2>
+						<h3>{name}</h3>
 						<a
 							className="button button-primary button-large"
 							href={webUrl(follow_url)}
@@ -59,7 +55,7 @@ const WhatsNew = () => {
 					</div>
 				</div>
 			))}
-		</>
+		</div>
 	)
 }
 
@@ -150,21 +146,17 @@ export const WelcomeMenu = () => {
 
 			<div className="code-snippets-welcome">
 				{'whats-new' === currentTab.name && (
-					<div className="code-snippets-welcome-panel code-snippets-updates whats-new-panel">
-						<WhatsNew />
+					<div className="code-snippets-welcome-panel whats-new-panel">
+						<h2>{__('Updates', 'code-snippets')}</h2>
+						<NewsCards />
+						{DATA?.features && <Articles articles={DATA.features} />}
+						{DATA?.partners && <Partners partners={DATA.partners} />}
 					</div>
 				)}
 
 				{'changelog' === currentTab.name && (
 					<div className="code-snippets-welcome-panel changelog-panel">
 						<Changelog />
-					</div>
-				)}
-
-				{'resources' === currentTab.name && (
-					<div className="code-snippets-welcome-panel resources-panel">
-						{DATA?.features && <Articles articles={DATA.features} />}
-						{DATA?.partners && <Partners partners={DATA.partners} />}
 					</div>
 				)}
 			</div>

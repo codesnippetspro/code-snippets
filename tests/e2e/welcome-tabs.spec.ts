@@ -17,7 +17,7 @@ test('switches between one URL-addressable panel at a time', async ({ page }) =>
 	await page.goto(URLS.WELCOME_ADMIN)
 
 	const navigation = page.getByRole('navigation', { name: 'Welcome sections' })
-	await expect(navigation.getByRole('button')).toHaveText(["What's new", 'Changelog', 'Resources'])
+	await expect(navigation.getByRole('button')).toHaveText(["What's new", 'Changelog'])
 	await expect(page.locator('.code-snippets-welcome')).toHaveCSS('max-inline-size', '1400px')
 	expect(await navigation.locator('ul').evaluate(element => getComputedStyle(element).display)).toBe('flex')
 	await expectCurrentPanel(page, "What's new", 'whats-new')
@@ -26,11 +26,6 @@ test('switches between one URL-addressable panel at a time', async ({ page }) =>
 	await expect(page).toHaveURL(/[?&]tab=changelog(?:&|$)/)
 	expectTabParam(page, 'changelog')
 	await expectCurrentPanel(page, 'Changelog', 'changelog')
-
-	await navigation.getByRole('button', { name: 'Resources' }).click()
-	await expect(page).toHaveURL(/[?&]tab=resources(?:&|$)/)
-	expectTabParam(page, 'resources')
-	await expectCurrentPanel(page, 'Resources', 'resources')
 
 	await navigation.getByRole('button', { name: "What's new" }).click()
 	await expect(page).toHaveURL(/[?&]tab=whats-new(?:&|$)/)
@@ -41,9 +36,9 @@ test('switches between one URL-addressable panel at a time', async ({ page }) =>
 for (const { tab, label, panel } of [
 	{ tab: 'whats-new', label: "What's new", panel: 'whats-new' },
 	{ tab: 'changelog', label: 'Changelog', panel: 'changelog' },
-	{ tab: 'resources', label: 'Resources', panel: 'resources' }
+	{ tab: 'resources', label: "What's new", panel: 'whats-new' }
 ]) {
-	test(`opens the ${tab} panel from its URL`, async ({ page }) => {
+	test(`opens ${label} for tab=${tab}`, async ({ page }) => {
 		await page.goto(`${URLS.WELCOME_ADMIN}&tab=${tab}`)
 
 		await expectCurrentPanel(page, label, panel)
@@ -105,6 +100,8 @@ test('renders news items as separate cards in three columns', async ({ page }) =
 				if (value) {
 					welcomeData = {
 						...value,
+						features: [{ title: 'Example guide', follow_url: 'https://example.com/guide', image_url: '/guide.png' }],
+						partners: [{ title: 'Example partner', follow_url: 'https://example.com/partner', image_url: '/partner.png' }],
 						hero: ['First', 'Second', 'Third'].map(name => ({
 							name,
 							follow_url: `https://example.com/${name}`,
@@ -117,9 +114,16 @@ test('renders news items as separate cards in three columns', async ({ page }) =
 	})
 	await page.goto(URLS.WELCOME_ADMIN)
 
-	const cards = page.locator('.whats-new-panel > .code-snippets-card')
+	const cards = page.locator('.code-snippets-updates > .code-snippets-card')
 	await expect(cards).toHaveCount(3)
-	await expect(cards.getByRole('heading', { level: 2 })).toHaveText(['First', 'Second', 'Third'])
+	const panel = page.locator('.whats-new-panel')
+	await expect(panel.getByRole('heading', { level: 2 })).toHaveText([
+		'Updates', 'Helpful articles', 'Exclusive deals from our partners'
+	])
+	await expect(panel.getByRole('heading', { level: 3 })).toHaveText([
+		'First', 'Second', 'Third', 'Example guide', 'Example partner'
+	])
+
 	const boxes = await cards.evaluateAll(elements => elements.map(element => {
 		const { x, y, width } = element.getBoundingClientRect()
 		return { x, y, width }

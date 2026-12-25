@@ -357,12 +357,12 @@ class Universal_Search_Test extends AdminUnitTestCase {
 
 		$this->assertNotEmpty( $articles );
 		$this->assertSame( 'guide', $articles[0]['type'] );
-		$this->assertStringContainsString( 'tab=resources', $articles[0]['url'] );
+		$this->assertStringContainsString( 'tab=whats-new', $articles[0]['url'] );
 		$this->assertStringEndsWith( '#helpful-articles', $articles[0]['url'] );
 
 		$this->assertNotEmpty( $partners );
 		$this->assertSame( 'guide', $partners[0]['type'] );
-		$this->assertStringContainsString( 'tab=resources', $partners[0]['url'] );
+		$this->assertStringContainsString( 'tab=whats-new', $partners[0]['url'] );
 		$this->assertStringEndsWith( '#partner-deals', $partners[0]['url'] );
 	}
 
