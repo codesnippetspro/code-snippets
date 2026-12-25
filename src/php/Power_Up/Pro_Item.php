@@ -43,6 +43,15 @@ class Pro_Item extends Power_Up_Item {
 	}
 
 	/**
+	 * One line under the heading's title.
+	 *
+	 * @return string
+	 */
+	public function get_tagline(): string {
+		return __( 'Try AI Agent, CSS, Conditions and more', 'code-snippets' );
+	}
+
+	/**
 	 * Sort order in the panel.
 	 *
 	 * @return int

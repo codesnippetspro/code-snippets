@@ -50,6 +50,15 @@ abstract class Power_Up_Item {
 	abstract public function get_status(): array;
 
 	/**
+	 * One line under the heading's title that says what the item does, or empty for none.
+	 *
+	 * @return string
+	 */
+	public function get_tagline(): string {
+		return '';
+	}
+
+	/**
 	 * The item's main link button, whose text and address the Code Snippets cloud can change, or null for none.
 	 *
 	 * @return array{label: string, url: string}|null
@@ -107,6 +116,7 @@ abstract class Power_Up_Item {
 		return [
 			'id'       => $this->get_id(),
 			'title'    => $this->get_title(),
+			'tagline'  => $this->get_tagline(),
 			'status'   => $this->get_status(),
 			'button'   => $this->get_button(),
 			'iconUrl'  => esc_url_raw( $this->get_icon_url() ),

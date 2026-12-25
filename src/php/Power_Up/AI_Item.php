@@ -48,6 +48,15 @@ class AI_Item extends Power_Up_Item {
 	}
 
 	/**
+	 * One line under the heading's title.
+	 *
+	 * @return string
+	 */
+	public function get_tagline(): string {
+		return __( 'Connect Claude or ChatGPT', 'code-snippets' );
+	}
+
+	/**
 	 * Sort order in the panel.
 	 *
 	 * @return int
