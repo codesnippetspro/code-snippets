@@ -96,19 +96,30 @@ const status = (baseURL: string, {
 	}
 })
 
+// The panel opens on its first item, so Connect your AI is expanded before its steps are read.
+const showConnectAi = async (page: Page) => {
+	const heading = page.getByRole('dialog', { name: 'Power-ups' }).getByRole('button', { name: /^Connect your AI/ })
+
+	await expect(heading).toBeVisible()
+	if ('true' !== await heading.getAttribute('aria-expanded')) {
+		await heading.click()
+	}
+	await expect(heading).toHaveAttribute('aria-expanded', 'true')
+}
+
 const openSidebar = async (page: Page, baseURL: string, options: StatusOptions = {}) => {
 	await page.route(STATUS_ROUTE, route => route.fulfill({ json: status(baseURL, options) }))
 	await page.route(LAST_CRASH_ROUTE, route => route.fulfill({ json: status(baseURL, { ...options, withCrash: false }) }))
 
 	await page.goto(URLS.SNIPPETS_ADMIN)
 	await page.getByRole('button', { name: 'Power up', exact: true }).click()
-	await expect(page.getByRole('dialog', { name: 'Power up this site' })).toBeVisible()
+	await showConnectAi(page)
 }
 
 const reopenSidebar = async (page: Page) => {
 	await page.reload()
 	await page.getByRole('button', { name: 'Power up', exact: true }).click()
-	await expect(page.getByRole('dialog', { name: 'Power up this site' })).toBeVisible()
+	await showConnectAi(page)
 }
 
 const chooseApp = async (page: Page, name: string) => {
@@ -259,7 +270,7 @@ test.describe('Connect your AI prompts', () => {
 			// Escape closes only the list, not the sidebar.
 			await page.keyboard.press('Escape')
 			await expect(menu).toHaveCount(0)
-			await expect(page.getByRole('dialog', { name: 'Power up this site' })).toBeVisible()
+			await expect(page.getByRole('dialog', { name: 'Power-ups' })).toBeVisible()
 		}
 	})
 
@@ -271,7 +282,7 @@ test.describe('Connect your AI prompts', () => {
 
 		await page.getByRole('heading', { name: 'Fix the last error' }).click()
 		await expect(page.getByRole('menu')).toHaveCount(0)
-		await expect(page.getByRole('dialog', { name: 'Power up this site' })).toBeVisible()
+		await expect(page.getByRole('dialog', { name: 'Power-ups' })).toBeVisible()
 	})
 
 	test('keeps text from the site inside its quotes', async ({ page, baseURL }) => {
@@ -499,7 +510,7 @@ test.describe('Installing YOLO', () => {
 	const DOWNLOAD_URL = 'https://yolo-plugin.cloud/download/yolo'
 
 	const link = (page: Page, name: string) =>
-		page.getByRole('dialog', { name: 'Power up this site' }).getByRole('link', { name: new RegExp(`^${name}`) })
+		page.getByRole('dialog', { name: 'Power-ups' }).getByRole('link', { name: new RegExp(`^${name}`) })
 
 	test.beforeEach(async ({ page, context }) => {
 		await context.route(DOWNLOAD_URL, route => route.fulfill({
@@ -554,6 +565,7 @@ test.describe('Installing YOLO', () => {
 		await page.route(STATUS_ROUTE, route => route.fulfill({ json: { ...data, urls: { ...data.urls, upload: '' } } }))
 		await page.goto(URLS.SNIPPETS_ADMIN)
 		await page.getByRole('button', { name: 'Power up', exact: true }).click()
+		await showConnectAi(page)
 
 		await expect(page.getByText('Plugins can’t be uploaded from your account on this site.')).toBeVisible()
 		await expect(link(page, 'Download YOLO')).toHaveCount(0)

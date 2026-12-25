@@ -39,7 +39,16 @@ class Pro_Item extends Power_Up_Item {
 	 * @return string
 	 */
 	public function get_title(): string {
-		return __( 'Code Snippets Pro', 'code-snippets' );
+		return __( 'Do more with snippets', 'code-snippets' );
+	}
+
+	/**
+	 * One line under the heading's title.
+	 *
+	 * @return string
+	 */
+	public function get_tagline(): string {
+		return __( 'Try AI Agent, CSS, Conditions and more', 'code-snippets' );
 	}
 
 	/**
@@ -48,7 +57,7 @@ class Pro_Item extends Power_Up_Item {
 	 * @return int
 	 */
 	public function get_priority(): int {
-		return 20;
+		return 10;
 	}
 
 	/**

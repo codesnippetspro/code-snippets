@@ -206,7 +206,7 @@
 	block-size: 100%;
 	max-block-size: 100%;
 	border-radius: 0;
-	background: linear-gradient(160deg, #fff 0%, var(--cs-yolo-surface) 45%, #eef3fb 100%);
+	background: #f4f6f6;
 	box-shadow: -12px 0 40px rgb(8 15 53 / 18%);
 	animation: cs-connect-ai-slide-in 0.22s ease-out;
 
@@ -286,6 +286,19 @@
 /* Panel */
 
 .cs-power-up {
+	--cs-power-up-green: #006b70;
+	--cs-power-up-green-dark: #00575b;
+	--cs-power-up-green-soft: #e1f4f2;
+	--cs-power-up-coral: #d46f4d;
+	--cs-power-up-coral-dark: #a94829;
+	--cs-power-up-coral-soft: #ffeee4;
+	--cs-power-up-line: #d3e4e6;
+	--cs-power-up-body: #eaf6f4;
+
+	// The panel's switches and focus rings follow its brand green.
+	--cs-color-accent: var(--cs-power-up-green);
+	--cs-power-up-mono: ui-monospace, sfmono-regular, menlo, consolas, monospace;
+
 	display: flex;
 	flex: 1 1 auto;
 	flex-direction: column;
@@ -303,51 +316,61 @@
 		font-family: var(--cs-yolo-font);
 		color: var(--cs-yolo-ink);
 	}
+
+	p {
+		margin: 0;
+	}
 }
 
 .cs-power-up__header {
 	display: flex;
 	flex: none;
-	align-items: center;
-	gap: 8px;
-	padding-block: 8px;
-	padding-inline: 26px 12px;
-	border-block-end: 1px solid var(--cs-yolo-line);
+	align-items: flex-start;
+	gap: 10px;
+	padding-block: 18px 14px;
+	padding-inline: 18px 10px;
+}
+
+.cs-power-up__bolt {
+	display: inline-flex;
+	flex: none;
+	margin-block-start: 2px;
+	color: var(--cs-power-up-coral);
+}
+
+.cs-power-up__heading {
+	flex: 1 1 auto;
+	min-inline-size: 0;
 }
 
 .cs-power-up .cs-power-up__title {
-	font-size: 15px;
+	font-size: 26px;
 	font-weight: 800;
-	letter-spacing: -0.015em;
+	letter-spacing: -0.03em;
+	line-height: 1.15;
 }
 
-.cs-power-up__animate {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	margin-inline-start: auto;
-	font-size: 13px;
-	font-weight: 500;
+.cs-power-up__subtitle {
 	color: var(--cs-yolo-muted);
-	cursor: pointer;
+	font-size: 14px;
 }
 
-.cs-power-up__close {
+.cs-power-up__icon-button {
 	display: inline-flex;
+	flex: none;
 	align-items: center;
 	justify-content: center;
-	inline-size: 28px;
-	block-size: 28px;
+	inline-size: 36px;
+	block-size: 36px;
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
 	background: transparent;
-	color: var(--cs-yolo-muted);
+	color: var(--cs-yolo-ink);
 	cursor: pointer;
 
 	&:hover {
 		background: rgb(8 15 53 / 6%);
-		color: var(--cs-yolo-ink);
 	}
 
 	&:focus-visible {
@@ -355,60 +378,131 @@
 	}
 }
 
-// The items, in registry order. Every heading keeps its row however short the panel is; the open body takes the rest.
+.cs-power-up__footer {
+	display: flex;
+	flex: none;
+	justify-content: flex-end;
+	padding-block: 10px 14px;
+	padding-inline: 18px;
+	border-block-start: 1px solid var(--cs-power-up-line);
+}
+
+.cs-power-up__animate {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--cs-yolo-ink);
+	cursor: pointer;
+}
+
+// The cards, in registry order. The open card takes the height the others leave, and scrolls its own body; on a very
+// short screen the whole stack scrolls instead.
 .cs-power-up__items {
 	display: flex;
 	flex: 1 1 auto;
 	flex-direction: column;
+	gap: 12px;
 	min-block-size: 0;
-}
-
-// A closed body has no height. Opening an item grows its body while the open one shrinks, so the new item slides up
-// and open; a closing body stays visible until it has slid shut, then leaves the tab order.
-.cs-power-up__body {
-	flex: 0 1 0;
-	min-block-size: 0;
+	padding-block: 0 12px;
+	padding-inline: 10px;
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	visibility: hidden;
-	transition: flex-grow 0.3s ease, visibility 0s linear 0.3s;
+}
 
+/* Cards */
+
+.cs-power-up-card {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	border: 1px solid var(--cs-power-up-line);
+	border-radius: var(--cs-yolo-card-radius);
+	background: linear-gradient(#fff, #f6f8fc);
+	box-shadow: 0 1px 2px rgb(8 15 53 / 4%);
+	overflow: hidden;
+	transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+
+	&:not(&--open):hover {
+		border-color: #a9d3d3;
+		box-shadow: 0 6px 18px rgb(8 15 53 / 8%);
+		transform: translateY(-1px);
+	}
+
+	// A soft green edge and glow, rather than a heavy border, marks the open card.
 	&--open {
-		flex-grow: 1;
-		visibility: visible;
-		transition: flex-grow 0.3s ease, visibility 0s;
+		flex: 1 1 0;
+		min-block-size: 300px;
+		border-color: rgb(0 107 112 / 30%);
+		background: #fff;
+		box-shadow: 0 0 0 4px rgb(0 107 112 / 7%), 0 14px 36px rgb(0 107 112 / 16%);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		transition: none;
 
-		&--open {
-			transition: none;
+		&:not(&--open):hover {
+			transform: none;
 		}
 	}
 }
 
-/* Item headings */
+.cs-power-up__body {
+	display: none;
+
+	// Tinted apart from the sidebar and the white heading above it.
+	&--open {
+		display: block;
+		flex: 1 1 0;
+		border-block-start: 1px solid var(--cs-power-up-line);
+		background: var(--cs-power-up-body);
+		min-block-size: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		animation: cs-power-up-body-in 0.25s ease-out;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&--open {
+			animation: none;
+		}
+	}
+}
+
+@keyframes cs-power-up-body-in {
+	from {
+		transform: translateY(8px);
+		opacity: 0;
+	}
+
+	to {
+		transform: none;
+		opacity: 1;
+	}
+}
+
+// The YOLO card's edge glows in YOLO's sky blue, to sit with its body.
+.cs-power-up-card--ai.cs-power-up-card--open {
+	border-color: rgb(87 169 253 / 45%);
+	box-shadow: 0 0 0 4px rgb(87 169 253 / 10%), 0 14px 36px rgb(18 58 138 / 14%);
+}
+
+/* Card headings */
 
 .cs-power-up .cs-power-up-heading {
 	flex: none;
-	border-block-end: 1px solid var(--cs-yolo-line);
-	background: #fff;
 	font-size: inherit;
-}
-
-// A collapsed heading below the open item's body is set off from it.
-.cs-power-up .cs-power-up__body--open + .cs-power-up-heading {
-	border-block-start: 1px solid var(--cs-yolo-line);
 }
 
 .cs-power-up-heading__button {
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: 14px;
 	inline-size: 100%;
+	min-block-size: 80px;
 	padding-block: 14px;
-	padding-inline: 26px 20px;
+	padding-inline: 20px 16px;
 	border: 0;
 	background: transparent;
 	font-family: inherit;
@@ -417,13 +511,40 @@
 	color: inherit;
 	cursor: pointer;
 
-	&:focus-visible {
-		outline: 2px solid var(--cs-color-accent);
-		outline-offset: -2px;
+	.cs-power-up-heading--open & {
+		min-block-size: 0;
+		padding-block: 16px 12px;
 	}
 
-	.cs-power-up-heading:not(.cs-power-up-heading--open) &:hover {
-		background: var(--cs-yolo-surface);
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: -4px;
+		border-radius: var(--cs-yolo-card-radius);
+	}
+}
+
+// Only the open card shows its mark beside the title; the collapsed ones show their picture at the end instead.
+.cs-power-up-heading__icon {
+	display: none;
+	flex: none;
+
+	.cs-power-up-heading--open & {
+		display: inline-flex;
+	}
+
+	&--pro {
+		align-items: center;
+		justify-content: center;
+		inline-size: 40px;
+		block-size: 40px;
+		border-radius: 10px;
+		background: var(--cs-power-up-coral-soft);
+		color: var(--cs-power-up-coral);
+
+		svg {
+			inline-size: 22px;
+			block-size: 22px;
+		}
 	}
 }
 
@@ -431,29 +552,53 @@
 	display: flex;
 	flex: 1 1 auto;
 	flex-direction: column;
+	gap: 2px;
 	min-inline-size: 0;
 }
 
+.cs-power-up-heading__title-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+}
+
 .cs-power-up-heading__title {
-	font-size: 16px;
+	font-size: 19px;
 	font-weight: 800;
-	letter-spacing: -0.015em;
+	letter-spacing: -0.025em;
+	line-height: 1.25;
+
+	.cs-power-up-heading--open & {
+		font-size: 22px;
+	}
+}
+
+.cs-power-up-heading__tagline {
+	color: var(--cs-yolo-muted);
+	font-size: 14px;
+	font-weight: 500;
 }
 
 .cs-power-up-heading__status {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	font-size: 13px;
-	font-weight: 500;
+	padding-block: 2px;
+	padding-inline: 8px;
+	border-radius: 999px;
+	background: #f1f3f8;
+	font-size: 12px;
+	font-weight: 600;
 	color: var(--cs-yolo-muted);
+	white-space: nowrap;
 }
 
 // Orange until the product is installed and set up, then green.
 .cs-power-up-heading__dot {
 	flex: none;
-	inline-size: 8px;
-	block-size: 8px;
+	inline-size: 7px;
+	block-size: 7px;
 	border-radius: 50%;
 	background: var(--cs-yolo-orange);
 
@@ -463,315 +608,114 @@
 }
 
 .cs-power-up-heading__indicator {
+	display: inline-flex;
 	flex: none;
-	color: var(--cs-yolo-muted);
+	align-items: center;
+	justify-content: center;
+	inline-size: 34px;
+	block-size: 34px;
+	border-radius: 50%;
+	background: var(--cs-power-up-green-soft);
+	color: var(--cs-power-up-green);
+	transition: transform 0.2s ease;
+
+	.cs-power-up-heading--open & {
+		transform: rotate(180deg);
+	}
+}
+
+/* Card pictures */
+
+.cs-power-up-art {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+
+	.cs-power-up-heading--open & {
+		display: none;
+	}
+
+	@media (width <= 420px) {
+		display: none;
+	}
+}
+
+.cs-power-up-art__card {
+	display: inline-flex;
+	padding-block: 9px;
+	padding-inline: 10px;
+	border-radius: 14px;
+	background: #fff;
+	box-shadow: 0 6px 18px rgb(8 15 53 / 14%);
+	transform: rotate(-4deg);
+
+	.cs-power-up-mark {
+		inline-size: 30px;
+		block-size: 30px;
+	}
+}
+
+.cs-power-up-art__tile {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 42px;
+	block-size: 42px;
+	border-radius: 11px;
+	background: #fff;
+	box-shadow: 0 6px 16px rgb(8 15 53 / 14%);
+	font-size: 13px;
+	font-weight: 800;
+	color: var(--cs-yolo-ink);
+	transform: rotate(-5deg);
+
+	&--target {
+		background: var(--cs-power-up-green);
+		color: #fff;
+		transform: rotate(5deg);
+	}
+
+	&--code {
+		background: var(--cs-power-up-coral-soft);
+		color: var(--cs-power-up-coral);
+
+		svg {
+			inline-size: 22px;
+			block-size: 22px;
+		}
+	}
+
+	&--css {
+		margin-inline-start: -8px;
+		background: var(--cs-power-up-green);
+		color: #fff;
+		font-size: 11px;
+		transform: rotate(6deg);
+	}
+}
+
+.cs-power-up-art__arrow {
+	margin-inline: 6px;
+	font-size: 18px;
+	font-weight: 800;
+	color: var(--cs-power-up-green);
+
+	[dir='rtl'] & {
+		transform: scaleX(-1);
+	}
 }
 
 /* Item bodies */
 
-// Solid, so the white step cards stand out from it.
-.cs-power-up__body--ai {
-	background: #eef3fb;
+// YOLO's own sky: a cyan glow at the top corner and a blue one at the bottom, over a pale blue, as on yolo.rocks.
+.cs-power-up__body--ai.cs-power-up__body--open {
+	background:
+		radial-gradient(60% 45% at 100% 0%, rgb(86 206 254 / 40%), transparent 70%),
+		radial-gradient(55% 40% at 0% 100%, rgb(87 169 253 / 28%), transparent 70%),
+		linear-gradient(165deg, #f5faff 0%, #e8f4fe 55%, #dcecfd 100%);
 }
 
-.cs-connect-ai.cs-twp {
-	--cs-twp-blue: #1b389c;
-	--cs-twp-ink: #101f4d;
-
-	gap: 16px;
-	box-sizing: border-box;
-	min-block-size: 100%;
-	background: linear-gradient(#fff7eb, #fffdf8 75%);
-	color: var(--cs-twp-ink);
-
-	.cs-twp__heading {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-
-		span {
-			color: var(--cs-twp-blue);
-			font: 600 12px monospace;
-			letter-spacing: 0.1em;
-			text-transform: uppercase;
-		}
-
-		h4 {
-			margin-block-start: 8px;
-			max-inline-size: 7em;
-			color: var(--cs-twp-ink);
-			font-size: clamp(28px, 7vw, 38px);
-			font-weight: 800;
-			letter-spacing: -0.04em;
-			line-height: 1.05;
-		}
-
-		img {
-			inline-size: 26%;
-		}
-	}
-
-	.cs-twp__card {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 16px;
-		padding: 20px;
-		border: 1px solid #e8d9c4;
-		border-radius: var(--cs-yolo-card-radius);
-		box-shadow: 0 4px 0 #f6ead9;
-		background: #fff;
-
-		label {
-			font-weight: 600;
-		}
-
-		select {
-			display: block;
-			margin-block-start: 8px;
-			inline-size: 100%;
-			max-inline-size: none;
-			min-block-size: 44px;
-			border-radius: var(--cs-card-radius);
-			color: var(--cs-twp-ink);
-			font-size: 16px;
-		}
-	}
-
-	.cs-twp__example {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		color: var(--cs-yolo-muted);
-
-		strong {
-			color: var(--cs-twp-blue);
-		}
-	}
-
-	// A cream box, set apart from the white preview card, for setting TranslateWP up.
-	.cs-twp__setup {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 12px;
-		padding: 20px;
-		border: 1px solid #e8d9c4;
-		border-radius: var(--cs-yolo-card-radius);
-		box-shadow: 0 4px 0 #f6ead9;
-		background: #fff1dd;
-	}
-
-	.cs-twp__status {
-		color: var(--cs-twp-blue);
-		font-weight: 700;
-	}
-
-	.cs-twp__setup .components-spinner {
-		margin: 0;
-	}
-
-	.cs-twp__card button,
-	.cs-twp__button,
-	.cs-twp__secondary {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 6px;
-		box-sizing: border-box;
-		min-block-size: 46px;
-		padding: 10px;
-		border: 1px solid var(--cs-twp-blue);
-		border-radius: var(--cs-card-radius);
-		background: var(--cs-twp-blue);
-		color: #fff;
-		font: inherit;
-		font-weight: 700;
-		text-decoration: none;
-		cursor: pointer;
-
-		&.cs-twp__secondary {
-			background: #fff;
-			color: var(--cs-twp-blue);
-		}
-
-		&:disabled {
-			cursor: default;
-			opacity: 0.6;
-		}
-
-		&:focus-visible {
-			outline: 2px solid var(--cs-color-accent);
-			outline-offset: 3px;
-		}
-
-		&:hover:not(:disabled) {
-			background: var(--cs-twp-ink);
-			color: #fff;
-		}
-	}
-
-	.cs-twp__note {
-		color: var(--cs-yolo-muted);
-		font-size: 13px;
-	}
-}
-
-.cs-connect-ai.cs-pro {
-	--cs-pro-teal: #006b70;
-	--cs-pro-ink: #10283d;
-	--cs-pro-line: #cfe4e5;
-
-	background: linear-gradient(#f4fbfc, #fff);
-	color: var(--cs-pro-ink);
-	gap: 24px;
-	padding: 0;
-	box-sizing: border-box;
-	min-block-size: 100%;
-
-	a {
-		text-decoration: none;
-
-		&:focus-visible {
-			outline: 2px solid var(--cs-color-accent);
-			outline-offset: 3px;
-		}
-	}
-
-	.cs-pro__grid {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 18px;
-		padding-block-start: 24px;
-		padding-inline: 22px;
-	}
-
-	.cs-pro__tile {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		text-align: center;
-		aspect-ratio: 1;
-		box-sizing: border-box;
-		padding: 6px;
-		gap: 7px;
-		overflow-wrap: anywhere;
-		background: #fff;
-		color: var(--cs-pro-ink);
-		border: 1px solid var(--cs-pro-line);
-		border-radius: var(--cs-yolo-card-radius);
-		box-shadow: 0 2px 0 #e6f3f4;
-		font-weight: 800;
-
-		> span[aria-hidden] {
-			display: grid;
-			place-items: center;
-			background: #def7f3;
-			color: var(--cs-pro-teal);
-			padding: 8px;
-			inline-size: 26px;
-			block-size: 26px;
-			box-sizing: content-box;
-			border-radius: 14px;
-		}
-
-		&:nth-child(3n+1) > span[aria-hidden] {
-			background: #e9efff;
-			color: #3651a0;
-		}
-
-		&:nth-child(3n) > span[aria-hidden] {
-			background: #fff0e6;
-			color: #a94829;
-		}
-	}
-
-	@media (width <= 450px) {
-		gap: 16px;
-
-		.cs-pro__grid {
-			gap: 10px;
-			padding-block-start: 16px;
-			padding-inline: 12px;
-		}
-
-		.cs-pro__tile {
-			font-size: 12px;
-			line-height: 1.2;
-			padding: 3px;
-
-			> span[aria-hidden] {
-				padding: 3px;
-			}
-		}
-	}
-
-	a.cs-pro__tile:hover {
-		border-color: var(--cs-pro-teal);
-		color: var(--cs-pro-teal);
-	}
-
-	.cs-pro__offer {
-		display: grid;
-		gap: 10px;
-		margin-block-start: auto;
-		padding: 22px;
-		border-block-start: 1px solid var(--cs-pro-line);
-		background: #e6f8f6;
-
-		@media (width <= 450px) {
-			padding: 14px 12px;
-			gap: 8px;
-		}
-
-		@media (width >= 360px) {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-
-			strong,
-			p {
-				grid-column: 1 / -1;
-			}
-		}
-
-		strong {
-			color: var(--cs-pro-teal);
-			font-size: 20px;
-			font-weight: 800;
-		}
-
-		p {
-			margin-block-start: -6px;
-			font-size: 13px;
-		}
-	}
-
-	.cs-pro__button {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 6px;
-		box-sizing: border-box;
-		min-block-size: 46px;
-		padding: 10px;
-		border: 1px solid var(--cs-pro-teal);
-		border-radius: var(--cs-card-radius);
-		background: var(--cs-pro-teal);
-		color: #fff;
-		font-weight: 700;
-
-		@media (width <= 450px) {
-			font-size: 13px;
-			padding-inline: 6px;
-		}
-
-		&--secondary {
-			background: #fff;
-			color: var(--cs-pro-teal);
-		}
-
-		&:hover {
-			color: #fff;
-			background: var(--cs-pro-ink);
-		}
-	}
+.cs-power-up-card .cs-connect-ai {
+	padding-block: 20px 24px;
+	padding-inline: 20px;
 }

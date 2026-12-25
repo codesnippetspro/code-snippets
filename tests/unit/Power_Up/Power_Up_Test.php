@@ -211,14 +211,14 @@ class Power_Up_Test extends UnitTestCase {
 	}
 
 	/**
-	 * The free edition offers the AI connection, Pro and TranslateWP, in that order.
+	 * The free edition offers Pro, the AI connection and TranslateWP, in that order.
 	 *
 	 * @return void
 	 */
 	public function test_offers_the_initial_items_in_registry_order(): void {
 		add_filter( 'code_snippets/ai_bridge/show_button', '__return_true' );
 
-		$this->assertSame( [ 'ai', 'pro', 'translatewp' ], $this->get_item_ids() );
+		$this->assertSame( [ 'pro', 'ai', 'translatewp' ], $this->get_item_ids() );
 	}
 
 	/**

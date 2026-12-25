@@ -213,8 +213,10 @@ Adds the Stats overview and fixes saving feedback, description display, Elemento
 
 __Added__
 
-* A Power up button at the top right of the Snippets screen for administrators, opening a panel with Connect your AI,
-  Code Snippets Pro and TranslateWP. Its animation can be turned off.
+* A Power up button at the top right of the Snippets screen for administrators, opening a panel with Code Snippets Pro,
+  Connect your AI and TranslateWP. Its animation can be turned off.
+* Try Code Snippets Pro features from the Power up panel: AI Agent, CSS, JavaScript, Conditions and Blueprints each
+  have a demo that runs in the panel without changing the site.
 * Connect your AI: connect Claude, Cursor or ChatGPT to the site through the free YOLO plugin, with steps for
   downloading, installing and connecting it. Works with YOLO 1.0 or later.
 * Once an AI app is connected, prompts open straight in it, ready to send, with a prompt to fix the last error a snippet

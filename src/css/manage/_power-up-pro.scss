@@ -1,0 +1,864 @@
+// The Code Snippets Pro item's body in the Power up panel: a tab of try-it demos for each feature, and the upgrade offer.
+// Uses the colours the panel sets on `.cs-power-up`.
+
+/* Code Snippets Pro: try-it demos */
+
+.cs-power-up-card .cs-connect-ai.cs-pro {
+	gap: 14px;
+	padding-block: 16px 20px;
+	padding-inline: 18px;
+}
+
+.cs-pro__tabs {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 4px;
+	border: 1px solid var(--cs-power-up-line);
+	border-radius: 14px;
+	background: #fff;
+}
+
+.cs-pro__tab-list {
+	display: flex;
+	flex: 1 1 auto;
+	gap: 4px;
+	min-inline-size: 0;
+	overflow-x: auto;
+	scroll-snap-type: x proximity;
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+.cs-pro__tab {
+	flex: none;
+	padding-block: 9px;
+	padding-inline: 16px;
+	border: 0;
+	border-radius: 10px;
+	background: transparent;
+	color: var(--cs-yolo-ink);
+	font: inherit;
+	font-weight: 700;
+	white-space: nowrap;
+	cursor: pointer;
+	scroll-snap-align: start;
+	transition: background-color 0.15s ease, color 0.15s ease;
+
+	&:hover {
+		background: var(--cs-power-up-green-soft);
+	}
+
+	&[aria-selected='true'] {
+		background: var(--cs-power-up-green);
+		color: #fff;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: -2px;
+	}
+}
+
+.cs-pro__slide {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 28px;
+	block-size: 28px;
+	padding: 0;
+	border: 1px solid var(--cs-power-up-line);
+	border-radius: 50%;
+	background: #fff;
+	color: var(--cs-power-up-green);
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1;
+	cursor: pointer;
+
+	&[hidden] {
+		display: none;
+	}
+
+	&:hover {
+		background: var(--cs-power-up-green-soft);
+	}
+
+}
+
+.cs-pro__slide-icon {
+	display: inline-block;
+
+	[dir='rtl'] & {
+		transform: scaleX(-1);
+	}
+}
+
+.cs-pro__demo {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+
+.cs-pro__stage {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+	padding: 14px;
+	border: 1px solid var(--cs-power-up-line);
+	border-radius: 14px;
+	background-color: #fff;
+	background-image: radial-gradient(#d7dcea 1px, transparent 1px);
+	background-size: 14px 14px;
+}
+
+.cs-pro__try {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-block-size: 48px;
+	padding-block: 8px;
+	padding-inline: 16px;
+	border: 2px solid var(--cs-power-up-green);
+	border-radius: 12px;
+	background: var(--cs-power-up-green);
+	color: #fff;
+	font: inherit;
+	font-size: 16px;
+	font-weight: 800;
+	cursor: pointer;
+	transition: background-color 0.15s ease, transform 0.15s ease;
+
+	&:hover {
+		border-color: var(--cs-power-up-green-dark);
+		background: var(--cs-power-up-green-dark);
+	}
+
+	&:active {
+		transform: scale(0.99);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 3px;
+	}
+
+	&--again {
+		background: #fff;
+		color: var(--cs-power-up-green);
+
+		&:hover {
+			background: var(--cs-power-up-green-soft);
+			color: var(--cs-power-up-green-dark);
+		}
+	}
+}
+
+.cs-pro__try-icon {
+	[dir='rtl'] .cs-pro__try:not(.cs-pro__try--again) & {
+		transform: scaleX(-1);
+	}
+}
+
+.cs-pro__note {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 6px;
+	color: var(--cs-yolo-muted);
+	font-size: 13px;
+
+	svg {
+		flex: none;
+	}
+
+	a {
+		margin-inline-start: auto;
+		color: var(--cs-power-up-green);
+		font-weight: 700;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+}
+
+.cs-pro__upgrade {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+	padding-block-start: 14px;
+	border-block-start: 1px solid var(--cs-power-up-line);
+}
+
+.cs-pro__upgrade-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.cs-pro__logo {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 44px;
+	block-size: 44px;
+	border: 1px solid var(--cs-power-up-line);
+	border-radius: 50%;
+	background: #fff;
+
+	img {
+		inline-size: 24px;
+		block-size: 24px;
+	}
+}
+
+.cs-pro__offer {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-inline-size: 0;
+
+	strong {
+		font-size: 16px;
+		font-weight: 800;
+	}
+
+	span {
+		color: var(--cs-yolo-ink);
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	small {
+		color: var(--cs-yolo-muted);
+		font-size: 12px;
+	}
+}
+
+.cs-connect-ai.cs-pro .cs-pro__button {
+	flex: none;
+	padding-block: 10px;
+	padding-inline: 16px;
+	border: 2px solid var(--cs-power-up-green);
+	border-radius: 12px;
+	background: #fff;
+	color: var(--cs-power-up-green);
+	font-weight: 800;
+	text-decoration: none;
+
+	&:hover {
+		background: var(--cs-power-up-green);
+		color: #fff;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 3px;
+	}
+}
+
+
+.cs-connect-ai.cs-pro .cs-pro__more {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-block-start: 4px;
+	padding-block: 10px;
+	padding-inline: 12px;
+	border-radius: 12px;
+	background: #fff;
+	color: var(--cs-yolo-ink);
+	font-size: 13px;
+	text-decoration: none;
+
+	.dashicons {
+		flex: none;
+		inline-size: 16px;
+		block-size: 16px;
+		font-size: 16px;
+		color: var(--cs-yolo-muted);
+	}
+
+	&:hover {
+		background: var(--cs-power-up-green-soft);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 2px;
+	}
+}
+
+.cs-pro__more-count {
+	flex: none;
+	color: var(--cs-power-up-green);
+	font-weight: 800;
+}
+
+// One line, so the offer fits on a laptop screen; the link's accessible name keeps every feature.
+.cs-pro__more-names {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Demo pieces */
+
+.cs-pro-demo__code {
+	border: 1px solid var(--cs-power-up-line);
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 4px 14px rgb(8 15 53 / 7%);
+	overflow: hidden;
+	transition: border-color 0.3s ease, box-shadow 0.3s ease;
+
+	&--applied {
+		border-color: var(--cs-power-up-green);
+		box-shadow: 0 0 0 3px rgb(0 107 112 / 14%), 0 4px 14px rgb(8 15 53 / 7%);
+	}
+
+	pre {
+		margin: 0;
+		padding-block: 2px 12px;
+		padding-inline: 14px;
+		background: transparent;
+		color: var(--cs-yolo-ink);
+		font-family: var(--cs-power-up-mono);
+		font-size: 12.5px;
+		line-height: 1.6;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	code {
+		padding: 0;
+		background: transparent;
+		font: inherit;
+	}
+}
+
+.cs-pro-demo__code-bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding-block: 8px;
+	padding-inline: 12px;
+}
+
+.cs-pro-demo__code-dots {
+	display: inline-flex;
+	gap: 5px;
+
+	i {
+		inline-size: 8px;
+		block-size: 8px;
+		border-radius: 50%;
+		background: #ff5f57;
+	}
+
+	i + i {
+		background: #febc2e;
+	}
+
+	i + i + i {
+		background: #28c840;
+	}
+}
+
+.cs-pro-demo__code-language {
+	color: var(--cs-power-up-coral);
+	font-family: var(--cs-power-up-mono);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.cs-pro-demo__token {
+	&--selector,
+	&--property {
+		color: #0b1033;
+		font-weight: 600;
+	}
+
+	&--value {
+		color: var(--cs-power-up-coral-dark);
+		font-weight: 600;
+	}
+
+	&--string {
+		color: #0f7a3d;
+	}
+
+	&--keyword {
+		color: #c2185b;
+	}
+
+	&--function {
+		color: var(--cs-power-up-green);
+	}
+
+	&--variable {
+		color: #b45309;
+	}
+
+	&--comment {
+		color: #6b7280;
+		font-style: italic;
+	}
+}
+
+.cs-pro-demo__hint {
+	min-block-size: 1.5em;
+	color: var(--cs-yolo-muted);
+	font-size: 13px;
+}
+
+// CSS: choose the corners, then see the button change.
+.cs-pro-demo__choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+
+	button {
+		padding-block: 4px;
+		padding-inline: 12px;
+		border: 1px solid var(--cs-power-up-line);
+		border-radius: 999px;
+		background: #fff;
+		color: var(--cs-yolo-ink);
+		font: inherit;
+		font-size: 12px;
+		font-weight: 700;
+		cursor: pointer;
+
+		&[aria-pressed='true'] {
+			border-color: var(--cs-power-up-green);
+			background: var(--cs-power-up-green-soft);
+			color: var(--cs-power-up-green);
+		}
+	}
+}
+
+.cs-pro-demo__compare {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	color: var(--cs-yolo-muted);
+	font-size: 13px;
+}
+
+.cs-pro-demo__compare-arrow {
+	color: var(--cs-power-up-green);
+	font-size: 20px;
+	font-weight: 800;
+
+	[dir='rtl'] & {
+		transform: scaleX(-1);
+	}
+}
+
+.cs-pro-demo__sample {
+	padding-block: 8px;
+	padding-inline: 14px;
+	border-radius: 0;
+	background: #12293f;
+	color: #fff;
+	font-size: 13px;
+	font-weight: 700;
+	transition: border-radius 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+// JavaScript: a coupon whose button wakes up.
+.cs-pro-demo__coupon {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding-block: 10px;
+	padding-inline: 14px;
+	border: 2px dashed #efb39d;
+	background: #fffaf6;
+	border-radius: 12px;
+
+	button {
+		padding-block: 8px;
+		padding-inline: 14px;
+		border: 0;
+		border-radius: 8px;
+		background: #12293f;
+		color: #fff;
+		font: inherit;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+		transition: background-color 0.2s ease;
+	}
+
+	.cs-pro-demo__coupon-button--done {
+		background: var(--cs-power-up-green);
+	}
+}
+
+.cs-pro-demo__coupon-code {
+	font-family: var(--cs-power-up-mono);
+	font-size: 18px;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+}
+
+// Conditions: a rule, a visitor to change, and a page that follows.
+.cs-pro-demo__rule {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding-block: 10px;
+	padding-inline: 12px;
+	border: 1px solid var(--cs-power-up-line);
+	border-radius: 12px;
+	background: #fff;
+	font-size: 13px;
+}
+
+.cs-pro-demo__condition {
+	padding-block: 3px;
+	padding-inline: 10px;
+	border-radius: 999px;
+	background: #f1f3f8;
+	font-weight: 700;
+	transition: background-color 0.2s ease, color 0.2s ease;
+
+	&--met {
+		background: var(--cs-yolo-green-surface);
+		color: var(--cs-yolo-green-ink);
+	}
+}
+
+.cs-pro-demo__and {
+	color: var(--cs-yolo-muted);
+	font-size: 11px;
+	font-weight: 700;
+	text-transform: uppercase;
+}
+
+.cs-pro-demo__visitor {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 18px;
+
+	label {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 13px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+}
+
+.cs-pro-demo__page {
+	display: grid;
+	gap: 7px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 100%;
+	margin-inline: auto;
+	padding-block-end: 12px;
+	border: 1px solid var(--cs-power-up-line);
+	border-radius: 10px;
+	background: #fff;
+	overflow: hidden;
+	transition: max-inline-size 0.3s ease;
+
+	&--mobile {
+		max-inline-size: 170px;
+	}
+
+	> span {
+		block-size: 8px;
+		margin-inline: 12px;
+		border-radius: 4px;
+		background: #e6e9f2;
+
+		&:nth-of-type(2) {
+			inline-size: 60%;
+		}
+
+		&:nth-of-type(3) {
+			inline-size: 75%;
+		}
+	}
+}
+
+.cs-pro-demo__banner {
+	max-block-size: 60px;
+	padding-block: 8px;
+	padding-inline: 10px;
+	background: var(--cs-power-up-coral);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 800;
+	text-align: center;
+	transition: max-block-size 0.3s ease, padding 0.3s ease, opacity 0.3s ease;
+
+	&--hidden {
+		max-block-size: 0;
+		padding-block: 0;
+		opacity: 0;
+	}
+}
+
+// Blueprints: a form that writes the snippet.
+.cs-pro-demo__form {
+	display: grid;
+	gap: 6px;
+	padding: 12px;
+	border: 1px solid var(--cs-power-up-line);
+	border-radius: 12px;
+	background: #fff;
+
+	label {
+		font-size: 13px;
+		font-weight: 700;
+	}
+
+	input[type='text'] {
+		inline-size: 100%;
+		min-block-size: 36px;
+		border-radius: 8px;
+	}
+}
+
+.cs-pro-demo__form-title {
+	color: var(--cs-power-up-green);
+	font-size: 12px;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.cs-pro-demo__swatches {
+	display: flex;
+	gap: 8px;
+	margin-block-start: 4px;
+
+	button {
+		inline-size: 26px;
+		block-size: 26px;
+		padding: 0;
+		border: 2px solid #fff;
+		border-radius: 50%;
+		box-shadow: 0 0 0 1px var(--cs-power-up-line);
+		cursor: pointer;
+
+		&[aria-checked='true'] {
+			box-shadow: 0 0 0 2px var(--cs-yolo-ink);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--cs-color-accent);
+			outline-offset: 3px;
+		}
+	}
+}
+
+.cs-pro-demo__bar {
+	padding: 10px;
+	border-radius: 8px;
+	color: #fff;
+	font-size: 13px;
+	font-weight: 800;
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+// AI Agent: a prompt, then the agent's plan.
+.cs-pro-demo__chat {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-block-size: 120px;
+}
+
+.cs-pro-demo__prompt {
+	display: grid;
+	gap: 4px;
+	padding: 12px;
+	border: 1px solid var(--cs-power-up-line);
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 4px 14px rgb(8 15 53 / 7%);
+}
+
+.cs-pro-demo__prompt-label {
+	color: var(--cs-power-up-green);
+	font-size: 12px;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.cs-pro-demo__caret {
+	display: inline-block;
+	inline-size: 2px;
+	block-size: 1em;
+	margin-inline-start: 2px;
+	background: var(--cs-power-up-green);
+	vertical-align: text-bottom;
+	animation: cs-power-up-blink 1s steps(2, start) infinite;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+@keyframes cs-power-up-blink {
+	to {
+		visibility: hidden;
+	}
+}
+
+.cs-pro-demo__bubble {
+	max-inline-size: 88%;
+	padding-block: 10px;
+	padding-inline: 12px;
+	border-radius: 14px;
+	font-size: 13px;
+	animation: cs-power-up-body-in 0.3s ease-out;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+
+	&--you {
+		align-self: flex-end;
+		border-end-end-radius: 4px;
+		background: var(--cs-power-up-green);
+		color: #fff;
+	}
+
+	&--agent {
+		display: flex;
+		align-self: flex-start;
+		gap: 10px;
+		border: 1px solid var(--cs-power-up-line);
+		border-end-start-radius: 4px;
+		background: #fff;
+
+		strong {
+			display: block;
+			font-size: 14px;
+		}
+	}
+}
+
+.cs-pro-demo__agent {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 28px;
+	block-size: 28px;
+	border-radius: 50%;
+	background: var(--cs-power-up-green-soft);
+	color: var(--cs-power-up-green);
+
+	svg {
+		inline-size: 16px;
+		block-size: 16px;
+	}
+}
+
+.cs-pro-demo__typing {
+	display: inline-flex;
+	gap: 4px;
+	padding-block: 4px;
+
+	b {
+		inline-size: 6px;
+		block-size: 6px;
+		border-radius: 50%;
+		background: var(--cs-yolo-muted);
+		animation: cs-power-up-typing 1s ease-in-out infinite;
+
+		&:nth-child(2) {
+			animation-delay: 0.15s;
+		}
+
+		&:nth-child(3) {
+			animation-delay: 0.3s;
+		}
+	}
+}
+
+@keyframes cs-power-up-typing {
+	0%,
+	100% {
+		opacity: 0.3;
+		transform: none;
+	}
+
+	50% {
+		opacity: 1;
+		transform: translateY(-3px);
+	}
+}
+
+.cs-pro-demo__plan {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	margin-block-start: 8px;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
+		padding-block: 6px;
+		padding-inline: 8px;
+		border-radius: 8px;
+		background: #f6f8fc;
+		font-weight: 700;
+		animation: cs-power-up-body-in 0.3s ease-out both;
+
+		&:nth-child(2) {
+			animation-delay: 0.25s;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			animation: none;
+		}
+	}
+}
+
+.cs-pro-demo__badge {
+	padding-block: 2px;
+	padding-inline: 6px;
+	border-radius: 6px;
+	background: var(--cs-power-up-green);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 800;
+
+	&--css {
+		background: var(--cs-power-up-coral);
+	}
+}

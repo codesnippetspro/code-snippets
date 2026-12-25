@@ -38,6 +38,9 @@ export interface PowerUpItem {
 	/** Unique slug, such as 'ai', 'pro' or 'translatewp'. */
 	id: string
 	title: string
+
+	/** One line under the title that says what the item does, or empty. */
+	tagline: string
 	status: PowerUpStatus
 
 	/** The item's main link button, which the Code Snippets cloud can change, or null for none. */
