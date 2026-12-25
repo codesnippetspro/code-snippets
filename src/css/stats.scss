@@ -188,6 +188,11 @@
 		margin: 0;
 	}
 
+	span {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
 	strong {
 		min-inline-size: 2ch;
 		text-align: end;
