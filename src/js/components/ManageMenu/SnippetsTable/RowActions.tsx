@@ -143,15 +143,13 @@ const ActionLinks: React.FC<RowActionsProps> = ({ snippet }) => {
 		/>
 		: null
 
-	const exportButton = !snippet.trashed
-		? <SnippetActionButton
-			label={translate(__('Export', 'code-snippets'))}
-			workingLabel={__('Exporting…', 'code-snippets')}
-			action={() =>
-				api.export(snippet)
-					.then(response => downloadSnippetExportFile(response, snippet))}
-		/>
-		: null
+	const exportButton = <SnippetActionButton
+		label={translate(__('Export', 'code-snippets'))}
+		workingLabel={__('Exporting…', 'code-snippets')}
+		action={() =>
+			api.export(snippet)
+				.then(response => downloadSnippetExportFile(response, snippet))}
+	/>
 
 	const restoreButton = snippet.trashed
 		? <SnippetActionButton
