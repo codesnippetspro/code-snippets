@@ -25,6 +25,9 @@ use function Code_Snippets\Utils\get_self_option;
  * @property bool                   $active             The active status.
  * @property bool                   $trashed            Whether the snippet is marked as 'deleted'.
  * @property bool                   $locked             Whether the snippet is locked from modification or deletion.
+ * @property bool                   $public_source      Whether the snippet's code may be shown publicly.
+ * @property bool                   $run_php            Whether PHP in a content snippet runs.
+ * @property bool                   $process_shortcodes Whether shortcodes in a content snippet's output are processed.
  * @property bool                   $network            true if is multisite-wide snippet, false if site-wide.
  * @property bool                   $shared_network     Whether the snippet is a shared network snippet.
  * @property string                 $modified           The date and time when the snippet data was most recently saved to the database.
@@ -77,6 +80,9 @@ class Snippet extends Model {
 		'active'           => false,
 		'trashed'          => false,
 		'locked'           => false,
+		'public_source'    => false,
+		'run_php'          => false,
+		'process_shortcodes' => false,
 		'priority'         => 10,
 		'network'          => null,
 		'shared_network'   => null,
@@ -111,8 +117,11 @@ class Snippet extends Model {
 	 */
 	protected function prepare_field( $value, string $field ) {
 		switch ( $field ) {
-			case 'id':
 			case 'priority':
+				// Stored as a SMALLINT; negative priorities are not supported.
+				return max( 0, min( 32767, intval( $value ) ) );
+
+			case 'id':
 			case 'condition_id':
 			case 'cloud_id':
 			case 'revision':
@@ -132,6 +141,9 @@ class Snippet extends Model {
 				return 1 === intval( $value ) && ! $this->trashed && ! $this->is_condition();
 
 			case 'locked':
+			case 'public_source':
+			case 'run_php':
+			case 'process_shortcodes':
 			case 'is_cloud_owner':
 				return is_bool( $value ) ? $value : (bool) $value;
 
@@ -218,6 +230,19 @@ class Snippet extends Model {
 	 */
 	public function add_tag( string $tag ) {
 		$this->fields['tags'][] = $tag;
+	}
+
+	/**
+	 * Retrieve the per-snippet settings that only snippet managers choose.
+	 *
+	 * @return array{public_source: bool, run_php: bool, process_shortcodes: bool}
+	 */
+	public function get_settings(): array {
+		return [
+			'public_source'      => (bool) $this->public_source,
+			'run_php'            => (bool) $this->run_php,
+			'process_shortcodes' => (bool) $this->process_shortcodes,
+		];
 	}
 
 	/**

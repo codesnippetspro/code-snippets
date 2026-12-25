@@ -66,6 +66,31 @@ export const KebabMenuItem: React.FC<PropsWithChildren<KebabMenuItemProps>> = ({
 	)
 }
 
+export interface KebabMenuLinkProps {
+	href: string
+	external?: boolean
+	isCurrent?: boolean
+	className?: string
+}
+
+export const KebabMenuLink: React.FC<PropsWithChildren<KebabMenuLinkProps>> = ({
+	href,
+	external,
+	isCurrent,
+	className,
+	children
+}) =>
+	<li>
+		<a
+			href={href}
+			className={classnames('kebab-menu-item', className)}
+			aria-current={isCurrent ? 'page' : undefined}
+			{...external && { target: '_blank', rel: 'noopener noreferrer' }}
+		>
+			{children}
+		</a>
+	</li>
+
 export const KebabMenuDivider: React.FC = () =>
 	<li aria-hidden="true" className="kebab-menu-divider" />
 
@@ -103,7 +128,7 @@ const usePopoverPlacement = ({
 			const trigger = triggerRef.current?.getBoundingClientRect()
 			setIsFlipped(popover.bottom > window.innerHeight && (trigger?.top ?? 0) > popover.height)
 
-			const firstItem = popoverRef.current.querySelector<HTMLElement>('button:not(:disabled)')
+			const firstItem = popoverRef.current.querySelector<HTMLElement>('button:not(:disabled), a[href]')
 			;(firstItem ?? popoverRef.current).focus()
 		} else {
 			setIsFlipped(false)
@@ -202,11 +227,12 @@ const usePopoverDismissal = ({
 
 export interface KebabMenuProps {
 	label: string
+	icon?: ReactNode
 	className?: string
 	children: ReactNode
 }
 
-export const KebabMenu: React.FC<KebabMenuProps> = ({ label, className, children }) => {
+export const KebabMenu: React.FC<KebabMenuProps> = ({ label, icon, className, children }) => {
 	const [isOpen, setIsOpen] = useState(false)
 	const containerRef = useRef<HTMLDivElement>(null)
 	const triggerRef = useRef<HTMLButtonElement>(null)
@@ -233,7 +259,7 @@ export const KebabMenu: React.FC<KebabMenuProps> = ({ label, className, children
 				aria-controls={menuId}
 				onClick={() => setIsOpen(open => !open)}
 			>
-				<KebabIcon />
+				{icon ?? <KebabIcon aria-hidden="true" />}
 			</button>
 
 			{isOpen

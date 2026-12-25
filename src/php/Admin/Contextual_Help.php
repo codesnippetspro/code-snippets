@@ -66,6 +66,14 @@ class Contextual_Help {
 				$this->load_ai_agent_help();
 				break;
 
+			case 'unified-snippets':
+				$this->load_unified_snippets_help();
+				break;
+
+			case 'preview':
+				$this->load_preview_help();
+				break;
+
 			case 'stats':
 				$this->load_stats_help();
 				break;
@@ -288,6 +296,44 @@ class Contextual_Help {
 	}
 
 	/**
+	 * Register and handle the help tabs for the Unified Snippets demo page.
+	 */
+	private function load_unified_snippets_help() {
+		$this->add_help_tab(
+			'overview',
+			__( 'Overview', 'code-snippets' ),
+			[
+				$this->get_intro_text(),
+				__( 'Unified Snippets finds custom code stored outside Code Snippets, such as in themes, the Customizer, plugins, page content and page builders.', 'code-snippets' ),
+			]
+		);
+
+		$this->add_help_tab(
+			'importing-code',
+			__( 'Importing Code', 'code-snippets' ),
+			[
+				__( 'Each item shows where it was found. Import items individually or in bulk; imported snippets are switched off until you activate them.', 'code-snippets' ),
+				__( 'Items that cannot safely run as a snippet are listed as view only.', 'code-snippets' ),
+			]
+		);
+	}
+
+	/**
+	 * Register and handle the help tabs for the snippet preview demo page.
+	 */
+	private function load_preview_help() {
+		$this->add_help_tab(
+			'overview',
+			__( 'Overview', 'code-snippets' ),
+			[
+				$this->get_intro_text(),
+				__( 'Preview tests a PHP, CSS, JavaScript or HTML snippet on a real page or admin screen before it is saved or activated.', 'code-snippets' ),
+				__( 'The preview is private to the person testing it, and visitors are not shown the draft.', 'code-snippets' ),
+			]
+		);
+	}
+
+	/**
 	 * Register and handle the help tabs for the Stats admin page.
 	 */
 	private function load_stats_help() {
@@ -405,10 +451,28 @@ class Contextual_Help {
 
 		$this->add_help_tab(
 			'whats-new',
-			__( "What's New", 'code-snippets' ),
+			__( "What's new", 'code-snippets' ),
 			[
-				__( 'The Latest Changes section summarizes new features, improvements, bug fixes, security updates and other changes in recent releases.', 'code-snippets' ),
-				__( 'Select View Changelog to read the complete release notes.', 'code-snippets' ),
+				__( "The What's new tab highlights the latest Code Snippets news and featured updates.", 'code-snippets' ),
+				__( 'Select Read more to open the full article in a new tab.', 'code-snippets' ),
+			]
+		);
+
+		$this->add_help_tab(
+			'changelog',
+			__( 'Changelog', 'code-snippets' ),
+			[
+				__( 'The Changelog tab summarizes new features, improvements, bug fixes, security updates and other changes in recent releases.', 'code-snippets' ),
+				__( 'Select View changelog to read the complete release notes.', 'code-snippets' ),
+			]
+		);
+
+		$this->add_help_tab(
+			'resources',
+			__( 'Resources', 'code-snippets' ),
+			[
+				__( 'The Resources tab includes helpful articles and exclusive deals from Code Snippets partners.', 'code-snippets' ),
+				__( 'Select Read more for an article or Visit for a partner offer. Links open in a new tab.', 'code-snippets' ),
 			]
 		);
 	}

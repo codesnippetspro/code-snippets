@@ -48,6 +48,7 @@ input[type='number'] {
 }
 
 .CodeMirror {
+	box-sizing: border-box;
 	max-inline-size: 800px;
 	inline-size: 100%;
 	padding-inline-end: 1em;
@@ -196,15 +197,11 @@ body.js {
 		margin-block-start: 20px !important;
 		padding: 12px 16px;
 		border-inline-start: 4px solid var(--cs-color-warning);
-		background: var(--cs-color-surface-subtle);
+		background: var(--cs-color-surface-warning);
 
 		p {
 			margin: 0;
-			color: #8f6914;
-
-			strong {
-				color: #8f6914;
-			}
+			color: var(--cs-color-text);
 		}
 	}
 
@@ -241,47 +238,6 @@ body.js {
 	.form-table {
 		th {
 			inline-size: 180px;
-		}
-	}
-}
-
-#settings-sections-tabs {
-	margin: 0;
-	padding: 0;
-
-	ul {
-		display: flex;
-		align-items: stretch;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.snippet-type-link {
-		display: flex;
-		align-items: center;
-		min-block-size: 52px;
-		margin: 0;
-		padding-inline: 24px;
-		color: var(--cs-color-text-muted);
-		font-size: 14px;
-		font-weight: 600;
-		line-height: 1.5;
-		border: 0;
-		border-inline-end: 1px solid var(--cs-color-border-subtle);
-		background: transparent;
-
-		&:hover,
-		&:focus,
-		&:active {
-			color: var(--cs-color-accent);
-		}
-
-		&.active-type,
-		&.active-type:hover,
-		&.active-type:focus {
-			color: var(--cs-color-accent);
-			background: var(--cs-color-surface-muted);
 		}
 	}
 }

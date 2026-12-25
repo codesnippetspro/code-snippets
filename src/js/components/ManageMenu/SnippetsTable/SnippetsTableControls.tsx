@@ -3,11 +3,13 @@ import React, { Fragment, useId, useMemo, useState } from 'react'
 import { useRestAPI } from '../../../hooks/useRestAPI'
 import { useSnippetsAPI } from '../../../hooks/useSnippetsAPI'
 import { useSnippetsList } from '../../../hooks/useSnippetsList'
+import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
 import { handleUnknownError } from '../../../utils/errors'
 import { downloadBulkSnippetExportFile } from '../../../utils/files'
 import { isNetworkAdmin } from '../../../utils/screen'
 import { REST_BASES } from '../../../utils/restAPI'
 import { buildUrl } from '../../../utils/urls'
+import { SnippetTypeSelect } from '../../common/SnippetTypeSelect'
 import { Button } from '../../common/Button'
 import { SubmitButton } from '../../common/SubmitButton'
 import { SearchArea } from './SnippetsTableSearch'
@@ -27,6 +29,7 @@ const STATUS_LABELS: [SnippetStatus, string][] = [
 ]
 
 const SnippetStatusCounts = () => {
+	const { translate } = useTranslationPreview()
 	const { currentStatus, setCurrentStatus } = useSnippetsFilters()
 	const { snippetsByStatus } = useFilteredSnippets()
 
@@ -49,7 +52,7 @@ const SnippetStatusCounts = () => {
 								setCurrentStatus(status)
 							}}
 						>
-							{label} <span className="count">{
+							{translate(label)} <span className="count">{
 							// translators: %d: number of snippets in the current view.
 								sprintf(_x('(%d)', 'table view count', 'code-snippets'), snippetsByStatus.get(status)?.length ?? 0)
 							}</span>
@@ -82,11 +85,27 @@ const ClearRecentlyActiveButton: React.FC = () => {
 		: null
 }
 
+const FilterByTypeControl = () => {
+	const { currentType, setCurrentType } = useSnippetsFilters()
+
+	return (
+		<div className="alignleft actions">
+			<SnippetTypeSelect
+				label={__('Filter snippets by type', 'code-snippets')}
+				value={currentType}
+				onChange={setCurrentType}
+				onSelectAll={() => setCurrentType()}
+			/>
+		</div>
+	)
+}
+
 interface FilterByTagControlProps {
 	visibleSnippets: Snippet[]
 }
 
 const FilterByTagControl: React.FC<FilterByTagControlProps> = ({ visibleSnippets }) => {
+	const { translate } = useTranslationPreview()
 	const { currentTag, setCurrentTag } = useSnippetsFilters()
 	const tagFilterId = useId()
 
@@ -97,24 +116,26 @@ const FilterByTagControl: React.FC<FilterByTagControlProps> = ({ visibleSnippets
 		}, new Set<string>()),
 		[visibleSnippets])
 
-	return 0 < tagsList.size
-		? <div className="alignleft actions">
+	return (
+		<div className="alignleft actions">
 			<label htmlFor={tagFilterId} className="screen-reader-text">
 				{__('Filter snippets by tag', 'code-snippets')}
 			</label>
 			<select
 				id={tagFilterId}
 				name="tag"
-				value={currentTag}
+				value={currentTag ?? ''}
+				disabled={0 === tagsList.size}
 				aria-label={__('Filter snippets by tag', 'code-snippets')}
 				onChange={event => setCurrentTag(event.target.value)}
 			>
-				<option value="">{__('All Tags', 'code-snippets')}</option>
+				<option value="">{translate(__('All Tags', 'code-snippets'))}</option>
+				{currentTag && !tagsList.has(currentTag) && <option value={currentTag}>{currentTag}</option>}
 				{[...tagsList].map(tag =>
 					<option key={tag} value={tag}>{tag}</option>)}
 			</select>
 		</div>
-		: null
+	)
 }
 
 export interface SnippetsTableNavigationProps {
@@ -127,6 +148,7 @@ export const SnippetsTableNavigation: React.FC<SnippetsTableNavigationProps> = (
 	visibleSnippets
 }) =>
 	<>
+		{'top' === which && <FilterByTypeControl />}
 		{'top' === which && <FilterByTagControl visibleSnippets={visibleSnippets} />}
 		<ClearRecentlyActiveButton />
 		{'top' === which && <SearchArea />}

@@ -5,6 +5,7 @@
 	--cs-color-primary: #03c7d2;
 	--cs-color-primary-hover: #0ca0a9;
 	--cs-color-secondary: #d46f4d;
+	--cs-color-secondary-tint: #d46f4d1a;
 	--cs-color-text: #2c3337;
 	--cs-color-text-secondary: #50575e;
 	--cs-color-text-muted: #646970;
@@ -14,19 +15,23 @@
 	--cs-color-surface-subtle: #f6f7f7;
 	--cs-color-surface-muted: #f0f0f1;
 	--cs-color-surface-info: #f0f6fc;
+	--cs-color-surface-warning: #f2ebc3;
 	--cs-color-border: #c3c4c7;
 	--cs-color-border-subtle: #dcdcde;
 	--cs-color-info: #72aee6;
 	--cs-color-success: #00a32a;
+	--cs-color-success-text: #007017;
 	--cs-color-warning: #dba617;
 	--cs-color-error: #d63638;
+	--cs-color-highlight: #fcecb4;
 	--cs-cloud-status-public-color: #64baba;
 	--cs-cloud-status-private-color: #cc96fb;
 	--cs-cloud-status-unverified-color: #ea835e;
 	--cs-cloud-status-ai-verified-color: #1cabcf;
 	--cs-cloud-status-pro-verified-color: #41a269;
-	--cs-tooltip-background-color: rgb(19 18 18 / 90%);
-	--cs-toolbar-block-size: 136px;
+	--cs-tooltip-background-color: #131212e6;
+	--cs-toolbar-block-size: 106px;
+	--cs-promo-banner-block-size: 0px;
 	--cs-wpcontent-inline-start-indent: 20px;
 	--cs-sidebar-width: 320px;
 	--cs-sidebar-gap: 30px;
@@ -39,6 +44,30 @@
 	--cs-font-size-body: 14px;
 	--cs-line-height-body: 1.5;
 	--cs-direction-multiplier: 1; // LTR = 1, RTL = -1
+
+	// Shared by the toolbar's feature tabs and every page's secondary tab bar.
+	--cs-nav-font-size: 14px;
+	--cs-nav-font-weight: 600;
+	--cs-nav-font-weight-active: 700;
+	--cs-nav-item-gap: 8px;
+	--cs-nav-item-padding: 12px;
+}
+
+// Tab bars step down once the toolbar's feature tabs, which carry chips, need
+// the room, and stay there at every narrower width.
+@media (width <= 1440px) {
+	:root {
+		--cs-nav-font-size: 13px;
+		--cs-nav-item-gap: 6px;
+		--cs-nav-item-padding: 10px;
+	}
+}
+
+// WordPress halves the content area's start padding on narrow screens.
+@media (width <= 782px) {
+	:root {
+		--cs-wpcontent-inline-start-indent: 10px;
+	}
 }
 
 html[dir="rtl"],

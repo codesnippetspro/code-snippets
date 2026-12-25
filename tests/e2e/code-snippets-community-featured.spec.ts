@@ -31,6 +31,10 @@ const isFeaturedRequest = (url: URL): boolean =>
 	url.pathname.includes('/cloud/snippets/featured') ||
 	true === url.searchParams.get('rest_route')?.includes('/cloud/snippets/featured')
 
+const isSearchRequest = (url: URL): boolean =>
+	url.pathname.endsWith('/cloud/snippets') ||
+	true === url.searchParams.get('rest_route')?.endsWith('/cloud/snippets')
+
 const isSnippetDownloadRequest = (url: URL): boolean =>
 	url.pathname.includes('/cloud/snippets/501/download') ||
 	true === url.searchParams.get('rest_route')?.includes('/cloud/snippets/501/download')
@@ -116,6 +120,69 @@ test.describe('Community Cloud Featured Snippets', () => {
 		}
 	})
 
+	test('Keeps all Cloud filters and pagination on one desktop row and wraps filters on phones', async ({ page }) => {
+		await page.route(isFeaturedRequest, route => route.fulfill({
+			json: {
+				...makeFeaturedResponse(),
+				available_filters: {
+					types: [{ id: 2, name: 'PHP' }],
+					categories: [{ id: 7, name: 'Administration' }],
+					statuses: [{ id: 4, name: 'Published' }]
+				}
+			}
+		}))
+		await page.setViewportSize({ width: 1500, height: 900 })
+		await openCommunityCloud(page)
+		await switchSnippetView(page, 'Card view')
+
+		const toolbar = page.locator('.cloud-search .tablenav.top')
+		const pagination = toolbar.getByRole('navigation', { name: 'Pagination, before the table' })
+		await expect(pagination).toBeVisible()
+		await expect(toolbar.getByRole('combobox')).toHaveCount(4)
+		const firstRowEnd = await toolbar.getByRole('combobox', { name: 'Select bulk action' })
+			.evaluate(element => element.getBoundingClientRect().bottom)
+		const paginationStart = await pagination.evaluate(element => element.getBoundingClientRect().top)
+		expect(paginationStart).toBeLessThan(firstRowEnd)
+
+		await page.setViewportSize({ width: 390, height: 844 })
+		await expect(toolbar.getByText('All Types', { exact: true })).toBeVisible()
+		const overflow = await toolbar.evaluate(element => element.scrollWidth - element.clientWidth)
+		expect(overflow).toBeLessThanOrEqual(0)
+	})
+
+	test('Filters by available Cloud type IDs and clears the type without losing the category', async ({ page }) => {
+		const requests: URLSearchParams[] = []
+		await page.route(isFeaturedRequest, route => {
+			requests.push(new URL(route.request().url()).searchParams)
+			return route.fulfill({
+				json: {
+					...makeFeaturedResponse(),
+					available_filters: {
+						categories: [{ id: 7, name: 'Admin' }],
+						types: [{ id: 42, name: 'Javascript' }, { id: 2, name: 'PHP' }]
+					}
+				}
+			})
+		})
+
+		await page.goto(`${URLS.CLOUD_COMMUNITY_ADMIN}&category=7&paged=2`)
+		const picker = page.getByRole('combobox', { name: 'Snippet Type' })
+		await picker.press('ArrowDown')
+		await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
+			'All Types', /php.*Functions/i, /js.*Scripts.*Pro/i
+		])
+		await page.getByRole('option', { name: /JS Scripts Pro/i }).click()
+		await expect.poll(() => requests.at(-1)?.get('type')).toBe('42')
+		await expect(page).toHaveURL(/[?&]type=42(?:&|$)/)
+		expect(requests.at(-1)?.get('page')).toBe('1')
+
+		await picker.press('ArrowDown')
+		await page.getByRole('option', { name: 'All Types' }).click()
+		await expect.poll(() => requests.at(-1)?.get('type')).toBeNull()
+		await expect(page).not.toHaveURL(/[?&]type=/)
+		expect(requests.at(-1)?.get('category')).toBe('7')
+	})
+
 	test('Search overrides featured heading', async ({ page }) => {
 		await openCommunityCloud(page)
 
@@ -137,6 +204,35 @@ test.describe('Community Cloud Featured Snippets', () => {
 
 		// The "Featured Snippets" heading should no longer be visible (search-mode heading replaces it).
 		await expect(page.locator('.cloud-snippets-heading', { hasText: 'Featured Snippets' })).not.toBeVisible()
+	})
+
+	test('Searches with AI and keeps the method after a reload', async ({ page }) => {
+		const searchMethods: (string | null)[] = []
+
+		await page.route(isFeaturedRequest, route => route.fulfill({
+			contentType: 'application/json',
+			body: JSON.stringify(makeFeaturedResponse())
+		}))
+		await page.route(isSearchRequest, route => {
+			searchMethods.push(new URL(route.request().url()).searchParams.get('searchMethod'))
+			return route.fulfill({
+				contentType: 'application/json',
+				body: JSON.stringify(makeFeaturedResponse())
+			})
+		})
+		await openCommunityCloud(page)
+
+		const searchMethod = page.getByLabel('Search method')
+		await searchMethod.selectOption({ label: 'Search with AI' })
+		await page.locator('#cloud-search-query').fill('disable comments')
+		await page.locator('.cloud-search-form').getByRole('button', { name: /Search Cloud Library/i }).click()
+
+		await expect.poll(() => searchMethods).toEqual(['ai'])
+		await expect(page).toHaveURL(/[?&]by=ai(?:&|$)/)
+
+		await page.reload()
+		await expect(searchMethod).toHaveValue('ai')
+		await expect.poll(() => searchMethods).toEqual(['ai', 'ai'])
 	})
 
 	test('Announces loading and error states while featured snippets resolve', async ({ page }) => {

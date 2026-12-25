@@ -1,0 +1,777 @@
+// The Power up panel: the toolbar trigger on the Snippets screen, and the panel it opens, with one product open at a
+// time. Shares the "Connect your AI" item's variables and its look.
+
+// The button sits at the inline-end edge of the toolbar's upper row.
+.code-snippets-toolbar-actions {
+	display: flex;
+	flex: none;
+	align-items: center;
+}
+
+/* Toolbar button */
+
+// White like the other toolbar controls, with a thin border in YOLO's colours that slowly turns, so it is noticed
+// without shouting. The dot pulses until this user has seen every item in the panel.
+@property --cs-connect-ai-angle {
+	syntax: '<angle>';
+	inherits: false;
+	initial-value: 0deg;
+}
+
+@keyframes cs-connect-ai-turn {
+	to {
+		--cs-connect-ai-angle: 360deg;
+	}
+}
+
+@keyframes cs-connect-ai-pulse {
+	0% {
+		box-shadow: 0 0 0 0 var(--cs-connect-ai-dot);
+	}
+
+	70%,
+	100% {
+		box-shadow: 0 0 0 7px transparent;
+	}
+}
+
+.cs-power-up-trigger {
+	// One band of colour, shading in and out of the plain border, travels around the button.
+	--cs-connect-ai-base: var(--cs-color-border);
+	--cs-connect-ai-glow: conic-gradient(
+		from var(--cs-connect-ai-angle),
+		var(--cs-connect-ai-base) 0deg 150deg,
+		var(--cs-yolo-amber) 200deg,
+		var(--cs-yolo-orange) 235deg,
+		#ff4f8b 270deg,
+		#7a5cf5 305deg,
+		#2f6fd6 335deg,
+		var(--cs-connect-ai-base) 360deg
+	);
+	--cs-connect-ai-shade: conic-gradient(
+		from var(--cs-connect-ai-angle),
+		transparent 0deg 150deg,
+		var(--cs-yolo-amber) 200deg,
+		var(--cs-yolo-orange) 235deg,
+		#ff4f8b 270deg,
+		#7a5cf5 305deg,
+		#2f6fd6 335deg,
+		transparent 360deg
+	);
+
+	display: inline-flex;
+	position: relative;
+	isolation: isolate;
+	align-items: center;
+	gap: 9px;
+	min-block-size: 42px;
+	padding-block: 4px;
+	padding-inline: 16px 5px;
+	border: 2px solid transparent;
+	border-radius: 999px;
+	background:
+		linear-gradient(#fff, #fff) padding-box,
+		var(--cs-connect-ai-glow) border-box;
+	color: var(--cs-color-text);
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1;
+	white-space: nowrap;
+	cursor: pointer;
+	box-shadow: 0 1px 3px rgb(8 15 53 / 8%);
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+	animation: cs-connect-ai-turn 5s linear infinite;
+
+	// The band's colours, blurred, as a soft shade that travels with it.
+	&::before {
+		position: absolute;
+		z-index: -1;
+		inset: -2px;
+		border-radius: inherit;
+		background: var(--cs-connect-ai-shade);
+		filter: blur(6px);
+		opacity: 0.45;
+		content: '';
+		transition: opacity 0.15s ease;
+		animation: inherit;
+	}
+
+	// A white fill over the shade, under the label, so the shade shows only outside the border.
+	&::after {
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		border-radius: inherit;
+		background: #fff;
+		content: '';
+	}
+
+	&:hover {
+		transform: translateY(-1px);
+		box-shadow: 0 3px 10px rgb(8 15 53 / 12%);
+
+		&::before {
+			opacity: 0.7;
+		}
+	}
+
+	&:active {
+		transform: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: 4px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+		animation: none;
+
+		&::before {
+			animation: none;
+		}
+
+		&:hover {
+			transform: none;
+		}
+	}
+
+	// Turned off by the user from the panel: a plain border, and no glow or pulse.
+	&--still {
+		--cs-connect-ai-glow: var(--cs-connect-ai-base);
+
+		animation: none;
+
+		&::before {
+			display: none;
+		}
+	}
+}
+
+.cs-power-up-trigger__dot {
+	--cs-connect-ai-dot: rgb(255 120 16 / 70%);
+
+	flex: none;
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: var(--cs-yolo-orange);
+	animation: cs-connect-ai-pulse 1.8s ease-out infinite;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+
+	.cs-power-up-trigger--still & {
+		animation: none;
+	}
+}
+
+// On narrow screens the button keeps its marks and dot; its label stays as the accessible name.
+@media (width <= 960px) {
+	.cs-power-up-trigger {
+		padding-inline-start: 10px;
+	}
+
+	.cs-power-up-trigger__label {
+		display: none;
+	}
+}
+
+/* Panel frame */
+
+// Full height below the admin bar, over the plugin header and the trigger.
+.cs-power-up-overlay.components-modal__screen-overlay {
+	display: flex;
+	justify-content: flex-end;
+	align-items: stretch;
+	background: rgb(8 15 53 / 35%);
+
+	.admin-bar & {
+		inset-block-start: 32px;
+
+		@media screen and (width <= 782px) {
+			inset-block-start: 46px;
+		}
+	}
+}
+
+.components-modal__frame.cs-power-up-panel {
+	margin: 0;
+	margin-inline-start: auto;
+	inline-size: var(--cs-yolo-sidebar-inline-size);
+	max-inline-size: 100%;
+	block-size: 100%;
+	max-block-size: 100%;
+	border-radius: 0;
+	background: linear-gradient(160deg, #fff 0%, var(--cs-yolo-surface) 45%, #eef3fb 100%);
+	box-shadow: -12px 0 40px rgb(8 15 53 / 18%);
+	animation: cs-connect-ai-slide-in 0.22s ease-out;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+
+	// Only the open item's body scrolls, so the content fills the frame and the body takes what the headings leave.
+	.components-modal__content {
+		display: flex;
+		flex-direction: column;
+		block-size: 100%;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+
+		> div {
+			display: flex;
+			flex: 1 1 auto;
+			flex-direction: column;
+			min-block-size: 0;
+		}
+	}
+}
+
+@keyframes cs-connect-ai-slide-in {
+	from {
+		transform: translateX(calc(40px * var(--cs-direction-multiplier)));
+		opacity: 0;
+	}
+
+	to {
+		transform: none;
+		opacity: 1;
+	}
+}
+
+/* Marks */
+
+.cs-power-up-marks {
+	display: inline-flex;
+	flex: none;
+}
+
+// The marks overlap, the first on top of the next.
+.cs-power-up-mark {
+	display: inline-flex;
+	position: relative;
+	align-items: center;
+	justify-content: center;
+	inline-size: 28px;
+	block-size: 28px;
+	border: 1px solid var(--cs-color-border-subtle);
+	border-radius: 50%;
+	background: #fff;
+	color: #000;
+	box-sizing: border-box;
+	overflow: hidden;
+
+	& + & {
+		margin-inline-start: -8px;
+	}
+
+	svg,
+	img {
+		inline-size: 16px;
+		block-size: 16px;
+	}
+
+	&--fill img {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+}
+
+/* Panel */
+
+.cs-power-up {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-block-size: 0;
+	font-family: var(--cs-yolo-font);
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--cs-yolo-ink);
+
+	h2,
+	h3,
+	h4,
+	h5 {
+		margin: 0;
+		font-family: var(--cs-yolo-font);
+		color: var(--cs-yolo-ink);
+	}
+}
+
+.cs-power-up__header {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	padding-block: 8px;
+	padding-inline: 26px 12px;
+	border-block-end: 1px solid var(--cs-yolo-line);
+}
+
+.cs-power-up .cs-power-up__title {
+	font-size: 15px;
+	font-weight: 800;
+	letter-spacing: -0.015em;
+}
+
+.cs-power-up__animate {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-inline-start: auto;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--cs-yolo-muted);
+	cursor: pointer;
+}
+
+.cs-power-up__close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 28px;
+	block-size: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--cs-yolo-muted);
+	cursor: pointer;
+
+	&:hover {
+		background: rgb(8 15 53 / 6%);
+		color: var(--cs-yolo-ink);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+	}
+}
+
+// The items, in registry order. Every heading keeps its row however short the panel is; the open body takes the rest.
+.cs-power-up__items {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+// A closed body has no height. Opening an item grows its body while the open one shrinks, so the new item slides up
+// and open; a closing body stays visible until it has slid shut, then leaves the tab order.
+.cs-power-up__body {
+	flex: 0 1 0;
+	min-block-size: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	visibility: hidden;
+	transition: flex-grow 0.3s ease, visibility 0s linear 0.3s;
+
+	&--open {
+		flex-grow: 1;
+		visibility: visible;
+		transition: flex-grow 0.3s ease, visibility 0s;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+
+		&--open {
+			transition: none;
+		}
+	}
+}
+
+/* Item headings */
+
+.cs-power-up .cs-power-up-heading {
+	flex: none;
+	border-block-end: 1px solid var(--cs-yolo-line);
+	background: #fff;
+	font-size: inherit;
+}
+
+// A collapsed heading below the open item's body is set off from it.
+.cs-power-up .cs-power-up__body--open + .cs-power-up-heading {
+	border-block-start: 1px solid var(--cs-yolo-line);
+}
+
+.cs-power-up-heading__button {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	inline-size: 100%;
+	padding-block: 14px;
+	padding-inline: 26px 20px;
+	border: 0;
+	background: transparent;
+	font-family: inherit;
+	font-size: inherit;
+	text-align: start;
+	color: inherit;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: -2px;
+	}
+
+	.cs-power-up-heading:not(.cs-power-up-heading--open) &:hover {
+		background: var(--cs-yolo-surface);
+	}
+}
+
+.cs-power-up-heading__text {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.cs-power-up-heading__title {
+	font-size: 16px;
+	font-weight: 800;
+	letter-spacing: -0.015em;
+}
+
+.cs-power-up-heading__status {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--cs-yolo-muted);
+}
+
+// Orange until the product is installed and set up, then green.
+.cs-power-up-heading__dot {
+	flex: none;
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: var(--cs-yolo-orange);
+
+	&--ready {
+		background: var(--cs-yolo-green);
+	}
+}
+
+.cs-power-up-heading__indicator {
+	flex: none;
+	color: var(--cs-yolo-muted);
+}
+
+/* Item bodies */
+
+// Solid, so the white step cards stand out from it.
+.cs-power-up__body--ai {
+	background: #eef3fb;
+}
+
+.cs-connect-ai.cs-twp {
+	--cs-twp-blue: #1b389c;
+	--cs-twp-ink: #101f4d;
+
+	gap: 16px;
+	box-sizing: border-box;
+	min-block-size: 100%;
+	background: linear-gradient(#fff7eb, #fffdf8 75%);
+	color: var(--cs-twp-ink);
+
+	.cs-twp__heading {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+
+		span {
+			color: var(--cs-twp-blue);
+			font: 600 12px monospace;
+			letter-spacing: 0.1em;
+			text-transform: uppercase;
+		}
+
+		h4 {
+			margin-block-start: 8px;
+			max-inline-size: 7em;
+			color: var(--cs-twp-ink);
+			font-size: clamp(28px, 7vw, 38px);
+			font-weight: 800;
+			letter-spacing: -0.04em;
+			line-height: 1.05;
+		}
+
+		img {
+			inline-size: 26%;
+		}
+	}
+
+	.cs-twp__card {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		padding: 20px;
+		border: 1px solid #e8d9c4;
+		border-radius: var(--cs-yolo-card-radius);
+		box-shadow: 0 4px 0 #f6ead9;
+		background: #fff;
+
+		label {
+			font-weight: 600;
+		}
+
+		select {
+			display: block;
+			margin-block-start: 8px;
+			inline-size: 100%;
+			max-inline-size: none;
+			min-block-size: 44px;
+			border-radius: var(--cs-card-radius);
+			color: var(--cs-twp-ink);
+			font-size: 16px;
+		}
+	}
+
+	.cs-twp__example {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		color: var(--cs-yolo-muted);
+
+		strong {
+			color: var(--cs-twp-blue);
+		}
+	}
+
+	// A cream box, set apart from the white preview card, for setting TranslateWP up.
+	.cs-twp__setup {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+		padding: 20px;
+		border: 1px solid #e8d9c4;
+		border-radius: var(--cs-yolo-card-radius);
+		box-shadow: 0 4px 0 #f6ead9;
+		background: #fff1dd;
+	}
+
+	.cs-twp__status {
+		color: var(--cs-twp-blue);
+		font-weight: 700;
+	}
+
+	.cs-twp__setup .components-spinner {
+		margin: 0;
+	}
+
+	.cs-twp__card button,
+	.cs-twp__button,
+	.cs-twp__secondary {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		box-sizing: border-box;
+		min-block-size: 46px;
+		padding: 10px;
+		border: 1px solid var(--cs-twp-blue);
+		border-radius: var(--cs-card-radius);
+		background: var(--cs-twp-blue);
+		color: #fff;
+		font: inherit;
+		font-weight: 700;
+		text-decoration: none;
+		cursor: pointer;
+
+		&.cs-twp__secondary {
+			background: #fff;
+			color: var(--cs-twp-blue);
+		}
+
+		&:disabled {
+			cursor: default;
+			opacity: 0.6;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--cs-color-accent);
+			outline-offset: 3px;
+		}
+
+		&:hover:not(:disabled) {
+			background: var(--cs-twp-ink);
+			color: #fff;
+		}
+	}
+
+	.cs-twp__note {
+		color: var(--cs-yolo-muted);
+		font-size: 13px;
+	}
+}
+
+.cs-connect-ai.cs-pro {
+	--cs-pro-teal: #006b70;
+	--cs-pro-ink: #10283d;
+	--cs-pro-line: #cfe4e5;
+
+	background: linear-gradient(#f4fbfc, #fff);
+	color: var(--cs-pro-ink);
+	gap: 24px;
+	padding: 0;
+	box-sizing: border-box;
+	min-block-size: 100%;
+
+	a {
+		text-decoration: none;
+
+		&:focus-visible {
+			outline: 2px solid var(--cs-color-accent);
+			outline-offset: 3px;
+		}
+	}
+
+	.cs-pro__grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 18px;
+		padding-block-start: 24px;
+		padding-inline: 22px;
+	}
+
+	.cs-pro__tile {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+		aspect-ratio: 1;
+		box-sizing: border-box;
+		padding: 6px;
+		gap: 7px;
+		overflow-wrap: anywhere;
+		background: #fff;
+		color: var(--cs-pro-ink);
+		border: 1px solid var(--cs-pro-line);
+		border-radius: var(--cs-yolo-card-radius);
+		box-shadow: 0 2px 0 #e6f3f4;
+		font-weight: 800;
+
+		> span[aria-hidden] {
+			display: grid;
+			place-items: center;
+			background: #def7f3;
+			color: var(--cs-pro-teal);
+			padding: 8px;
+			inline-size: 26px;
+			block-size: 26px;
+			box-sizing: content-box;
+			border-radius: 14px;
+		}
+
+		&:nth-child(3n+1) > span[aria-hidden] {
+			background: #e9efff;
+			color: #3651a0;
+		}
+
+		&:nth-child(3n) > span[aria-hidden] {
+			background: #fff0e6;
+			color: #a94829;
+		}
+	}
+
+	@media (width <= 450px) {
+		gap: 16px;
+
+		.cs-pro__grid {
+			gap: 10px;
+			padding-block-start: 16px;
+			padding-inline: 12px;
+		}
+
+		.cs-pro__tile {
+			font-size: 12px;
+			line-height: 1.2;
+			padding: 3px;
+
+			> span[aria-hidden] {
+				padding: 3px;
+			}
+		}
+	}
+
+	a.cs-pro__tile:hover {
+		border-color: var(--cs-pro-teal);
+		color: var(--cs-pro-teal);
+	}
+
+	.cs-pro__offer {
+		display: grid;
+		gap: 10px;
+		margin-block-start: auto;
+		padding: 22px;
+		border-block-start: 1px solid var(--cs-pro-line);
+		background: #e6f8f6;
+
+		@media (width <= 450px) {
+			padding: 14px 12px;
+			gap: 8px;
+		}
+
+		@media (width >= 360px) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+
+			strong,
+			p {
+				grid-column: 1 / -1;
+			}
+		}
+
+		strong {
+			color: var(--cs-pro-teal);
+			font-size: 20px;
+			font-weight: 800;
+		}
+
+		p {
+			margin-block-start: -6px;
+			font-size: 13px;
+		}
+	}
+
+	.cs-pro__button {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		box-sizing: border-box;
+		min-block-size: 46px;
+		padding: 10px;
+		border: 1px solid var(--cs-pro-teal);
+		border-radius: var(--cs-card-radius);
+		background: var(--cs-pro-teal);
+		color: #fff;
+		font-weight: 700;
+
+		@media (width <= 450px) {
+			font-size: 13px;
+			padding-inline: 6px;
+		}
+
+		&--secondary {
+			background: #fff;
+			color: var(--cs-pro-teal);
+		}
+
+		&:hover {
+			color: #fff;
+			background: var(--cs-pro-ink);
+		}
+	}
+}

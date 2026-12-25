@@ -13,7 +13,6 @@ use const Code_Snippets\PLUGIN_FILE;
 use const Code_Snippets\PLUGIN_VERSION;
 use const Code_Snippets\Settings\OPTION_GROUP;
 use const Code_Snippets\Settings\OPTION_NAME;
-use const Code_Snippets\Settings\CACHE_KEY;
 
 /**
  * This class handles the settings admin menu.
@@ -241,7 +240,7 @@ class Settings_Menu extends Admin_Menu {
 			<?php $this->render_section_tabs(); ?>
 
 			<div class="snippets-page-header">
-				<h1><?php esc_html_e( 'Snippets Settings', 'code-snippets' ); ?></h1>
+				<h1 id="snippets-settings-heading"><?php esc_html_e( 'Snippets Settings', 'code-snippets' ); ?></h1>
 			</div>
 
 			<?php
@@ -270,7 +269,7 @@ class Settings_Menu extends Admin_Menu {
 
 			<?php settings_errors( OPTION_NAME ); ?>
 
-			<form action="<?php echo esc_url( $update_url ); ?>" method="post">
+			<form aria-labelledby="snippets-settings-heading" action="<?php echo esc_url( $update_url ); ?>" method="post">
 				<input type="hidden" name="section" value="<?php echo esc_attr( $current_section ); ?>">
 				<?php
 
@@ -364,7 +363,6 @@ class Settings_Menu extends Admin_Menu {
 		// Retrieve the saved options and save them to the database.
 		$value = map_deep( wp_unslash( $_POST[ OPTION_NAME ] ), 'sanitize_key' );
 		update_site_option( OPTION_NAME, $value );
-		wp_cache_delete( CACHE_KEY );
 
 		// Add an updated notice.
 		if ( ! count( get_settings_errors() ) ) {

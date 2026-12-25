@@ -1,6 +1,5 @@
 import classnames from 'classnames'
 import { humanTimeDiff } from '@wordpress/date'
-import { RawHTML } from '@wordpress/element'
 import { __, sprintf } from '@wordpress/i18n'
 import React, { useState } from 'react'
 import { ConfirmDeleteDialog, useDeleteSnippet } from '../../common/snippets/ConfirmDeleteDialog'
@@ -8,13 +7,13 @@ import { useSnippetsAPI } from '../../../hooks/useSnippetsAPI'
 import { useSnippetsList } from '../../../hooks/useSnippetsList'
 import { handleUnknownError } from '../../../utils/errors'
 import { downloadSnippetExportFile } from '../../../utils/files'
-import { canModifySnippet, cloneSnippetObject, getSnippetDisplayName, getSnippetEditUrl, getSnippetType, isNetworkOnlySnippet, isSnippetActive } from '../../../utils/snippets/snippets'
+import { canModifySnippet, cloneSnippetObject, getSnippetDisplayName, getSnippetEditUrl, getSnippetKey, getSnippetType, isNetworkOnlySnippet, isSnippetActive } from '../../../utils/snippets/snippets'
 import { Button } from '../../common/Button'
 import { KebabMenu, KebabMenuDivider, KebabMenuItem, KebabMenuRow } from '../../common/KebabMenu'
 import { SnippetCard } from '../../common/snippets/SnippetCard'
 import { SnippetPreviewModal } from '../../common/snippets/SnippetPreviewModal'
 import { useFilteredSnippets } from './WithFilteredSnippetsContext'
-import { ActivateColumn, PriorityColumn, SnippetExtraIcons, SnippetName, TagsColumn, TypeColumn } from './TableColumns'
+import { ActivateColumn, PriorityColumn, SnippetDescription, SnippetExtraIcons, SnippetName, TagsColumn, TypeColumn } from './TableColumns'
 import type { Snippet } from '../../../types/Snippet'
 
 interface SnippetCardActionsProps {
@@ -131,7 +130,7 @@ const CardActionsMenu: React.FC<SnippetCardActionsProps> = ({ snippet }) => {
 				<CloneExportMenuItems snippet={snippet} />
 
 				<KebabMenuRow className="kebab-menu-priority">
-					<label htmlFor={`snippet-${snippet.id}-priority`}>{__('Priority', 'code-snippets')}</label>
+					<label htmlFor={`snippet-${getSnippetKey(snippet)}-priority`}>{__('Priority', 'code-snippets')}</label>
 					<PriorityColumn snippet={snippet} />
 				</KebabMenuRow>
 
@@ -228,7 +227,7 @@ export const ManageSnippetCard: React.FC<ManageSnippetCardProps> = ({
 					</div>)}
 
 				{snippet.desc && (
-					<div className="snippet-description-content"><RawHTML>{snippet.desc}</RawHTML></div>)}
+					<SnippetDescription snippet={snippet} />)}
 			</div>
 		</SnippetCard>
 	)

@@ -2,9 +2,10 @@ import  React, { useState } from 'react'
 import { CheckboxControl, ExternalLink, Modal } from '@wordpress/components'
 import { __ } from '@wordpress/i18n'
 import { useSnippetForm } from '../../SnippetForm/WithSnippetFormContext'
+import { SubmitSnippetAction } from '../../../../hooks/useSubmitSnippet'
 import { Button } from '../../../common/Button'
 import { CopyToClipboardButton } from '../../../common/CopyToClipboardButton'
-import type { Dispatch, SetStateAction} from 'react'
+import { SubmitButton } from '../../../common/SubmitButton'
 
 type ShortcodeAtts = Record<string, unknown>
 
@@ -19,42 +20,35 @@ const buildShortcodeTag = (tag: string, atts: ShortcodeAtts): string =>
 
 const SHORTCODE_TAG = 'code_snippet'
 
+const CLOSE_BUTTON_ID = 'code-snippets-shortcode-options-close'
+
 interface ShortcodeOptions {
-	php: boolean
 	format: boolean
-	shortcodes: boolean
 }
 
-interface CheckboxListProps<T extends string> {
-	options: T[]
-	checked: Record<T, boolean>
-	disabled: boolean
-	setChecked: Dispatch<SetStateAction<Record<T, boolean>>>
-	optionLabels: Partial<Record<T, string>>
-	optionDescriptions: Partial<Record<T, string>>
+type SnippetSettingOption = 'run_php' | 'process_shortcodes'
+
+interface SnippetSettingCheckboxProps {
+	setting: SnippetSettingOption
+	label: string
+	help: string
 }
 
-const CheckboxList = <T extends string>({
-	options,
-	checked,
-	disabled,
-	setChecked,
-	optionLabels,
-	optionDescriptions
-}: CheckboxListProps<T>) =>
-	<ul>
-		{options.map(option =>
-			<li key={option}>
-				<CheckboxControl
-					label={optionLabels[option]}
-					help={optionDescriptions[option]}
-					checked={checked[option]}
-					disabled={disabled}
-					onChange={value =>
-						setChecked(previous => ({ ...previous, [option]: value }))}
-				/>
-			</li>)}
-	</ul>
+const SnippetSettingCheckbox: React.FC<SnippetSettingCheckboxProps> = ({ setting, label, help }) => {
+	const { snippet, setSnippet, isReadOnly, isWorking } = useSnippetForm()
+
+	return (
+		<li>
+			<CheckboxControl
+				label={label}
+				help={help}
+				checked={snippet[setting]}
+				disabled={isReadOnly || isWorking}
+				onChange={value => setSnippet(previous => ({ ...previous, [setting]: value }))}
+			/>
+		</li>
+	)
+}
 
 const ShortcodeDescription = () =>
 	<p className="description">
@@ -69,24 +63,18 @@ const ShortcodeDescription = () =>
 	</p>
 
 const OPTION_LABELS: Record<keyof ShortcodeOptions, string> = {
-	php: __('Evaluate PHP code', 'code-snippets'),
-	format: __('Add paragraphs and formatting', 'code-snippets'),
-	shortcodes: __('Evaluate additional shortcode tags', 'code-snippets')
+	format: __('Add paragraphs and formatting', 'code-snippets')
 }
 
 const OPTION_DESCRIPTIONS: Record<keyof ShortcodeOptions, string> = {
-	php: __('Run code within <?php ?> tags.', 'code-snippets'),
-	format: __('Wrap output in paragraphs and apply formatting.', 'code-snippets'),
-	shortcodes: __('Replace [shortcodes] embedded within the snippet.', 'code-snippets')
+	format: __('Wrap output in paragraphs and apply formatting.', 'code-snippets')
 }
 
 const ModalContent = () => {
 	const { snippet, isReadOnly } = useSnippetForm()
 
 	const [options, setOptions] = useState<ShortcodeOptions>(() => ({
-		php: snippet.code.includes('<?'),
-		format: true,
-		shortcodes: false
+		format: true
 	}))
 
 	const shortcodeAtts: ShortcodeAtts = {
@@ -111,16 +99,69 @@ const ModalContent = () => {
 
 			<hr className="wp-header-end" />
 
-			<CheckboxList
-				options={['php', 'format', 'shortcodes']}
-				checked={options}
-				disabled={isReadOnly}
-				setChecked={setOptions}
-				optionLabels={OPTION_LABELS}
-				optionDescriptions={OPTION_DESCRIPTIONS}
-			/>
+			<ul>
+				<SnippetSettingCheckbox
+					setting="run_php"
+					label={__('Evaluate PHP code', 'code-snippets')}
+					help={__('Run code within <?php ?> tags.', 'code-snippets')}
+				/>
+				<li>
+					<CheckboxControl
+						label={OPTION_LABELS.format}
+						help={OPTION_DESCRIPTIONS.format}
+						checked={options.format}
+						disabled={isReadOnly}
+						onChange={format => setOptions(previous => ({ ...previous, format }))}
+					/>
+				</li>
+				<SnippetSettingCheckbox
+					setting="process_shortcodes"
+					label={__('Evaluate additional shortcode tags', 'code-snippets')}
+					help={__('Replace [shortcodes] embedded within the snippet.', 'code-snippets')}
+				/>
+			</ul>
 		</>
 	)
+}
+
+/**
+ * Save button for the popup, shown while a snippet setting in it differs from the saved snippet.
+ * The popup is rendered outside the editor form, so the button submits that form by its ID.
+ */
+const PopupSaveButton: React.FC = () => {
+	const { snippet, savedSnippet, isWorking, isReadOnly } = useSnippetForm()
+	const settingsChanged = snippet.run_php !== savedSnippet.run_php ||
+		snippet.process_shortcodes !== savedSnippet.process_shortcodes
+
+	return settingsChanged
+		? <SubmitButton
+			primary
+			large
+			id="save_snippet_shortcode_options"
+			form="snippet-form"
+			name={SubmitSnippetAction.SAVE}
+			text={__('Save Snippet', 'code-snippets')}
+			disabled={isWorking || isReadOnly}
+			onClick={() => {
+				// This button goes away once the save is done; keep keyboard focus inside the popup. This happens before
+				// the save starts, so a dialog the save opens, such as the incomplete snippet warning, still takes focus.
+				document.getElementById(CLOSE_BUTTON_ID)?.focus()
+			}}
+		/>
+		: null
+}
+
+/**
+ * Show a failed save inside the popup; the page's own notice is hidden behind it.
+ */
+const PopupSaveError: React.FC = () => {
+	const { currentNotice } = useSnippetForm()
+
+	return 'error' === currentNotice?.[0]
+		? <div className="notice notice-error inline" role="alert">
+			<p>{currentNotice[1]}</p>
+		</div>
+		: null
 }
 
 export const ShortcodeInfo: React.FC = () => {
@@ -138,18 +179,21 @@ export const ShortcodeInfo: React.FC = () => {
 			{isModalOpen
 				? <Modal
 					size="medium"
-					className="code-snippets-modal"
+					className="code-snippets-modal code-snippets-shortcode-modal"
 					title={__('Embed Snippet with Shortcode', 'code-snippets')}
 					onRequestClose={() => setIsModalOpen(false)}
 				>
 					<div className="modal-content">
 						<ModalContent />
+						<PopupSaveError />
 					</div>
 
 					<div className="modal-footer">
-						<Button link large onClick={() => setIsModalOpen(false)}>
+						<Button id={CLOSE_BUTTON_ID} link large onClick={() => setIsModalOpen(false)}>
 							{__('Close Popup', 'code-snippets')}
 						</Button>
+
+						<PopupSaveButton />
 					</div>
 				</Modal>
 				: null}

@@ -274,29 +274,26 @@
 	.tablenav.top {
 		display: flex;
 		justify-content: space-between;
-		align-items: center;
-		margin-block-end: 10px;
+		align-items: flex-end;
+		margin-block-end: 16px;
 
 		h2 {
 			margin: 0;
 		}
 
 		p {
-			margin: 0.5em 0 1em;
+			margin: 0.5em 0 0;
 			color: var(--cs-color-text-muted);
 		}
 	}
 
-	.table-actions .button {
-		margin-inline-end: 10px;
+	.table-actions {
+		display: flex;
+		gap: 10px;
 	}
 
 	.wp-list-table {
 		table-layout: fixed;
-	}
-
-	th.check-column {
-		inline-size: 40px;
 	}
 
 	th.column-name {
@@ -311,27 +308,10 @@
 
 	.column-type {
 		inline-size: 90px;
-		text-align: center;
 
-		span {
-			background-color: #1d97c6;
-			color: #fff;
-			padding: 3px 6px;
-			font-size: 10px;
-			text-transform: uppercase;
-			border-radius: 5px;
-
-			@at-root .import-select-card .html-snippet .column-type span {
-				background-color: #cd4510;
-			}
-
-			@at-root .import-select-card .js-snippet .column-type span {
-				background-color: #f7d67a;
-			}
-
-			@at-root .import-select-card .css-snippet .column-type span {
-				background-color: #9b59b6;
-			}
+		// The badge is taller than a line of text: centre it on the first line.
+		.badge {
+			margin-block: -2px;
 		}
 	}
 

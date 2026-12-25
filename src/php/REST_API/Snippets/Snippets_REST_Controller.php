@@ -6,6 +6,7 @@ use Code_Snippets\Migration\Export\Export;
 use Code_Snippets\Migration\Export\Export_Code;
 use Code_Snippets\Migration\Export\Export_JSON;
 use Code_Snippets\Model\Snippet;
+use Code_Snippets\REST_API\Network_Scope;
 use Code_Snippets\REST_API\REST_Collection_Controller;
 use WP_Error;
 use WP_REST_Request;
@@ -21,6 +22,7 @@ use function Code_Snippets\get_snippet;
 use function Code_Snippets\get_snippets;
 use function Code_Snippets\restore_snippet;
 use function Code_Snippets\save_snippet;
+use function Code_Snippets\set_content_settings_from_code;
 use function Code_Snippets\trash_snippet;
 
 /**
@@ -30,6 +32,8 @@ use function Code_Snippets\trash_snippet;
  * @package Code_Snippets
  */
 final class Snippets_REST_Controller extends REST_Collection_Controller {
+	use Network_Scope;
+
 
 	/**
 	 * Current API version.
@@ -50,7 +54,7 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 
 		$network_args = array_intersect_key(
 			$this->get_endpoint_args_for_item_schema(),
-			[ 'network' ]
+			[ 'network' => true ]
 		);
 
 		// Allow standard collection parameters (page, per_page, etc.) on the collection route.
@@ -220,35 +224,6 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 	}
 
 	/**
-	 * Determine whether a request targets network-scoped snippets.
-	 *
-	 * Only the literal boolean `true` (or its common string/integer equivalents)
-	 * is treated as a network-scoped request. A missing or null `network` param
-	 * means "site-scoped", and must not be escalated to the network capability.
-	 *
-	 * @param WP_REST_Request|WP_Error $request Full data about the request.
-	 *
-	 * @return bool
-	 */
-	private function is_network_scoped_request( $request ): bool {
-		if ( ! is_multisite() || ! $request instanceof WP_REST_Request || ! $request->has_param( 'network' ) ) {
-			return false;
-		}
-
-		$network = $request->get_param( 'network' );
-
-		if ( is_bool( $network ) ) {
-			return $network;
-		}
-
-		if ( is_string( $network ) ) {
-			return ! in_array( strtolower( $network ), [ '0', 'false', 'no', '' ], true );
-		}
-
-		return (bool) $network;
-	}
-
-	/**
 	 * Verify the current user has permission for the scope implied by the request.
 	 *
 	 * @param WP_REST_Request $request Full data about the request.
@@ -379,7 +354,7 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 	 * @return WP_REST_Response Response object on success.
 	 */
 	public function get_items( $request ): WP_REST_Response {
-		$network = $request->get_param( 'network' );
+		$network = $this->is_network_scoped_request( $request );
 		$all_snippets = $this->get_network_items( get_snippets( [], $network ), $network );
 
 		$status = sanitize_key( (string) $request->get_param( 'status' ) );
@@ -510,7 +485,7 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 	 */
 	public function get_item( $request ) {
 		$snippet_id = $request->get_param( 'id' );
-		$item = get_snippet( $snippet_id, $request->get_param( 'network' ) );
+		$item = get_snippet( $snippet_id, $this->is_network_scoped_request( $request ) );
 
 		if ( ! $item->id && 0 !== $snippet_id && '0' !== $snippet_id ) {
 			return new WP_Error(
@@ -533,6 +508,19 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 	 */
 	public function create_item( $request ) {
 		$snippet = $this->prepare_item_for_database( $request );
+
+		// An ID in the body names no snippet to create; saving it would overwrite that snippet.
+		$snippet->id = 0;
+
+		// A new snippet's content settings follow its code, unless the request sets them.
+		$given = array_filter(
+			[
+				'run_php'            => $request->has_param( 'run_php' ),
+				'process_shortcodes' => $request->has_param( 'process_shortcodes' ),
+			]
+		);
+		set_content_settings_from_code( $snippet, $given );
+
 		$result = save_snippet( $snippet );
 
 		return $result
@@ -553,7 +541,7 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 	 */
 	public function update_item( $request ) {
 		$snippet_id = absint( $request->get_param( 'id' ) );
-		$snippet = $snippet_id ? get_snippet( $snippet_id, $request->get_param( 'network' ) ) : null;
+		$snippet = $snippet_id ? get_snippet( $snippet_id, $this->is_network_scoped_request( $request ) ) : null;
 
 		if ( ! $snippet_id || ! $snippet || ! $snippet->id ) {
 			return new WP_Error(
@@ -591,6 +579,14 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 				'rest_cannot_delete',
 				__( 'The snippet could not be found.', 'code-snippets' ),
 				[ 'status' => 404 ]
+			);
+		}
+
+		if ( $snippet->locked ) {
+			return new WP_Error(
+				'rest_snippet_locked',
+				__( 'This snippet is locked. Unlock it before trashing or deleting it.', 'code-snippets' ),
+				[ 'status' => 409 ]
 			);
 		}
 
@@ -643,7 +639,7 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 		$id = $request->get_param( 'id' );
 
 		$snippet = $id && is_numeric( $id )
-			? get_snippet( $id, $request->get_param( 'network' ) )
+			? get_snippet( $id, $this->is_network_scoped_request( $request ) )
 			: null;
 
 		if ( ! $snippet || ! $snippet->id ) {
@@ -803,10 +799,13 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 		}
 
 		foreach ( $item->get_allowed_fields() as $field ) {
-			if ( $request->has_param( $field ) ) {
+			if ( 'network' !== $field && $request->has_param( $field ) ) {
 				$item->set_field( $field, $request->get_param( $field ) );
 			}
 		}
+
+		// The scope is read the same way as in the permission checks.
+		$item->set_field( 'network', $this->is_network_scoped_request( $request ) );
 
 		return $item;
 	}
@@ -891,6 +890,7 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 				'scope'            => [
 					'description' => esc_html__( 'Context in which the snippet is executable.', 'code-snippets' ),
 					'type'        => 'string',
+					'enum'        => Snippet::get_all_scopes(),
 				],
 				'condition_id'     => [
 					'description' => esc_html__( 'Identifier of condition linked to this snippet.', 'code-snippets' ),
@@ -907,6 +907,18 @@ final class Snippets_REST_Controller extends REST_Collection_Controller {
 				],
 				'locked'           => [
 					'description' => esc_html__( 'Whether the snippet is locked from modification or deletion.', 'code-snippets' ),
+					'type'        => 'boolean',
+				],
+				'public_source'    => [
+					'description' => esc_html__( 'Whether the snippet\'s code may be shown publicly through the source shortcode.', 'code-snippets' ),
+					'type'        => 'boolean',
+				],
+				'run_php'          => [
+					'description' => esc_html__( 'Whether PHP code in a content snippet is run.', 'code-snippets' ),
+					'type'        => 'boolean',
+				],
+				'process_shortcodes' => [
+					'description' => esc_html__( 'Whether shortcodes in a content snippet\'s output are processed.', 'code-snippets' ),
 					'type'        => 'boolean',
 				],
 				'priority'         => [

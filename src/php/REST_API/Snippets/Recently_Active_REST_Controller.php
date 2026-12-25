@@ -2,6 +2,7 @@
 
 namespace Code_Snippets\REST_API\Snippets;
 
+use Code_Snippets\REST_API\Network_Scope;
 use Code_Snippets\REST_API\REST_Controller;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -16,6 +17,7 @@ use function Code_Snippets\Utils\get_self_option;
  * @package Code_Snippets
  */
 final class Recently_Active_REST_Controller extends REST_Controller {
+	use Network_Scope;
 
 	/**
 	 * Current API version.
@@ -76,14 +78,16 @@ final class Recently_Active_REST_Controller extends REST_Controller {
 	}
 
 	/**
-	 * Determine whether the request has permission to access snippets.
+	 * Determine whether the request has permission to access the list for the requested scope.
 	 *
 	 * @param WP_REST_Request $request Incoming HTTP request.
 	 *
 	 * @return bool
 	 */
 	public function permission_callback( WP_REST_Request $request ): bool {
-		return code_snippets()->current_user_can();
+		return $this->is_network_scoped_request( $request )
+			? code_snippets()->user_can_manage_network_snippets()
+			: code_snippets()->current_user_can();
 	}
 
 	/**

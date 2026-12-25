@@ -9,6 +9,9 @@ export interface WritableSnippetSchema {
 	condition_id?: number
 	active?: boolean
 	locked?: boolean
+	public_source?: boolean
+	run_php?: boolean
+	process_shortcodes?: boolean
 	trashed?: boolean
 	priority?: number
 	shared_network?: boolean | null

@@ -2,7 +2,9 @@ import type { SnippetSchema } from './schema/SnippetSchema'
 import type { ChangelogSchema, ImageLinkSchema } from './schema/WelcomeSchema'
 import type Prism from 'prismjs'
 import type tinymce from 'tinymce'
+import type { AiBridgeState } from './AiBridge'
 import type { FeedbackConfig } from './Feedback'
+import type { PowerUpScreenData } from './PowerUp'
 import type { StatsChartViews, StatsSummary } from './Stats'
 import type { Snippet } from './Snippet'
 import type { SnippetView } from './SnippetView'
@@ -33,6 +35,7 @@ declare global {
 		readonly CODE_SNIPPETS?: {
 			debug: boolean
 			isLicensed: boolean
+			safeModeRequested: boolean
 			hideUpsell: boolean
 			isCloudConnected: boolean
 			snippetView: SnippetView
@@ -52,6 +55,9 @@ declare global {
 					token: string
 					snippets: string
 				}
+				search: string
+				aiBridge: string
+				powerUp: string
 			}
 			urls: {
 				plugin: string
@@ -63,6 +69,7 @@ declare global {
 				import: string
 				settings: string | null
 				cloud: string
+				connectCloud?: string
 				demoReset: string
 			}
 			banner: {
@@ -94,6 +101,25 @@ declare global {
 			aiDemo?: {
 				siteName: string
 			}
+			aiBridge?: {
+				state: AiBridgeState
+			}
+			powerUp?: PowerUpScreenData
+			previewDemo?: {
+				siteName: string
+				homeUrl: string
+			}
+			promoBanner?: {
+				key: string
+				label: string
+				text: string
+				secondary: string
+				actionUrl: string
+				actionLabel: string
+				endsAt: string | null
+				dismissUrl: string
+				dismissArgs: Record<string, string>
+			}
 		}
 		readonly CODE_SNIPPETS_EDIT?: {
 			snippet: SnippetSchema
@@ -118,7 +144,7 @@ declare global {
 				name: string
 				follow_url: string
 				image_url: string
-			}
+			}[]
 			changelog: ChangelogSchema[]
 			features: ImageLinkSchema[]
 			partners: ImageLinkSchema[]

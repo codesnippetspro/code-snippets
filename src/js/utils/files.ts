@@ -41,7 +41,11 @@ export const downloadSnippetExportFile = (
 	{ id, name, scope }: Snippet,
 	type?: keyof typeof MIME_INFO
 ) => {
-	const sanitizedName = name.toLowerCase().replace(/[^\w-]+/g, '-').trim()
+	const sanitizedName = name
+		.normalize('NFC')
+		.toLowerCase()
+		.replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-')
+		.replace(/^-+|-+$/g, '')
 	const title = '' === sanitizedName ? `snippet-${id}` : sanitizedName
 
 	if ('string' === typeof content) {
@@ -68,6 +72,8 @@ const DEFAULT_EXPORT_VALUE_CHECKS: Record<string, DefaultExportValueCheck> = {
 	condition_id: value => 0 === value,
 	active: value => false === value,
 	locked: value => false === value,
+	run_php: value => false === value,
+	process_shortcodes: value => false === value,
 	trashed: value => false === value,
 	priority: value => DEFAULT_PRIORITY === value,
 	modified: value => '' === value || isNullish(value),
@@ -90,6 +96,8 @@ const buildExportSnippet = ({
 	scope,
 	active,
 	locked,
+	run_php,
+	process_shortcodes,
 	trashed,
 	network,
 	shared_network,
@@ -110,6 +118,8 @@ const buildExportSnippet = ({
 			scope,
 			active,
 			locked,
+			run_php,
+			process_shortcodes,
 			trashed,
 			network,
 			shared_network,
