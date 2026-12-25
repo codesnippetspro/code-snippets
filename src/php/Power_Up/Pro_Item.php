@@ -39,7 +39,7 @@ class Pro_Item extends Power_Up_Item {
 	 * @return string
 	 */
 	public function get_title(): string {
-		return __( 'Code Snippets Pro', 'code-snippets' );
+		return __( 'Do more with snippets', 'code-snippets' );
 	}
 
 	/**
