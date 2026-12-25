@@ -7,48 +7,6 @@
 	margin: 0;
 }
 
-// The type selector is a react-select control that sizes to its content; pin
-// its bordered control box to the same 45px as the adjacent title field and
-// keep the selected value vertically centred within it.
-.snippet-type-container .code-snippets-select {
-	block-size: 100%;
-
-	// Target the control box only (:first-of-type). The open menu is a later
-	// sibling div; matching it here would clamp and flex-row the option list.
-	> div:first-of-type {
-		border-color: var(--cs-color-border);
-		min-block-size: 45px;
-		block-size: 45px;
-		max-block-size: 45px;
-	}
-
-	> div:first-of-type > div:first-child {
-		display: flex;
-		align-items: center;
-		block-size: 45px;
-		padding-block: 0;
-	}
-}
-
-.snippet-type-option {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	flex-flow: row;
-	gap: 2em;
-
-	.snippet-type-option-main {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-
-	.small-badge {
-		margin-inline-start: 0.5em;
-	}
-}
-
-
 .conditions-editor-open {
 	.conditions-editor-header {
 		display: flex;

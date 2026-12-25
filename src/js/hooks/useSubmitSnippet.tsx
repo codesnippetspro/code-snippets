@@ -119,6 +119,19 @@ export interface UseSubmitSnippet {
 	submitSnippet: (snippet: Partial<Snippet> & Pick<Snippet, 'network'>, action?: SubmitSnippetAction) => Promise<Snippet | undefined>
 }
 
+/**
+ * The settings of a new content snippet are left out, so they are set from its code when it is created; the editor
+ * only offers them once the snippet has been saved.
+ */
+const withoutContentSettings = <T extends Partial<Snippet>>(snippet: T): Omit<T, 'run_php' | 'process_shortcodes'> | T => {
+	if ('content' !== snippet.scope) {
+		return snippet
+	}
+
+	const { run_php: _runPhp, process_shortcodes: _processShortcodes, ...rest } = snippet
+	return rest
+}
+
 export const useSubmitSnippet = (): UseSubmitSnippet => {
 	const api = useSnippetsAPI()
 	const { acceptSnippet, setIsWorking, setCurrentNotice } = useSnippetForm()
@@ -140,7 +153,7 @@ export const useSubmitSnippet = (): UseSubmitSnippet => {
 				const { id } = request
 
 				const response = await (undefined === id || 0 === id
-					? api.create(request)
+					? api.create(withoutContentSettings(request))
 					: api.update({ ...request, id }))
 
 				return response.id ? createSnippetObject(response) : { unconfirmed: false }

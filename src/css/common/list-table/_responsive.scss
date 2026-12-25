@@ -1,15 +1,10 @@
 @use '../theme';
 
-// Toolbar squeeze: above the tablet collapse (see below) the row never wraps;
-// components shrink instead (flex-wrap would otherwise win before flex-shrink
-// ever engages). Between 782px and 1400px the pagination and view toggle, which
-// cannot shrink, force the row onto two lines; below 782px wrapping is the
-// small-screen fallback.
 .snippets-list-view .tablenav {
-	flex-wrap: wrap;
-
 	@media (width > 782px) {
-		flex-wrap: nowrap;
+		&.bottom {
+			flex-wrap: nowrap;
+		}
 	}
 
 	.alignleft.actions {
@@ -29,15 +24,23 @@
 		}
 	}
 
+	&.top .alignleft.actions {
+		flex-shrink: 0;
+	}
+
 	.tablenav-select-all {
 		flex-shrink: 0;
 	}
 
 	.snippets-search-area {
 		inline-size: auto;
-		flex: 1 1 237px;
+		flex: 1 1 150px;
 		min-inline-size: 150px;
 		max-inline-size: 237px;
+
+		form.search-box {
+			flex: 1 1 auto;
+		}
 
 		// The inner search row never wraps — the field shrinks instead.
 		search,
@@ -141,24 +144,15 @@
 	}
 }
 
-// Tablet collapse (iPad-class widths): rather than let the single toolbar row
-// overflow, break the top toolbar onto two rows. Row one keeps the working
-// controls — bulk actions, the tag filter and the search box (stretched to
-// fill the remainder). Row two carries the selection + navigation cluster:
-// "Select all" at the start, the pagination + view-toggle group pinned to the
-// end. A forced full-width break keeps the split deterministic regardless of
-// content width.
+// Keep selection and navigation together below the filters on tablets.
 @media (782px < width <= 1400px) {
 	.snippets-list-view .tablenav.top {
-		flex-wrap: wrap;
 		row-gap: 8px;
 
 		// Both rows spread edge-to-edge: the first control sits at the start,
 		// the last at the end, with the slack distributed between.
 		justify-content: space-between;
 
-		// Row one: bulk actions, tag filter, search — at its design width so the
-		// space-between slack lands in the gaps rather than stretching the field.
 		.bulkactions {
 			order: 1;
 		}
@@ -169,9 +163,6 @@
 
 		.snippets-search-area {
 			order: 3;
-			flex: 0 1 237px;
-			inline-size: 237px;
-			max-inline-size: 100%;
 		}
 
 		&::after {

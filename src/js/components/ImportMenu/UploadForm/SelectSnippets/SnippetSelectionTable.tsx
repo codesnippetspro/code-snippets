@@ -65,7 +65,9 @@ export const SnippetSelectionTable: React.FC<SnippetSelectionTableProps> = ({
 							)}
 						</div>}
 					</td>
-					<td className="column-type"><span>{snippet.table_data.type}</span></td>
+					<td className="column-type">
+						<span className={`badge ${snippet.table_data.type}-badge`}>{snippet.table_data.type}</span>
+					</td>
 					<td className="column-desc">{truncateDescription(snippet.table_data.description)}</td>
 					<td className="column-tags">{snippet.table_data.tags || '—'}</td>
 				</tr>

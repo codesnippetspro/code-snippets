@@ -13,6 +13,8 @@ use function Code_Snippets\Settings\get_settings_values;
 use const Code_Snippets\PLUGIN_FILE;
 use const Code_Snippets\PLUGIN_VERSION;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Register and load the CodeMirror library.
  *
@@ -44,7 +46,7 @@ function enqueue_code_editor( string $type, array $extra_atts = [] ) {
 			'Alt-Down'   => 'swapLineDown',
 		],
 		'gutters'       => [ 'CodeMirror-lint-markers', 'CodeMirror-foldgutter' ],
-		'lint'          => 'php' === $type,
+		'lint'          => in_array( $type, [ 'php', 'css' ], true ),
 		'direction'     => 'ltr',
 		'colorpicker'   => [ 'mode' => 'edit' ],
 		'foldOptions'   => [ 'widget' => '...' ],

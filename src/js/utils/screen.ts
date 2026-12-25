@@ -14,3 +14,5 @@ export const isCloudConnected = (): boolean =>
 
 export const shouldShowUpsell = () =>
 	!isLicensed() && !window.CODE_SNIPPETS?.hideUpsell
+
+export const shouldShowSecurityUpsell = shouldShowUpsell

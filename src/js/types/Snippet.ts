@@ -8,6 +8,9 @@ export interface Snippet {
 	readonly priority: number
 	readonly active: boolean
 	readonly locked: boolean
+	readonly public_source: boolean
+	readonly run_php: boolean
+	readonly process_shortcodes: boolean
 	readonly trashed: boolean
 	readonly network: boolean
 	readonly shared_network?: boolean | null

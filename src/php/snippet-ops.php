@@ -15,6 +15,8 @@ use function Code_Snippets\Utils\get_self_option;
 use function Code_Snippets\Utils\validate_network_param;
 use function Code_Snippets\Utils\update_self_option;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Get the locked status for a snippet from wp_options.
  *
@@ -53,6 +55,458 @@ function set_snippet_locked( int $snippet_id, bool $locked, ?bool $network = nul
 }
 
 /**
+ * Options holding the per-snippet settings that only snippet managers choose, keyed by setting name.
+ *
+ * Stored like the locked status, outside the snippets table.
+ */
+const SNIPPET_SETTING_OPTIONS = [
+	'public_source'      => 'code_snippets_public_source',
+	'run_php'            => 'code_snippets_run_php',
+	'process_shortcodes' => 'code_snippets_process_shortcodes',
+];
+
+/**
+ * Read a per-snippet setting.
+ *
+ * @param int       $snippet_id Snippet ID.
+ * @param string    $setting    Setting name, a key of SNIPPET_SETTING_OPTIONS.
+ * @param bool|null $network    Whether the snippet is network-wide (true) or site-wide (false).
+ *
+ * @return bool Whether the setting is on.
+ */
+function get_snippet_setting( int $snippet_id, string $setting, ?bool $network = null ): bool {
+	$values = get_self_option( validate_network_param( $network ), SNIPPET_SETTING_OPTIONS[ $setting ], [] );
+
+	return is_array( $values ) && ! empty( $values[ $snippet_id ] );
+}
+
+/**
+ * Load the per-snippet settings into a snippet object.
+ *
+ * @param Snippet $snippet Snippet with an ID and network value.
+ *
+ * @return void
+ */
+function load_snippet_settings( Snippet $snippet ): void {
+	foreach ( array_keys( SNIPPET_SETTING_OPTIONS ) as $setting ) {
+		$snippet->$setting = $snippet->id > 0 && get_snippet_setting( $snippet->id, $setting, $snippet->network );
+	}
+
+	if ( $snippet->public_source ) {
+		$stored = get_self_option( validate_network_param( $snippet->network ), SNIPPET_SETTING_OPTIONS['public_source'], [] );
+		$fingerprint = $stored[ $snippet->id ] ?? null;
+		$snippet->public_source = is_string( $fingerprint ) && hash_equals( $fingerprint, get_snippet_code_fingerprint( $snippet->code ) );
+	}
+}
+
+/**
+ * Build the fingerprint kept with "Show this code publicly", so the setting applies only to the code it was given for.
+ *
+ * The settings are stored apart from the snippets table, keyed by ID. When that table is replaced on its own, for
+ * example by restoring only the table, another snippet can end up with the ID; its code then stays hidden.
+ *
+ * @param string $code Snippet code.
+ *
+ * @return string
+ */
+function get_snippet_code_fingerprint( string $code ): string {
+	return substr( md5( $code ), 0, 12 );
+}
+
+/**
+ * Find the snippets whose "Show this code publicly" setting no longer matches their code, so it counts as off.
+ *
+ * Only the snippets in that setting's list are checked.
+ *
+ * @param bool|null $network Whether to check network-wide (true) or site-wide (false) snippets.
+ *
+ * @return Snippet[]
+ */
+function get_snippets_with_paused_public_source( ?bool $network = null ): array {
+	$network = validate_network_param( $network );
+	$stored = get_self_option( $network, SNIPPET_SETTING_OPTIONS['public_source'], [] );
+
+	if ( ! is_array( $stored ) || ! $stored ) {
+		return [];
+	}
+
+	$snippets = get_snippets( array_map( 'intval', array_keys( $stored ) ), $network );
+
+	return array_values(
+		array_filter(
+			$snippets,
+			static function ( Snippet $snippet ): bool {
+				return ! $snippet->public_source;
+			}
+		)
+	);
+}
+
+/**
+ * Settle paused "Show this code publicly" settings once a snippet manager has looked at the snippets.
+ *
+ * @param int[]     $ids     IDs of the snippets the manager was shown; others are left alone.
+ * @param bool      $confirm Whether to turn the setting on for each snippet's current code, or off.
+ * @param bool|null $network Whether the snippets are network-wide (true) or site-wide (false).
+ *
+ * @return void
+ */
+function settle_paused_public_source( array $ids, bool $confirm, ?bool $network = null ): void {
+	foreach ( get_snippets_with_paused_public_source( $network ) as $snippet ) {
+		if ( in_array( $snippet->id, $ids, true ) ) {
+			$settings = $snippet->get_settings();
+			$settings['public_source'] = $confirm;
+			store_snippet_settings( $snippet->id, $settings, $snippet->network, $snippet->code );
+		}
+	}
+}
+
+/**
+ * Store the per-snippet settings of a snippet, or clear them.
+ *
+ * Every value is written, so a snippet never takes over a value left behind by an earlier snippet with the same ID.
+ *
+ * @param int                      $snippet_id Snippet ID.
+ * @param array<string, bool>|null $values     Setting values to store, or null to clear every setting.
+ * @param bool|null                $network    Whether the snippet is network-wide (true) or site-wide (false).
+ * @param string                   $code       Snippet code the settings are given for.
+ *
+ * @return void
+ */
+function store_snippet_settings( int $snippet_id, ?array $values, ?bool $network = null, string $code = '' ): void {
+	$network = validate_network_param( $network );
+
+	foreach ( SNIPPET_SETTING_OPTIONS as $setting => $option ) {
+		$stored = get_self_option( $network, $option, [] );
+		$stored = is_array( $stored ) ? $stored : [];
+
+		if ( ! empty( $values[ $setting ] ) ) {
+			$stored[ $snippet_id ] = 'public_source' === $setting ? get_snippet_code_fingerprint( $code ) : true;
+		} else {
+			unset( $stored[ $snippet_id ] );
+		}
+
+		update_self_option( $network, $option, $stored );
+	}
+
+	if ( null === $values || ! empty( $values['public_source'] ) ) {
+		remove_from_snippet_use_list( HIDDEN_SOURCE_OPTION, $snippet_id, $network );
+	}
+
+	// Saving a snippet's settings replaces what the update set for it, so the update notice no longer names it.
+	remove_from_snippet_use_list( CONTENT_USE_OPTION, $snippet_id, $network );
+	forget_settings_update_snippet( $snippet_id, $network );
+
+	// Cached snippet objects carry the settings they were loaded with.
+	clean_snippets_cache( code_snippets()->db->get_table_name( $network ) );
+}
+
+/**
+ * Option listing the snippets whose code a page tried to show while "Show this code publicly" was off.
+ */
+const HIDDEN_SOURCE_OPTION = 'code_snippets_hidden_source';
+
+/**
+ * Option listing the content snippets named by the update notice that a page has shown since the update.
+ */
+const CONTENT_USE_OPTION = 'code_snippets_content_use';
+
+/**
+ * Number of snippets each list of snippet use keeps.
+ */
+const SNIPPET_USE_LIMIT = 100;
+
+/**
+ * Lists in the update notice option that name content snippets.
+ */
+const SETTINGS_UPDATE_LISTS = [ 'run_php', 'process_shortcodes', 'unchanged' ];
+
+/**
+ * Read a list of snippets that pages used.
+ *
+ * Each list holds the snippet IDs in the order they were first listed, and how many IDs were ever added, so that a
+ * dismissed notice about the list comes back only when a new snippet joins it.
+ *
+ * @param string    $option  HIDDEN_SOURCE_OPTION or CONTENT_USE_OPTION.
+ * @param bool|null $network Whether to read the network-wide (true) or site-wide (false) list.
+ *
+ * @return array{ids: int[], added: int}
+ */
+function get_snippet_use_list( string $option, ?bool $network = null ): array {
+	$stored = get_self_option( validate_network_param( $network ), $option, [] );
+	$stored = is_array( $stored ) ? $stored : [];
+	$ids = isset( $stored['ids'] ) && is_array( $stored['ids'] ) ? array_map( 'intval', $stored['ids'] ) : [];
+	$ids = array_filter(
+		$ids,
+		static function ( int $id ): bool {
+			return $id > 0;
+		}
+	);
+	$ids = array_slice( array_values( array_unique( $ids ) ), 0, SNIPPET_USE_LIMIT );
+
+	return [
+		'ids'   => $ids,
+		'added' => max( count( $ids ), isset( $stored['added'] ) ? (int) $stored['added'] : 0 ),
+	];
+}
+
+/**
+ * Add a snippet to a list of snippets that pages used.
+ *
+ * Writes only when the snippet is not listed yet, still exists and the list has room, so showing the same page again
+ * costs a read. Two pages adding different snippets at the same moment can leave one of them out; it is added the next
+ * time its page is shown.
+ *
+ * @param string  $option  HIDDEN_SOURCE_OPTION or CONTENT_USE_OPTION.
+ * @param Snippet $snippet Snippet a page used.
+ *
+ * @return void
+ */
+function add_to_snippet_use_list( string $option, Snippet $snippet ): void {
+	$network = validate_network_param( $snippet->network );
+	$list = get_snippet_use_list( $option, $network );
+
+	if ( in_array( $snippet->id, $list['ids'], true ) || count( $list['ids'] ) >= SNIPPET_USE_LIMIT ) {
+		return;
+	}
+
+	if ( ! snippet_row_exists( $snippet->id, $network ) ) {
+		return;
+	}
+
+	$list['ids'][] = $snippet->id;
+	++$list['added'];
+	update_self_option( $network, $option, $list );
+}
+
+/**
+ * Take a snippet off a list of snippets that pages used.
+ *
+ * @param string    $option     HIDDEN_SOURCE_OPTION or CONTENT_USE_OPTION.
+ * @param int       $snippet_id Snippet ID.
+ * @param bool|null $network    Whether the snippet is network-wide (true) or site-wide (false).
+ *
+ * @return void
+ */
+function remove_from_snippet_use_list( string $option, int $snippet_id, ?bool $network = null ): void {
+	$network = validate_network_param( $network );
+	$list = get_snippet_use_list( $option, $network );
+	$ids = array_values( array_diff( $list['ids'], [ $snippet_id ] ) );
+
+	if ( count( $ids ) !== count( $list['ids'] ) ) {
+		$list['ids'] = $ids;
+		update_self_option( $network, $option, $list );
+	}
+}
+
+/**
+ * Remember that a page tried to show a snippet's code while "Show this code publicly" was off.
+ *
+ * @param Snippet $snippet Snippet whose code was hidden.
+ *
+ * @return void
+ */
+function record_hidden_source_request( Snippet $snippet ): void {
+	if ( $snippet->id > 0 && ! $snippet->public_source && ! $snippet->trashed ) {
+		add_to_snippet_use_list( HIDDEN_SOURCE_OPTION, $snippet );
+	}
+}
+
+/**
+ * Remember that a page showed a content snippet whose settings the update set up.
+ *
+ * @param Snippet $snippet Content snippet a page showed.
+ *
+ * @return void
+ */
+function record_content_use( Snippet $snippet ): void {
+	if ( $snippet->id <= 0 || $snippet->trashed || 'content' !== $snippet->scope ) {
+		return;
+	}
+
+	if ( in_array( $snippet->id, get_settings_update_snippet_ids( validate_network_param( $snippet->network ) ), true ) ) {
+		add_to_snippet_use_list( CONTENT_USE_OPTION, $snippet );
+	}
+}
+
+/**
+ * Read the IDs of the content snippets whose settings the update set up and still names in its notice.
+ *
+ * @param bool $network Whether to read the network-wide (true) or site-wide (false) notice.
+ *
+ * @return int[]
+ */
+function get_settings_update_snippet_ids( bool $network ): array {
+	$changes = get_self_option( $network, Core\Upgrader::SETTINGS_NOTICE_OPTION );
+	$ids = [];
+
+	foreach ( SETTINGS_UPDATE_LISTS as $list ) {
+		if ( is_array( $changes ) && isset( $changes[ $list ] ) && is_array( $changes[ $list ] ) ) {
+			$ids = array_merge( $ids, array_map( 'intval', $changes[ $list ] ) );
+		}
+	}
+
+	return $ids;
+}
+
+/**
+ * Stop naming a snippet in the update notice.
+ *
+ * @param int  $snippet_id Snippet ID.
+ * @param bool $network    Whether the snippet is network-wide (true) or site-wide (false).
+ *
+ * @return void
+ */
+function forget_settings_update_snippet( int $snippet_id, bool $network ): void {
+	$changes = get_self_option( $network, Core\Upgrader::SETTINGS_NOTICE_OPTION );
+
+	if ( ! is_array( $changes ) ) {
+		return;
+	}
+
+	$changed = false;
+
+	foreach ( SETTINGS_UPDATE_LISTS as $list ) {
+		if ( isset( $changes[ $list ] ) && is_array( $changes[ $list ] ) ) {
+			$ids = array_map( 'intval', $changes[ $list ] );
+			$kept = array_values( array_diff( $ids, [ $snippet_id ] ) );
+
+			if ( count( $kept ) !== count( $ids ) ) {
+				$changes[ $list ] = $kept;
+				$changed = true;
+			}
+		}
+	}
+
+	if ( $changed ) {
+		update_self_option( $network, Core\Upgrader::SETTINGS_NOTICE_OPTION, $changes );
+	}
+}
+
+/**
+ * Determine whether the snippets table has a row for a snippet, without relying on cached snippet objects.
+ *
+ * A snippet can be loaded from a flat file or a cache after its row was removed, for example when the table was
+ * changed outside the plugin.
+ *
+ * @param int  $snippet_id Snippet ID.
+ * @param bool $network    Whether to look in the network-wide (true) or site-wide (false) table.
+ *
+ * @return bool
+ */
+function snippet_row_exists( int $snippet_id, bool $network ): bool {
+	global $wpdb;
+	$table_name = code_snippets()->db->get_table_name( $network );
+
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The plugin's own table, named from $wpdb->prefix; the ID is prepared.
+	$count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $table_name WHERE id = %d", $snippet_id ) );
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.NoCaching
+
+	return (int) $count > 0;
+}
+
+/**
+ * Determine whether snippet code contains PHP.
+ *
+ * @param string $code Snippet code.
+ *
+ * @return bool
+ */
+function snippet_code_has_php( string $code ): bool {
+	// The same split decides which parts are left out when PHP does not run, so the two always agree.
+	foreach ( split_snippet_code( $code ) as $part ) {
+		if ( $part['php'] ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Split snippet code into the parts that are PHP and the parts that are output as written.
+ *
+ * An XML declaration, as at the start of inline SVG, is output as written, also where short open tags are on.
+ *
+ * @param string $code Snippet code.
+ *
+ * @return array<array{php: bool, text: string}> Parts of the code, in order.
+ */
+function split_snippet_code( string $code ): array {
+	$tokens = token_get_all( $code );
+	$parts = [];
+	$in_declaration = false;
+
+	foreach ( $tokens as $index => $token ) {
+		$type = is_array( $token ) ? $token[0] : null;
+		$text = is_array( $token ) ? $token[1] : $token;
+
+		if ( T_OPEN_TAG === $type && '<?' === $text ) {
+			$next = $tokens[ $index + 1 ] ?? null;
+			$in_declaration = is_array( $next ) && T_STRING === $next[0] && 'xml' === strtolower( $next[1] );
+		}
+
+		$parts[] = [
+			'php'  => T_INLINE_HTML !== $type && ! $in_declaration,
+			'text' => $text,
+		];
+
+		if ( T_CLOSE_TAG === $type ) {
+			$in_declaration = false;
+		}
+	}
+
+	return $parts;
+}
+
+/**
+ * Determine whether snippet code contains shortcode text.
+ *
+ * @param string $code Snippet code.
+ *
+ * @return bool
+ */
+function snippet_code_has_shortcode( string $code ): bool {
+	return 1 === preg_match( '/\[\/?[a-zA-Z][\w-]*(?:\s[^\[\]]*)?\/?\]/', $code );
+}
+
+/**
+ * Choose the content settings of a snippet that arrives from outside the editor, such as an import or a download.
+ *
+ * Such a snippet never arrives with its source shown publicly. A content setting the incoming data does not give is
+ * decided from the code, as on the update that introduced these settings.
+ *
+ * @param Snippet              $snippet  Snippet built from the incoming data.
+ * @param array<string, mixed> $incoming Incoming data, for telling which settings it gives.
+ *
+ * @return void
+ */
+function apply_incoming_snippet_settings( Snippet $snippet, array $incoming = [] ): void {
+	$snippet->public_source = false;
+	set_content_settings_from_code( $snippet, $incoming );
+}
+
+/**
+ * Set "Evaluate PHP code" and "Evaluate additional shortcode tags" of a snippet from its code, unless they were given.
+ *
+ * @param Snippet              $snippet Snippet to set up.
+ * @param array<string, mixed> $given   Values that came with the snippet, keyed by field name.
+ *
+ * @return void
+ */
+function set_content_settings_from_code( Snippet $snippet, array $given = [] ): void {
+	if ( ! array_key_exists( 'run_php', $given ) ) {
+		$snippet->run_php = 'content' === $snippet->scope && snippet_code_has_php( $snippet->code );
+	}
+
+	if ( ! array_key_exists( 'process_shortcodes', $given ) ) {
+		$snippet->process_shortcodes = 'content' === $snippet->scope && snippet_code_has_shortcode( $snippet->code );
+	}
+}
+
+/**
  * Clean the cache where active snippets are stored.
  *
  * @param string              $table_name Snippets table name.
@@ -74,6 +528,11 @@ function clean_active_snippets_cache( string $table_name, $scopes = false ) {
 
 	foreach ( $scope_groups as $scopes ) {
 		wp_cache_delete( sprintf( 'active_snippets_%s_%s', sanitize_key( join( '_', $scopes ) ), $table_name ), CACHE_GROUP );
+	}
+
+	// The content shortcodes read the same files through their own copy of the index.
+	if ( isset( code_snippets()->shortcodes ) ) {
+		code_snippets()->shortcodes->forget_content_file_index( $table_name );
 	}
 }
 
@@ -199,7 +658,9 @@ function get_snippets( array $ids = [], ?bool $network = null ): array {
 
 	// Fetch all snippets from the database if none are cached.
 	if ( ! is_array( $snippets ) ) {
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The plugin's own table, named from $wpdb->prefix; any values are prepared.
 		$results = $wpdb->get_results( "SELECT * FROM $table_name", ARRAY_A );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		$snippets = $results
 			? array_map(
@@ -210,6 +671,7 @@ function get_snippets( array $ids = [], ?bool $network = null ): array {
 					if ( $snippet->id > 0 ) {
 						$snippet->locked = is_snippet_locked( $snippet->id, $network );
 					}
+					load_snippet_settings( $snippet );
 					return $snippet;
 				},
 				$results
@@ -257,7 +719,9 @@ function get_all_snippet_tags() {
 
 	// Grab all tags from the database.
 	$tags = array();
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The plugin's own table, named from $wpdb->prefix; any values are prepared.
 	$all_tags = $wpdb->get_col( "SELECT tags FROM $table_name" );
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 	// Merge all tags into a single array.
 	foreach ( $all_tags as $snippet_tags ) {
@@ -335,7 +799,9 @@ function get_snippet( int $id = 0, ?bool $network = null ): ?Snippet {
 
 		// Otherwise, retrieve the snippet from the database.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The plugin's own table, named from $wpdb->prefix; any values are prepared.
 		$snippet_data = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $table_name WHERE id = %d", $id ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$snippet = new Snippet( $snippet_data );
 	}
 
@@ -345,6 +811,8 @@ function get_snippet( int $id = 0, ?bool $network = null ): ?Snippet {
 	if ( $snippet->id > 0 ) {
 		$snippet->locked = is_snippet_locked( $snippet->id, $network );
 	}
+
+	load_snippet_settings( $snippet );
 
 	return apply_filters( 'code_snippets/get_snippet', $snippet, $id, $network );
 }
@@ -452,6 +920,7 @@ function activate_snippet( int $id, ?bool $network = null ) {
 		}
 	}
 
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own table has no WordPress API.
 	$result = $wpdb->update(
 		$table_name,
 		array( 'active' => '1' ),
@@ -459,6 +928,7 @@ function activate_snippet( int $id, ?bool $network = null ) {
 		array( '%d' ),
 		array( '%d' )
 	);
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 
 	if ( ! $result ) {
 		return __( 'Could not activate snippet.', 'code-snippets' );
@@ -535,7 +1005,9 @@ function activate_snippets( array $ids, ?bool $network = null ): ?array {
 	$ids_format = implode( ',', array_fill( 0, count( $valid_ids ), '%d' ) );
 
 	// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The plugin's own table, named from $wpdb->prefix; any values are prepared.
 	$rows_updated = $wpdb->query( $wpdb->prepare( "UPDATE $table_name SET active = 1 WHERE id IN ($ids_format)", $valid_ids ) );
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 	if ( ! $rows_updated ) {
 		return null;
@@ -566,6 +1038,7 @@ function deactivate_snippet( int $id, ?bool $network = null ): ?Snippet {
 	$table = code_snippets()->db->get_table_name( $network );
 
 	// Set the snippet to inactive.
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own table has no WordPress API.
 	$result = $wpdb->update(
 		$table,
 		array( 'active' => '0' ),
@@ -573,6 +1046,7 @@ function deactivate_snippet( int $id, ?bool $network = null ): ?Snippet {
 		array( '%d' ),
 		array( '%d' )
 	);
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 
 	if ( ! $result ) {
 		return null;
@@ -618,13 +1092,16 @@ function delete_snippet( int $id, ?bool $network = null ): bool {
 		return false;
 	}
 
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own table has no WordPress API.
 	$result = $wpdb->delete(
 		$table,
 		array( 'id' => $id ),
 		array( '%d' )
 	);
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 
 	if ( $result ) {
+		store_snippet_settings( $id, null, $network );
 		clean_snippets_cache( $table );
 		do_action( 'code_snippets/delete_snippet', $snippet, $network );
 
@@ -662,8 +1139,12 @@ function trash_snippet( int $id, ?bool $network = null ): bool {
 		return false;
 	}
 
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own table has no WordPress API.
 	$wpdb->update( $table, [ 'active' => '-1' ], [ 'id' => $id ], [ '%d' ] );
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 
+	remove_from_snippet_use_list( HIDDEN_SOURCE_OPTION, $id, $network );
+	remove_from_snippet_use_list( CONTENT_USE_OPTION, $id, $network );
 	clean_snippets_cache( $table );
 	do_action( 'code_snippets/trash_snippet', $snippet, $network );
 
@@ -686,7 +1167,9 @@ function restore_snippet( int $id, ?bool $network = null ): bool {
 	$network = validate_network_param( $network );
 	$table = code_snippets()->db->get_table_name( $network );
 
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own table has no WordPress API.
 	$result = $wpdb->update( $table, [ 'active' => '0' ], [ 'id' => $id ], [ '%d' ] );
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 
 	if ( $result ) {
 		clean_snippets_cache( $table );
@@ -811,10 +1294,14 @@ function save_snippet( $snippet ): ?Snippet {
 		$data['created_by'] = $author_id;
 		$format = '%s';
 
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own table has no WordPress API.
 		$result = $wpdb->insert( $table, $data, $format );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 
 		if ( false === $result && Core\DB::upgrade_after_unknown_column( $table ) ) {
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own table has no WordPress API.
 			$result = $wpdb->insert( $table, $data, $format );
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 		}
 
 		if ( false === $result ) {
@@ -822,6 +1309,7 @@ function save_snippet( $snippet ): ?Snippet {
 		}
 
 		$snippet->id = $wpdb->insert_id;
+		store_snippet_settings( $snippet->id, $snippet->get_settings(), $snippet->network, $snippet->code );
 		$updated = get_snippet( $snippet->id, $snippet->network );
 		$updated->shared_network = $snippet->shared_network;
 		$updated->code_error = $snippet->code_error;
@@ -838,10 +1326,14 @@ function save_snippet( $snippet ): ?Snippet {
 		$where = [ 'id' => $snippet->id ];
 		$where_format = [ '%d' ];
 
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own table has no WordPress API.
 		$result = $wpdb->update( $table, $data, $where, null, $where_format );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 
 		if ( false === $result && Core\DB::upgrade_after_unknown_column( $table ) ) {
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own table has no WordPress API.
 			$result = $wpdb->update( $table, $data, $where, null, $where_format );
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 		}
 
 		if ( false === $result ) {
@@ -849,6 +1341,7 @@ function save_snippet( $snippet ): ?Snippet {
 		}
 
 		set_snippet_locked( $snippet->id, $snippet->locked, $snippet->network );
+		store_snippet_settings( $snippet->id, $snippet->get_settings(), $snippet->network, $snippet->code );
 
 		// The row has changed, so the cached list no longer describes it. It is
 		// dropped before the snippet is read back, because everything below —
@@ -944,7 +1437,7 @@ function execute_snippet( string $code, int $id = 0, bool $force = false ) {
 	ob_start();
 
 	try {
-		$result = eval( $code );
+		$result = eval( $code ); // phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- Running user-written snippets is the purpose of this plugin.
 	} catch ( Throwable $throwable ) {
 		$result = $throwable;
 	}
@@ -985,13 +1478,16 @@ function get_snippet_by_cloud_id( string $cloud_id, ?bool $multisite = null ): ?
 	}
 
 	// Otherwise, search for the snippet from the database.
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The plugin's own table, named from $wpdb->prefix; any values are prepared.
 	$snippet_data = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $table_name WHERE cloud_id = %s", $cloud_id ) ); // cache pass, db call ok.
 	$snippet = $snippet_data ? new Snippet( $snippet_data ) : null;
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 	// Load locked from wp_options if snippet exists.
 	if ( $snippet && $snippet->id > 0 ) {
 		$snippet->network = $multisite;
 		$snippet->locked = is_snippet_locked( $snippet->id, $multisite );
+		load_snippet_settings( $snippet );
 	}
 
 	return apply_filters( 'code_snippets/get_snippet_by_cloud_id', $snippet, $cloud_id, $multisite );
@@ -1074,12 +1570,24 @@ function update_snippet_fields( int $snippet_id, array $fields, ?bool $network =
 	// Validate fields through the snippet class and copy them into a clean array.
 	$clean_fields = array();
 	$locked_value = null;
+	$settings = null;
+	$current = get_snippet( $snippet_id, $network );
 
 	foreach ( $fields as $field => $value ) {
 		// Handle locked separately (stored in wp_options).
 		if ( 'locked' === $field ) {
 			if ( $snippet->set_field( $field, $value ) ) {
 				$locked_value = $snippet->$field;
+			}
+			continue;
+		}
+
+		// The per-snippet settings are stored in wp_options as well.
+		if ( isset( SNIPPET_SETTING_OPTIONS[ $field ] ) ) {
+			$settings = $settings ?? $current->get_settings();
+
+			if ( $snippet->set_field( $field, $value ) ) {
+				$settings[ $field ] = $snippet->$field;
 			}
 			continue;
 		}
@@ -1091,12 +1599,19 @@ function update_snippet_fields( int $snippet_id, array $fields, ?bool $network =
 
 	// Update the snippet in the database (excluding locked).
 	if ( ! empty( $clean_fields ) ) {
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- The plugin's own table has no WordPress API.
 		$wpdb->update( $table, $clean_fields, array( 'id' => $snippet->id ), null, array( '%d' ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 	}
 
 	// Save locked to wp_options if it was provided.
 	if ( null !== $locked_value ) {
 		set_snippet_locked( $snippet->id, $locked_value, $network );
+	}
+
+	// New code needs a new fingerprint for the settings it keeps.
+	if ( null !== $settings || isset( $clean_fields['code'] ) ) {
+		store_snippet_settings( $snippet->id, $settings ?? $current->get_settings(), $network, $clean_fields['code'] ?? $current->code );
 	}
 
 	clean_snippets_cache( $table );

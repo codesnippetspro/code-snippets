@@ -45,7 +45,7 @@
 	display: flex;
 	gap: 8px;
 	margin-block: 0 47px;
-	block-size: 54px;
+	block-size: var(--cs-control-height);
 
 	> select {
 		flex: 0 0 250px;
@@ -86,6 +86,17 @@
 	@include notices.notices('banner');
 
 	padding-block-start: 10px;
+
+	.tablenav.top .alignleft.actions:not(.bulkactions) {
+		flex-wrap: wrap;
+		max-inline-size: 100%;
+
+		.cloud-search-category-filter {
+			min-inline-size: 0;
+			inline-size: 150px;
+			margin-inline: 0;
+		}
+	}
 
 	.banner {
 		justify-content: center;
