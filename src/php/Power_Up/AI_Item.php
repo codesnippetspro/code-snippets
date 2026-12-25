@@ -53,7 +53,7 @@ class AI_Item extends Power_Up_Item {
 	 * @return int
 	 */
 	public function get_priority(): int {
-		return 10;
+		return 20;
 	}
 
 	/**

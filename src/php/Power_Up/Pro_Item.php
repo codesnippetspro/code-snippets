@@ -48,7 +48,7 @@ class Pro_Item extends Power_Up_Item {
 	 * @return int
 	 */
 	public function get_priority(): int {
-		return 20;
+		return 10;
 	}
 
 	/**
