@@ -32,8 +32,10 @@ export const SnippetLocationInput: React.FC = () => {
 				options={options}
 				isSearchable={false}
 				isDisabled={isReadOnly}
+				menuPortalTarget={document.body}
+				menuPosition="fixed"
 				styles={{
-					menu: provided => ({ ...provided, zIndex: 9999 }),
+					menuPortal: provided => ({ ...provided, zIndex: 9999 }),
 					input: provided => ({ ...provided, ':focus': { boxShadow: 'none' } })
 				}}
 				value={options.find(option => option.value === snippet.scope)}
