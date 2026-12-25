@@ -8,10 +8,6 @@ const PERCENTAGE_MAX = 100
 
 const DEFAULT_COLOR = '#646970'
 
-const TAG_CLOUD_MIN_FONT_SIZE = 0.875
-
-const TAG_CLOUD_FONT_SIZE_RANGE = 0.625
-
 const getPieBackground = (
 	entries: Readonly<Record<string, StatsChartEntry>>,
 	colors: Readonly<Record<string, string>> | undefined,
@@ -99,17 +95,15 @@ const PieChart: React.FC<ChartProps & { overlay?: React.ReactNode }> = ({ colors
 }
 
 const TagCloud: React.FC<ChartProps> = ({ entries }) => {
-	const largestCount = useMemo(() =>
-		Math.max(1, ...Object.values(entries).map(entry => Number(entry.count))),
+	const sortedEntries = useMemo(() =>
+		Object.entries(entries).sort(([firstTag], [secondTag]) =>
+			firstTag.localeCompare(secondTag, undefined, { numeric: true, sensitivity: 'base' })),
 	[entries])
 
 	return (
 		<ul className="stats-tags-cloud">
-			{Object.entries(entries).map(([key, entry]) =>
-				<li
-					key={key}
-					style={{ fontSize: `${TAG_CLOUD_MIN_FONT_SIZE + Number(entry.count) / largestCount * TAG_CLOUD_FONT_SIZE_RANGE}rem` }}
-				>
+			{sortedEntries.map(([key, entry]) =>
+				<li key={key}>
 					<EntryLabel {...entry} />
 					<span className="screen-reader-text">{sprintf(
 						_n(' (%s snippet)', ' (%s snippets)', Number(entry.count), 'code-snippets'),

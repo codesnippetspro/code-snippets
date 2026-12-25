@@ -147,9 +147,9 @@
 
 .stats-tags-cloud {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 8px 12px;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
 	padding: 0;
 	margin: 0;
 	list-style: none;
@@ -157,6 +157,7 @@
 	li {
 		margin: 0;
 		line-height: 1.4;
+		overflow-wrap: anywhere;
 	}
 }
 
@@ -186,6 +187,11 @@
 		align-items: center;
 		gap: 10px;
 		margin: 0;
+	}
+
+	span {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
 	}
 
 	strong {
