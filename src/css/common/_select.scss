@@ -8,7 +8,7 @@
 	--cs-snippet-type-height: 45px;
 }
 
-.snippet-type-container .code-snippets-select {
+:is(.snippet-type-container, .styled-select-filter) .code-snippets-select {
 	block-size: 100%;
 
 	// Target the control box only (:first-of-type). The open menu is a later
@@ -22,6 +22,28 @@
 
 	> div:first-of-type > div:first-child {
 		padding-block: 0;
+	}
+}
+
+.styled-select-filter {
+	--cs-snippet-type-height: var(--cs-control-height);
+
+	min-inline-size: 0;
+	inline-size: 175px;
+	max-inline-size: 100%;
+
+	&-status {
+		inline-size: 155px;
+	}
+
+	.badge {
+		max-inline-size: 100%;
+		overflow: hidden;
+		display: inline-block;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		line-height: 24px;
+		vertical-align: middle;
 	}
 }
 
