@@ -3,6 +3,7 @@ export const SELECTORS = <const> {
 	CODE_MIRROR_TEXTAREA: '.CodeMirror textarea',
 	SNIPPET_TYPE_SELECT: '.snippet-type-container .code-snippets-select',
 	LOCATION_SELECT: '.code-snippets-select-location',
+	SIDEBAR: '.snippet-editor-sidebar',
 
 	SUCCESS_MESSAGE: '.snippet-editor-sidebar .notice.updated',
 	SAVE_SETTLED_NOTICE: '.snippet-editor-sidebar .notice.updated, .code-snippets-notice.error',
@@ -73,7 +74,8 @@ export const SNIPPET_LOCATIONS = <const> {
 	CSS_ADMIN_ONLY: 'Administration area',
 	FRONTEND_ONLY: 'Only run on site front-end',
 	CSS_FRONTEND_ONLY: 'Site front-end',
-	EVERYWHERE: 'Run everywhere'
+	EVERYWHERE: 'Run everywhere',
+	SINGLE_USE: 'Only run once'
 }
 
 export const BUTTONS = <const> {
