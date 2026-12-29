@@ -453,8 +453,8 @@ class Contextual_Help {
 			'whats-new',
 			__( "What's new", 'code-snippets' ),
 			[
-				__( "The What's new tab highlights the latest Code Snippets news and featured updates.", 'code-snippets' ),
-				__( 'Select Read more to open the full article in a new tab.', 'code-snippets' ),
+				__( "The What's new tab includes the latest Code Snippets news, helpful articles and exclusive partner deals.", 'code-snippets' ),
+				__( 'Select Read more for an article or Visit for a partner offer. Links open in a new tab.', 'code-snippets' ),
 			]
 		);
 
@@ -464,15 +464,6 @@ class Contextual_Help {
 			[
 				__( 'The Changelog tab summarizes new features, improvements, bug fixes, security updates and other changes in recent releases.', 'code-snippets' ),
 				__( 'Select View changelog to read the complete release notes.', 'code-snippets' ),
-			]
-		);
-
-		$this->add_help_tab(
-			'resources',
-			__( 'Resources', 'code-snippets' ),
-			[
-				__( 'The Resources tab includes helpful articles and exclusive deals from Code Snippets partners.', 'code-snippets' ),
-				__( 'Select Read more for an article or Visit for a partner offer. Links open in a new tab.', 'code-snippets' ),
 			]
 		);
 	}
