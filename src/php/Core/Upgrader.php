@@ -244,7 +244,10 @@ class Upgrader {
 		// Custom capabilities were removed after version 2.9.5.
 		if ( version_compare( $prev_version, '2.9.5', '<=' ) ) {
 			$role = get_role( apply_filters( 'code_snippets_role', 'administrator' ) );
-			$role->remove_cap( apply_filters( 'code_snippets_cap', 'manage_snippets' ) );
+
+			if ( $role ) {
+				$role->remove_cap( apply_filters( 'code_snippets_cap', 'manage_snippets' ) );
+			}
 		}
 
 		// The version switcher caches its catalogue under a key belonging to the
