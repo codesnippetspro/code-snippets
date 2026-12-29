@@ -154,6 +154,10 @@ class Snippet_Files {
 			return;
 		}
 
+		if ( ! $this->fs->is_writable( WP_CONTENT_DIR ) ) {
+			return;
+		}
+
 		$db = code_snippets()->db;
 		$stored = self::get_stored_dir_names( $db->table );
 		$base_dir = self::get_base_dir( self::get_hashed_table_name( $db->table ) );
