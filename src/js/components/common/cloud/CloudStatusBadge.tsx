@@ -44,7 +44,7 @@ export const CloudStatusIndicator: React.FC<CloudStatusBadgeProps> = ({ status }
 		{getCloudStatusLabel(status)}
 	</span>
 
-export const CloudStatusBadge: React.FC<CloudStatusBadgeProps> = ({ status }) =>
+export const CloudStatusBadge: React.FC<CloudStatusBadgeProps & { label?: string }> = ({ status, label }) =>
 	<span className={`badge ${STATUS_BADGES[status] ?? 'neutral'}-badge`}>
-		{getCloudStatusLabel(status)}
+		{label ?? getCloudStatusLabel(status)}
 	</span>

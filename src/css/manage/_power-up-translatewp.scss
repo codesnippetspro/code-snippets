@@ -1,0 +1,143 @@
+// The TranslateWP item's body in the Power up panel: a local language preview and the box that sets TranslateWP up.
+
+.cs-connect-ai.cs-twp {
+	--cs-twp-blue: #1b389c;
+	--cs-twp-ink: #101f4d;
+
+	gap: 16px;
+	box-sizing: border-box;
+	min-block-size: 100%;
+	background: linear-gradient(#fff7eb, #fffdf8 75%);
+	color: var(--cs-twp-ink);
+
+	.cs-twp__heading {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+
+		span {
+			color: var(--cs-twp-blue);
+			font: 600 12px monospace;
+			letter-spacing: 0.1em;
+			text-transform: uppercase;
+		}
+
+		h4 {
+			margin-block-start: 8px;
+			max-inline-size: 7em;
+			color: var(--cs-twp-ink);
+			font-size: clamp(28px, 7vw, 38px);
+			font-weight: 800;
+			letter-spacing: -0.04em;
+			line-height: 1.05;
+		}
+
+		img {
+			inline-size: 26%;
+		}
+	}
+
+	.cs-twp__card {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		padding: 20px;
+		border: 1px solid #e8d9c4;
+		border-radius: var(--cs-yolo-card-radius);
+		box-shadow: 0 4px 0 #f6ead9;
+		background: #fff;
+
+		label {
+			font-weight: 600;
+		}
+
+		select {
+			display: block;
+			margin-block-start: 8px;
+			inline-size: 100%;
+			max-inline-size: none;
+			min-block-size: 44px;
+			border-radius: var(--cs-card-radius);
+			color: var(--cs-twp-ink);
+			font-size: 16px;
+		}
+	}
+
+	.cs-twp__example {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		color: var(--cs-yolo-muted);
+
+		strong {
+			color: var(--cs-twp-blue);
+		}
+	}
+
+	// A cream box, set apart from the white preview card, for setting TranslateWP up.
+	.cs-twp__setup {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+		padding: 20px;
+		border: 1px solid #e8d9c4;
+		border-radius: var(--cs-yolo-card-radius);
+		box-shadow: 0 4px 0 #f6ead9;
+		background: #fff1dd;
+	}
+
+	.cs-twp__status {
+		color: var(--cs-twp-blue);
+		font-weight: 700;
+	}
+
+	.cs-twp__setup .components-spinner {
+		margin: 0;
+	}
+
+	.cs-twp__card button,
+	.cs-twp__button,
+	.cs-twp__secondary {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		box-sizing: border-box;
+		min-block-size: 46px;
+		padding: 10px;
+		border: 1px solid var(--cs-twp-blue);
+		border-radius: var(--cs-card-radius);
+		background: var(--cs-twp-blue);
+		color: #fff;
+		font: inherit;
+		font-weight: 700;
+		text-decoration: none;
+		cursor: pointer;
+
+		&.cs-twp__secondary {
+			background: #fff;
+			color: var(--cs-twp-blue);
+		}
+
+		&:disabled {
+			cursor: default;
+			opacity: 0.6;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--cs-color-accent);
+			outline-offset: 3px;
+		}
+
+		&:hover:not(:disabled) {
+			background: var(--cs-twp-ink);
+			color: #fff;
+		}
+	}
+
+	.cs-twp__note {
+		color: var(--cs-yolo-muted);
+		font-size: 13px;
+	}
+}

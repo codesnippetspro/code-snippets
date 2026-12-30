@@ -2,8 +2,11 @@ import { __ } from '@wordpress/i18n'
 import React from 'react'
 import { SNIPPET_TYPES } from '../../../types/Snippet'
 import { SNIPPET_TYPE_LABELS } from '../../../utils/snippets/snippets'
+import { CloudStatusBadge } from '../../common/cloud/CloudStatusBadge'
 import { SnippetTypeSelect } from '../../common/SnippetTypeSelect'
+import { StyledSelect, formatNeutralBadge } from '../../common/StyledSelect'
 import { useCloudSearch } from './WithCloudSearchContext'
+import type { SelectOption } from '../../../types/SelectOption'
 import type { SnippetType } from '../../../types/Snippet'
 import type { SnippetTypeOption } from '../../common/SnippetTypeSelect'
 import type { CloudFilterOption } from './WithCloudSearchContext'
@@ -25,6 +28,7 @@ const typeOrder = ({ type }: SnippetTypeOption) =>
 	type ? SNIPPET_TYPES.indexOf(type) : SNIPPET_TYPES.length
 
 interface CloudFilterProps {
+	isStatus?: boolean
 	id: string
 	label: string
 	allLabel: string
@@ -33,19 +37,29 @@ interface CloudFilterProps {
 	onChange: (value: string) => void
 }
 
-const CloudFilter = ({ id, label, allLabel, options, value, onChange }: CloudFilterProps) =>
-	options?.length
-		? <select
-			id={id}
-			aria-label={label}
-			className="cloud-search-category-filter"
-			value={value}
-			onChange={event => onChange(event.target.value)}
-		>
-			<option value="">{allLabel}</option>
-			{options.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
-		</select>
-		: null
+const formatStatusBadge = ({ value, label }: SelectOption<string>) =>
+	value ? <CloudStatusBadge status={Number(value)} label={label} /> : label
+
+const CloudFilter = ({ id, label, allLabel, options, value, onChange, isStatus }: CloudFilterProps) => {
+	if (!options?.length) {
+		return null
+	}
+
+	const all = { value: '', label: allLabel }
+	const choices = options.map(option => ({ value: String(option.id), label: option.name }))
+
+	return (
+		<StyledSelect
+			inputId={id}
+			label={label}
+			className={isStatus ? 'styled-select-filter styled-select-filter-status' : 'styled-select-filter'}
+			options={[all, ...choices]}
+			value={choices.find(option => option.value === String(value)) ?? all}
+			onChange={option => onChange(option?.value ?? '')}
+			formatOptionLabel={isStatus ? formatStatusBadge : formatNeutralBadge}
+		/>
+	)
+}
 
 export const SearchFilters = () => {
 	const { availableFilters: { categories, types, statuses }, searchParams, doSearch } = useCloudSearch()
@@ -72,6 +86,7 @@ export const SearchFilters = () => {
 				onChange={category => doSearch({ category })}
 			/>
 			<CloudFilter
+				isStatus
 				id="cloud-search-statuses"
 				label={__('Snippet Status', 'code-snippets')}
 				allLabel={__('All Statuses', 'code-snippets')}
