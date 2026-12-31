@@ -21,21 +21,20 @@ class Welcome_Menu extends Admin_Menu {
 	 *
 	 * @var Welcome_Client
 	 */
-	protected Welcome_Client $client;
+	private Welcome_Client $client;
 
 	/**
 	 * Class constructor
 	 *
 	 * @param Welcome_Client $client Client instance.
 	 */
-	public function __construct( $client ) {
+	public function __construct( Welcome_Client $client ) {
+		$this->client = $client;
 		parent::__construct(
 			'welcome',
 			_x( "What's New", 'menu label', 'code-snippets' ),
-			__( 'Resources and Updates', 'code-snippets' )
+			__( "What's new", 'code-snippets' )
 		);
-
-		$this->client = $client;
 	}
 
 	/**
@@ -53,9 +52,17 @@ class Welcome_Menu extends Admin_Menu {
 	 * @return void
 	 */
 	public function load() {
+		if ( isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ) {
+			$tab = sanitize_key( wp_unslash( $_GET['tab'] ) );
+			if ( in_array( $tab, [ 'whats-new', 'changelog' ], true ) ) {
+				wp_safe_redirect( code_snippets()->get_menu_url( 'changelog' === $tab ? 'changelog' : 'welcome' ) );
+				exit;
+			}
+		}
+
 		parent::load();
 
-		$contextual_help = new Contextual_Help( 'welcome' );
+		$contextual_help = new Contextual_Help( $this->name );
 		$contextual_help->load();
 	}
 
@@ -88,11 +95,10 @@ class Welcome_Menu extends Admin_Menu {
 			$handle,
 			'CODE_SNIPPETS_WELCOME',
 			[
-				'banner'    => $this->client->get_banner(),
-				'hero'      => $this->client->get_hero_items(),
-				'changelog' => $this->client->get_changelog(),
-				'features'  => $this->client->get_features(),
-				'partners'  => $this->client->get_partners(),
+				'banner'   => $this->client->get_banner(),
+				'hero'     => $this->client->get_hero_items(),
+				'features' => $this->client->get_features(),
+				'partners' => $this->client->get_partners(),
 			]
 		);
 	}

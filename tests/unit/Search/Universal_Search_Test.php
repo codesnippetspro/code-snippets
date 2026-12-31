@@ -346,23 +346,23 @@ class Universal_Search_Test extends AdminUnitTestCase {
 	 * @return void
 	 */
 	public function test_finds_welcome_sections() {
-		$changelog = $this->search_source( "What's new in Code Snippets", 'welcome' );
+		$changelog = $this->search_source( 'Changelog', 'welcome' );
 		$articles  = $this->search_source( 'Helpful articles', 'welcome' );
 		$partners  = $this->search_source( 'Exclusive deals from our partners', 'welcome' );
 
 		$this->assertNotEmpty( $changelog );
 		$this->assertSame( 'guide', $changelog[0]['type'] );
-		$this->assertStringContainsString( 'page=code-snippets-welcome', $changelog[0]['url'] );
-		$this->assertStringContainsString( 'tab=changelog', $changelog[0]['url'] );
+		$this->assertStringContainsString( 'page=code-snippets-changelog', $changelog[0]['url'] );
+		$this->assertStringNotContainsString( 'tab=', $changelog[0]['url'] );
 
 		$this->assertNotEmpty( $articles );
 		$this->assertSame( 'guide', $articles[0]['type'] );
-		$this->assertStringContainsString( 'tab=whats-new', $articles[0]['url'] );
+		$this->assertStringContainsString( 'page=code-snippets-welcome#', $articles[0]['url'] );
 		$this->assertStringEndsWith( '#helpful-articles', $articles[0]['url'] );
 
 		$this->assertNotEmpty( $partners );
 		$this->assertSame( 'guide', $partners[0]['type'] );
-		$this->assertStringContainsString( 'tab=whats-new', $partners[0]['url'] );
+		$this->assertStringContainsString( 'page=code-snippets-welcome#', $partners[0]['url'] );
 		$this->assertStringEndsWith( '#partner-deals', $partners[0]['url'] );
 	}
 

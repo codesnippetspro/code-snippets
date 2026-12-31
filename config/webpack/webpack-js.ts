@@ -35,6 +35,7 @@ export const jsWebpackConfig: Configuration = {
 		'prism': `${SOURCE_DIR}/prism.ts`,
 		'settings': { import: `${SOURCE_DIR}/settings.ts`, dependOn: 'editor' },
 		'admin-bar': `${SOURCE_DIR}/admin-bar.ts`,
+		'changelog': `${SOURCE_DIR}/changelog.ts`,
 		'welcome': `${SOURCE_DIR}/welcome.ts`
 	},
 	output: {

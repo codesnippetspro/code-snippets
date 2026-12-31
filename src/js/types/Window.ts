@@ -1,5 +1,6 @@
 import type { SnippetSchema } from './schema/SnippetSchema'
-import type { ChangelogSchema, ImageLinkSchema } from './schema/WelcomeSchema'
+import type { ChangelogSchema } from './schema/ChangelogSchema'
+import type { ImageLinkSchema } from './schema/WelcomeSchema'
 import type Prism from 'prismjs'
 import type tinymce from 'tinymce'
 import type { AiBridgeState } from './AiBridge'
@@ -65,6 +66,7 @@ declare global {
 				addNew: string
 				edit: string
 				stats: string
+				changelog: string
 				welcome: string
 				import: string
 				settings: string | null
@@ -145,10 +147,10 @@ declare global {
 				follow_url: string
 				image_url: string
 			}[]
-			changelog: ChangelogSchema[]
 			features: ImageLinkSchema[]
 			partners: ImageLinkSchema[]
 		}
+		readonly CODE_SNIPPETS_CHANGELOG?: { changelog: ChangelogSchema[] }
 		readonly CODE_SNIPPETS_STATS?: StatsSummary
 		readonly CODE_SNIPPETS_FEEDBACK?: FeedbackConfig
 	}

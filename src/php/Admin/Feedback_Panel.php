@@ -204,7 +204,7 @@ class Feedback_Panel {
 
 		$slugs = [];
 
-		foreach ( [ '', 'add', 'edit', 'import', 'settings', 'stats', 'welcome' ] as $menu ) {
+		foreach ( [ '', 'add', 'edit', 'import', 'settings', 'stats', 'welcome', 'changelog' ] as $menu ) {
 			$slugs[] = code_snippets()->get_menu_slug( $menu );
 		}
 

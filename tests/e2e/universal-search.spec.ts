@@ -97,6 +97,7 @@ test.describe('Universal search', () => {
 		'the snippets list': URLS.SNIPPETS_ADMIN,
 		'the settings screen': URLS.SETTINGS_ADMIN,
 		'the Stats screen': URLS.STATS_ADMIN,
+		'the changelog screen': URLS.CHANGELOG_ADMIN,
 		'the welcome screen': URLS.WELCOME_ADMIN,
 		'the import screen': URLS.IMPORT_ADMIN,
 		'the snippet editor': URLS.ADD_SNIPPET_ADMIN
