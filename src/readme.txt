@@ -9,82 +9,85 @@ Requires at least: 5.5
 Tested up to: 7.2
 Requires PHP: 7.4
 
-Manage custom WordPress code in one dashboard. Create PHP and HTML snippets, preview code, track snippet totals and reuse code across sites.
+Add custom code to WordPress without editing theme files. Manage PHP and HTML snippets, choose where PHP runs and reuse content with shortcodes.
 
 == Description ==
 
-**Code Snippets** gives you a dedicated WordPress dashboard for creating, organising and managing custom code. Add PHP functionality and reusable HTML content, choose where PHP snippets run, and activate or deactivate snippets individually.
+**Code Snippets** is a free code snippet manager for WordPress with **2 million+ active installations**. Add custom PHP and reusable HTML from your dashboard, switch individual snippets on or off and keep your code when you change themes.
 
-Find snippets with search, tags and filters, switch between table and card views, and preview code without opening the editor. Lock important snippets to help prevent accidental changes, and use the Stats overview to see snippet totals and breakdowns.
+Need the same delivery notice on ten pages? Create one HTML snippet and add its shortcode to each page. Edit the notice once to update all ten.
 
-= Watch the Code Snippets 4.0 walkthrough =
+= Watch Code Snippets 4.2.1 in action =
 
-See the plugin in use, including features from both the free and Pro editions. The Pro features listed below require the relevant Pro access.
+See how to connect Claude or ChatGPT to WordPress with the optional YOLO plugin and try five Pro demos in the new **Power up** panel.
 
-https://www.youtube.com/watch?v=q-QT9PXw2eQ
+https://www.youtube.com/watch?v=1ljCNPmzepM
 
-**Want AI-assisted code creation and advanced controls?** [Code Snippets Pro](https://codesnippets.pro/pricing/) adds the AI Agent, snippet revisions, visual display conditions, CSS and JavaScript snippets, and connected Cloud workflows.
+= What can you do with Power up? =
 
-Your snippets stay separate from your theme files. Browse Community Cloud for shared snippets, and use import and export to reuse your code across sites.
+In the free plugin, administrators can open **Power up** at the top right of the Snippets screen.
 
-Code Snippets has been available on WordPress.org since 2012 and is active on 1 million+ WordPress installations.
+* **Try five Code Snippets Pro demos.** Round the corners of a button with CSS or choose who sees a sale banner with Conditions. Try JavaScript, generate a sample snippet with Blueprints or see how the AI Agent plans a change. The demos run inside the panel without changing your site.
+* **Connect your own AI.** With the free [YOLO](https://yolo.rocks/) plugin, connect Claude, ChatGPT or Cursor to WordPress. Start with a suggested prompt, ask about the last PHP error a snippet caused or write your own request. Review recent changes and use **Undo** where available.
+* **Preview another language.** See the Snippets screen in Spanish, French or German without changing your code or site language. You can also install the free [TranslateWP](https://wordpress.org/plugins/translate/) plugin directly from the panel.
 
-= Included in the free plugin =
+YOLO and TranslateWP are separate, optional plugins. You don't need either to create or run snippets.
 
-* **PHP snippets without editing theme files.** Add custom functions and WordPress hooks from your dashboard.
-* **Reusable content.** Create HTML content snippets, with PHP if you need it, and insert them into posts and pages with shortcodes.
-* **Control where PHP runs.** Choose everywhere, administration only or front end only. Run-once snippets are available for manually confirmed one-time tasks.
-* **A built-in code editor.** Work with syntax highlighting, code checking and adjustable editor preferences.
-* **Organised snippet management.** Use names, descriptions, tags, search, filters, sorting and bulk actions. Browse in table or card view, preview code without opening the editor, and lock important snippets to help prevent accidental edits or deletion.
-* **Stats overview.** View snippet totals, active and inactive counts, and breakdowns by type, run location and tags.
-* **Import and export.** Move snippets between sites using export files, or export PHP snippets as a PHP file for use without the plugin.
-* **Community Cloud browsing.** Search community-shared snippets from inside WordPress and download supported snippet types.
-* **Optional file-based execution.** Execute supported snippets from generated files instead of evaluating their code from the database.
-* **Multisite support.** Manage network-wide snippets and separate snippets for individual sites.
-* **Safe Mode and feedback tools.** Use Safe Mode to troubleshoot snippet-related failures. An optional feedback reporter can be enabled in settings.
+= Manage PHP and HTML snippets for free =
 
-PHP snippets execute code on your site. Only use code you trust, review it before activation and keep a current backup. Safe Mode helps with recovery; it does not make every snippet safe or guarantee that every error can be prevented.
+* **Custom PHP.** Add functions and WordPress hooks without editing theme files. Run code everywhere, only in the admin area or only on the front end. You can also confirm a one-time task and run it once.
+* **Reusable HTML.** Insert content into posts and pages with shortcodes. To run embedded PHP, enable **Evaluate PHP code** for that snippet.
+* **Code editor.** Write and check code with syntax highlighting and adjustable editor settings.
+* **Redesigned toolbar.** Filter your snippets and Community Cloud results by type, then preview code without opening the editor.
+* **Snippet library.** Search your code, add descriptions and tags, switch between table and card views, and lock important snippets to help prevent accidental changes.
+* **Stats.** See what's active and break down your library by snippet type, run location and tags.
+* **Import and export.** Move snippets between sites with JSON files or download the PHP code for use outside the plugin.
+* **Multisite.** Manage network-wide snippets alongside those for individual sites.
+* **File-based execution.** Optionally run supported snippets from generated files.
+* **Safe Mode.** Pause snippet execution while you troubleshoot.
+* **Feedback reporter.** Enable it in settings to send a bug report or feature request from your dashboard.
+
+Only run code you trust. Review PHP before activating it and keep a current backup. [Safe Mode](https://codesnippets.pro/doc/safe-mode/) helps with recovery but cannot prevent every error.
 
 = Community-powered Code Snippets Cloud =
 
-Browse the community-powered [Code Snippets Cloud](https://codesnippets.cloud/) library from inside WordPress. Search user-shared snippets, preview their code and download snippet types supported by your edition.
-
-A Cloud account is not required to create and run local PHP and HTML snippets. Personal Cloud library, synchronisation and deployment workflows require a connected account and the relevant Pro access.
+Search [Code Snippets Cloud](https://codesnippets.cloud/) from your dashboard, preview code shared by the community and download snippet types supported by your edition. You don't need a Cloud account to create and run local PHP and HTML snippets.
 
 = Code Snippets Pro =
 
-[Code Snippets Pro](https://codesnippets.pro/pricing/) extends the free plugin with additional code types, editing tools and connected workflows:
+[Code Snippets Pro](https://codesnippets.pro/pricing/) gives you the full tools shown in the demos, plus more ways to manage and review your code.
 
-* **CSS and JavaScript snippets**, with dedicated integration for Gutenberg and Elementor.
-* **AI Agent.** Describe the functionality you need, review and refine a proposed plan, then approve code generation. Review the generated snippets before activating them.
-* **Snippet revisions.** Compare a previous version with the current code and restore an earlier revision.
-* **Display conditions.** Define where and when snippets run through a visual condition editor.
-* **Form-based Blueprints.** Generate PHP code for common tasks such as custom post types, taxonomies, shortcodes, settings pages and extra user profile fields.
-* **Role-based permissions.** Control access to viewing, creating, editing and deleting snippets.
-* **Ran on this page.** See which snippets executed or produced output on the current request through the admin bar.
-* **Performance and security insights.** Optional PHP execution-time tracking and advisory checks for potentially risky code patterns. These checks are not a security audit or a guarantee that code is safe.
-* **Connected Cloud workflows.** Manage your personal Cloud library, synchronise snippets and deploy snippets to connected sites, with drift reporting when site and Cloud copies differ.
-
-Cloud-connected Pro features require the appropriate licence and a connected Code Snippets Cloud account. Local PHP and HTML snippets do not require a Cloud account. The free plugin includes interactive demos of selected Pro workflows; using the full tools requires Pro access.
+* **AI Agent.** Describe what you need, refine the plan and approve code generation. Review the resulting snippets before activation. The AI Agent requires a connected Code Snippets Cloud account.
+* **CSS and JavaScript snippets.** Add custom styles and interactive behaviour to your site.
+* **Gutenberg and Elementor.** Insert snippet content using a block or widget.
+* **Conditions.** Use visual rules to choose where and when snippets run.
+* **Blueprints.** Fill in a form to generate PHP for custom post types, taxonomies, shortcodes and more.
+* **Revision history.** Compare changes and restore a saved version of a snippet.
+* **Role permissions.** Choose who can view, create, edit and delete snippets.
+* **Diagnostics.** See which snippets ran on the current page. Turn on performance tracking to measure PHP execution time. The separate security scanner flags potentially risky code. Its warnings are advisory, not a security audit.
+* **Personal Cloud library.** Synchronise snippets across connected sites and see when local and Cloud copies differ. The personal library requires a connected account and the appropriate licence.
 
 [Compare Free and Pro](https://codesnippets.pro/pricing/)
 
-= Power up: Connect your AI and TranslateWP =
+= For plugin developers =
 
-The Power up button on the Snippets screen opens a panel that offers two separate, optional plugins. Neither is needed to create or run snippets, and nothing is downloaded or installed until you choose to.
+The Snippets API lets other plugins list, read, save, activate, deactivate, trash and restore snippets. It uses the same permission checks as the Snippets screen. Plugins can also read the last recorded snippet error and, when available, the ID of the snippet that caused it.
 
-**Connect your AI with YOLO.** [YOLO](https://yolo.rocks/) is a free, separate plugin that connects your own AI app, such as Claude, Cursor or ChatGPT, to your site. YOLO is not in the WordPress.org plugin directory: it and its updates come from [yolo-plugin.cloud](https://yolo-plugin.cloud/download/yolo). Code Snippets does not download or install YOLO. The panel links to the download, which your browser saves, and to WordPress's own **Plugins > Add New > Upload Plugin** screen, where you install the zip yourself. Once YOLO is active, Code Snippets shows its connection status and the recent changes your AI made, read from YOLO on your own site; Code Snippets makes no requests to YOLO's servers. Review YOLO's own documentation and terms before installing it.
+= How the optional plugins work =
 
-The panel's prompts can be opened in the AI app you pick. The prompt text is passed to that app through the link you click, and it is sent only when you send it from the app.
+**YOLO.** Connect your AI with YOLO 1.0 or later. To let your AI save or activate snippets, you need YOLO 1.0.1 or later. YOLO is not hosted on WordPress.org. The plugin and its updates come from [yolo-plugin.cloud](https://yolo-plugin.cloud/download/yolo). Review the documentation and terms for [YOLO](https://yolo.rocks/) before installing it.
 
-**TranslateWP.** [TranslateWP](https://wordpress.org/plugins/translate/) is a free, separate plugin from the Code Snippets team, hosted on WordPress.org, with more information at [translatewp.ai](https://translatewp.ai/). A user who can install and activate plugins can click **One click install** in the panel: WordPress then downloads TranslateWP from WordPress.org with its own plugin installer, as it would from the Add Plugins screen, and activates it. The language preview in the panel runs in your browser, and nothing is saved or sent for translation.
+Select **Download YOLO** to save the ZIP in your browser. Upload it yourself under **Plugins > Add New > Upload Plugin**, then install and activate it. Code Snippets does not download or install YOLO for you.
+
+Code Snippets reads connection status and recent changes directly from YOLO on your site, without contacting YOLO’s servers for that information. For supported apps, opening a prompt passes its text to the app for review. For ChatGPT, select **Copy prompt** and paste it into your chat. Review the prompt before sending it.
+
+**TranslateWP.** The language preview runs in your browser. It saves nothing and sends nothing for translation. If you have permission to install and activate plugins, select **One click install** to have WordPress download and activate [TranslateWP](https://wordpress.org/plugins/translate/) from WordPress.org. Learn more at [translatewp.ai](https://translatewp.ai/).
 
 = Documentation and community =
 
 * [Documentation](https://codesnippets.pro/docs/)
 * [WordPress.org support forum](https://wordpress.org/support/plugin/code-snippets/)
 * [Facebook community](https://www.facebook.com/groups/codesnippetsplugin/)
-* [Discord community](https://snipco.de/discord)
 * [Source code and feature requests](https://github.com/codesnippetspro/code-snippets)
 
 = Share your experience =
@@ -115,6 +118,26 @@ Network activate the plugin to manage network-wide snippets from Network Admin. 
 
 == Frequently Asked Questions ==
 
+= How do I add custom PHP to WordPress without editing functions.php? =
+
+Go to **Snippets > Add New**, name your PHP snippet and paste in code you trust. Choose where it should run. After reviewing and testing the code, click **Save and Activate**. You can turn it off later from the Snippets screen without editing your theme.
+
+= Can I insert PHP into a WordPress post or page? =
+
+Yes. In an HTML snippet, put trusted PHP code inside PHP tags. Enable **Evaluate PHP code** for that snippet, then save and activate it. Paste its shortcode into a Shortcode block wherever you want the output to appear.
+
+= Do I need Pro to connect Claude, ChatGPT or Cursor? =
+
+No. In the free plugin, open **Power up > Connect your AI** and follow the steps to install YOLO and connect your own AI app. This is separate from the built-in Code Snippets Pro AI Agent.
+
+= Will trying a Pro demo change my site? =
+
+No. The five demos run inside the Power up panel. For example, you can test who would see a sale banner without displaying it to visitors. You need Pro to use the full tools on your site.
+
+= Can I turn off the Power up button animation? =
+
+Yes. Open **Power up** and switch off **Button animation** at the bottom of the panel. You can still open the panel whenever you need it.
+
 = How can I recover my site if a snippet causes an error? =
 
 Use Code Snippets Safe Mode to prevent snippet execution while you investigate the problem. Follow the [Safe Mode instructions](https://codesnippets.pro/doc/safe-mode/) for the appropriate recovery method, then fix or deactivate the affected snippet.
@@ -129,11 +152,11 @@ Enable **Complete Uninstall** under **Snippets > Settings > Advanced** before de
 
 = Can I copy snippets to another site? =
 
-Yes. Export a single snippet or select several snippets and use the export bulk action. Import the resulting file through the Snippets import screen on the other site.
+Yes. Choose **Export** for one or more snippets. Import the resulting JSON file on the other site through **Snippets > Import**.
 
-= Can I export snippets to PHP for a site without Code Snippets? =
+= How do I download a PHP snippet for use without Code Snippets? =
 
-Yes. Select the PHP snippets, choose **Export to PHP** from the bulk actions and apply it. The generated file contains the exported code, with snippet names and descriptions in comments. Review the file before including it in a theme or plugin.
+Select the PHP snippet on the Snippets screen, choose **Download** from the bulk actions and click **Apply**. Review the PHP file before using it in a theme or plugin. To move snippets to another site running Code Snippets, use **Export** instead.
 
 = Can I run snippets across a multisite network? =
 
@@ -147,7 +170,7 @@ When optional file-based execution is enabled, the plugin also creates files use
 
 = Where can I get help or request a feature? =
 
-Use the [documentation](https://codesnippets.pro/docs/) or [WordPress.org support forum](https://wordpress.org/support/plugin/code-snippets/) for help. Report bugs and suggest improvements on [GitHub](https://github.com/codesnippetspro/code-snippets/issues), or discuss ideas in the [Facebook](https://www.facebook.com/groups/codesnippetsplugin/) and [Discord](https://snipco.de/discord) communities.
+Use the [documentation](https://codesnippets.pro/docs/) or [WordPress.org support forum](https://wordpress.org/support/plugin/code-snippets/) for help. Report bugs and suggest improvements on [GitHub](https://github.com/codesnippetspro/code-snippets/issues), or discuss ideas in the [Facebook community](https://www.facebook.com/groups/codesnippetsplugin/).
 
 = How can I contribute? =
 
@@ -156,14 +179,6 @@ Code Snippets is developed on [GitHub](https://github.com/codesnippetspro/code-s
 = How do I report a security issue? =
 
 Report suspected security vulnerabilities privately through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/code-snippets). Do not disclose vulnerability details in a public GitHub issue or support topic.
-
-= What is new in Code Snippets 4.0? =
-
-The free 4.0 release adds the Stats overview and fixes issues with snippet saving feedback, description truncation, Elementor compatibility and translation loading.
-
-The free plugin also includes table and card views, code preview, HTML content snippets and optional file-based execution.
-
-Pro 4.0 adds the AI Agent and snippet revisions, alongside its additional code types, conditions, permissions, Blueprints and connected Cloud tools. See the Pro section above for the current feature split.
 
 = Can I add HTML, CSS and JavaScript snippets? =
 
@@ -209,7 +224,7 @@ Adds the Stats overview and fixes saving feedback, description display, Elemento
 
 == Changelog ==
 
-= 4.2.1 (2026-12-23) =
+= 4.2.1 (2026-12-30) =
 
 __Added__
 
@@ -218,15 +233,16 @@ __Added__
 * Try Code Snippets Pro features from the Power up panel: AI Agent, CSS, JavaScript, Conditions and Blueprints each
   have a demo that runs in the panel without changing the site.
 * Connect your AI: connect Claude, Cursor or ChatGPT to the site through the free YOLO plugin, with steps for
-  downloading, installing and connecting it. Works with YOLO 1.0 or later.
-* Once an AI app is connected, prompts open straight in it, ready to send, with a prompt to fix the last error a snippet
-  caused and a box for your own requests.
-* A list of the changes your AI made, each with its own undo.
+  downloading, installing and connecting it. Connecting requires YOLO 1.0 or later. Saving or activating snippets
+  through YOLO requires version 1.0.1 or later.
+* Open a prompt in a supported AI app or copy it into your chat. Ask about the last recorded snippet error
+  or write your own request.
+* Review recent changes made through YOLO and undo individual changes where available.
 * A preview of the Snippets screen in Spanish, French or German, and one-click install of the free TranslateWP plugin
   from WordPress.org.
 * Functions for other plugins to list, view, save, activate, deactivate, trash and restore snippets, with the same
   permission checks as the Snippets screen.
-* A record of which snippet caused the last error on the site, which other plugins can read.
+* Other plugins can read the last recorded snippet error and the ID of the snippet responsible, when known.
 
 __Changed__
 
