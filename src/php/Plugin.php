@@ -257,7 +257,7 @@ class Plugin {
 		$settings = [ 'settings', 'snippets-settings' ];
 		$cloud = [ 'cloud', 'cloud-snippets' ];
 		$stats = [ 'stats', 'code-snippets-stats' ];
-		$welcome = [ 'welcome', 'getting-started', 'code-snippets' ];
+		$welcome = [ 'welcome', 'code-snippets-welcome', 'getting-started', 'code-snippets' ];
 
 		if ( in_array( $menu, $edit, true ) ) {
 			return 'edit-snippet';
@@ -271,6 +271,8 @@ class Plugin {
 			return 'snippets&subpage=cloud-community';
 		} elseif ( in_array( $menu, $stats, true ) ) {
 			return 'code-snippets-stats';
+		} elseif ( in_array( $menu, [ 'changelog', 'code-snippets-changelog' ], true ) ) {
+			return 'code-snippets-changelog';
 		} elseif ( in_array( $menu, $welcome, true ) ) {
 			return 'code-snippets-welcome';
 		} else {
@@ -458,6 +460,7 @@ class Plugin {
 					'edit'      => esc_url_raw( $this->get_menu_url( 'edit' ) ),
 					'addNew'    => esc_url_raw( $this->get_menu_url( 'add' ) ),
 					'stats'     => esc_url_raw( $this->get_menu_url( 'stats' ) ),
+					'changelog' => esc_url_raw( $this->get_menu_url( 'changelog' ) ),
 					'welcome'   => esc_url_raw( $this->get_menu_url( 'welcome' ) ),
 					'import'    => esc_url_raw( $this->get_menu_url( 'import' ) ),
 					'cloud'     => esc_url_raw( $this->cloud_connection->get_base_url() ),

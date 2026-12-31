@@ -3,6 +3,7 @@
 namespace Code_Snippets\Admin;
 
 use Code_Snippets\Admin\Menus\Admin_Menu;
+use Code_Snippets\Admin\Menus\Changelog_Menu;
 use Code_Snippets\Admin\Menus\Edit_Menu;
 use Code_Snippets\Admin\Menus\Stats\Stats_Menu;
 use Code_Snippets\Admin\Menus\Import_Menu;
@@ -121,6 +122,7 @@ class Bootstrap_Admin {
 		}
 
 		$this->menus['welcome'] = new Welcome_Menu( $this->welcome_client );
+		$this->menus['changelog'] = new Changelog_Menu( $this->welcome_client );
 	}
 
 	/**

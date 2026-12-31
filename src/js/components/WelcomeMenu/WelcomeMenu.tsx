@@ -2,28 +2,10 @@ import { __, sprintf } from '@wordpress/i18n'
 import React, { useEffect, useState } from 'react'
 import { revealLocationHash, webUrl } from '../../utils/urls'
 import { ScreenMetaSlot } from '../common/ScreenMetaSlot'
-import { SubnavTabs, getTabFromQuery } from '../common/SubnavTabs'
 import { Toolbar } from '../common/Toolbar'
-import { Changelog } from './Changelog'
 import type { ImageLinkSchema } from '../../types/schema/WelcomeSchema'
-import type { SubnavTab } from '../common/SubnavTabs'
 
 const DATA = window.CODE_SNIPPETS_WELCOME
-const TAB_QUERY_PARAM = 'tab'
-
-type WelcomeTabName = 'whats-new' | 'changelog'
-
-const TABS: SubnavTab<WelcomeTabName>[] = [
-	{
-		name: 'whats-new',
-		label: __("What's new", 'code-snippets')
-	},
-	{
-		name: 'changelog',
-		label: __('Changelog', 'code-snippets')
-	}
-]
-
 const NewsCards = () => {
 	const [loadedImages, setLoadedImages] = useState<string[]>([])
 
@@ -120,45 +102,26 @@ const Articles: React.FC<ArticlesProps> = ({ articles }) =>
 	</>
 
 export const WelcomeMenu = () => {
-	const [currentTab, setCurrentTab] = useState(() => getTabFromQuery(TABS, TAB_QUERY_PARAM))
-
 	useEffect(revealLocationHash, [])
 
 	return (
 		<>
 			<Toolbar />
-
-			<SubnavTabs
-				ariaLabel={__('Welcome sections', 'code-snippets')}
-				tabs={TABS}
-				currentTab={currentTab}
-				setCurrentTab={setCurrentTab}
-				queryParamName={TAB_QUERY_PARAM}
-			/>
-
 			<ScreenMetaSlot />
 
 			<div className="snippets-page-header">
-				<h1>{currentTab.label}</h1>
+				<h1>{__("What's new", 'code-snippets')}</h1>
 			</div>
 
 			<hr className="wp-header-end" />
 
 			<div className="code-snippets-welcome">
-				{'whats-new' === currentTab.name && (
-					<div className="code-snippets-welcome-panel whats-new-panel">
-						<h2>{__('Updates', 'code-snippets')}</h2>
-						<NewsCards />
-						{DATA?.features && <Articles articles={DATA.features} />}
-						{DATA?.partners && <Partners partners={DATA.partners} />}
-					</div>
-				)}
-
-				{'changelog' === currentTab.name && (
-					<div className="code-snippets-welcome-panel changelog-panel">
-						<Changelog />
-					</div>
-				)}
+				<div className="whats-new-panel">
+					<h2>{__('Updates', 'code-snippets')}</h2>
+					<NewsCards />
+					{DATA?.features && <Articles articles={DATA.features} />}
+					{DATA?.partners && <Partners partners={DATA.partners} />}
+				</div>
 			</div>
 		</>
 	)

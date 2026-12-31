@@ -86,6 +86,10 @@ class Contextual_Help {
 				$this->load_settings_help();
 				break;
 
+			case 'changelog':
+				$this->load_changelog_help();
+				break;
+
 			case 'welcome':
 				$this->load_welcome_help();
 				break;
@@ -445,24 +449,22 @@ class Contextual_Help {
 			__( 'Overview', 'code-snippets' ),
 			[
 				$this->get_intro_text() .
-				__( 'Here you can find the latest Code Snippets news and release updates, plus helpful articles and partner offers.', 'code-snippets' ),
-			]
-		);
-
-		$this->add_help_tab(
-			'whats-new',
-			__( "What's new", 'code-snippets' ),
-			[
-				__( "The What's new tab includes the latest Code Snippets news, helpful articles and exclusive partner deals.", 'code-snippets' ),
+				__( 'Find the latest Code Snippets news, helpful articles and exclusive partner deals here.', 'code-snippets' ),
 				__( 'Select Read more for an article or Visit for a partner offer. Links open in a new tab.', 'code-snippets' ),
+				__( 'To see release notes, select Changelog from the More menu.', 'code-snippets' ),
 			]
 		);
+	}
 
+	/**
+	 * Register help for the changelog screen.
+	 */
+	private function load_changelog_help() {
 		$this->add_help_tab(
-			'changelog',
-			__( 'Changelog', 'code-snippets' ),
+			'overview',
+			__( 'Overview', 'code-snippets' ),
 			[
-				__( 'The Changelog tab summarizes new features, improvements, bug fixes, security updates and other changes in recent releases.', 'code-snippets' ),
+				__( 'Expand a version to see new features, improvements, bug fixes and security updates in that release.', 'code-snippets' ),
 				__( 'Select View changelog to read the complete release notes.', 'code-snippets' ),
 			]
 		);

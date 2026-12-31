@@ -162,12 +162,14 @@ class Manage_Menu extends Admin_Menu {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Value is matched to known classes.
 		$sub = code_snippets()->get_menu_slug( isset( $_GET['sub'] ) ? sanitize_key( $_GET['sub'] ) : 'snippets' );
 		$classmap = [
-			'snippets'             => 'manage',
-			'add-snippet'          => 'edit',
-			'edit-snippet'         => 'edit',
-			'code-snippets-stats'  => 'stats',
-			'import-code-snippets' => 'import',
-			'snippets-settings'    => 'settings',
+			'snippets'                => 'manage',
+			'add-snippet'             => 'edit',
+			'edit-snippet'            => 'edit',
+			'code-snippets-stats'     => 'stats',
+			'code-snippets-welcome'   => 'welcome',
+			'code-snippets-changelog' => 'changelog',
+			'import-code-snippets'    => 'import',
+			'snippets-settings'       => 'settings',
 		];
 		$menus = code_snippets()->admin->menus;
 		$class = isset( $classmap[ $sub ], $menus[ $classmap[ $sub ] ] ) ? $menus[ $classmap[ $sub ] ] : $this;
