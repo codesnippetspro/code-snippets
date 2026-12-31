@@ -228,7 +228,7 @@ test.describe('Power up panel', () => {
 		await language.selectOption('de')
 		await translate.click()
 		await expect(page.getByText('Adminleiste ausblenden', { exact: true })).toBeVisible()
-		await itemButton(page, 'Code Snippets Pro').click()
+		await itemButton(page, PRO_TITLE).click()
 		await expect(heading).toHaveText('My Local Snippets')
 		await itemButton(page, 'TranslateWP').click()
 		await translate.click()
