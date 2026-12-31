@@ -7,6 +7,7 @@ import { getSnippetEditUrl, isProSnippet } from '../../../utils/snippets/snippet
 import { Button } from '../../common/Button'
 import { useCloudSnippetDownload } from '../../common/cloud/CloudSnippetDownloadButton'
 import { CloudSnippetPreviewModal, SnippetPreviewModal } from '../../common/snippets/SnippetPreviewModal'
+import { Switch } from '../../common/Switch'
 import { SnippetActionButton } from '../SnippetsTable/RowActions'
 import type { ReactNode } from 'react'
 import type { CloudSnippetSchema } from '../../../types/schema/CloudSnippetSchema'
@@ -82,12 +83,8 @@ export const SnippetActivationSwitch: React.FC<SnippetActivationSwitchProps> = (
 		: sprintf(__('Activate %s', 'code-snippets'), item.title)
 
 	return (
-		<input
-			type="checkbox"
-			role="switch"
-			className="switch"
+		<Switch
 			checked={isActive}
-			aria-checked={isActive}
 			disabled={isWorking}
 			title={label}
 			aria-label={label}

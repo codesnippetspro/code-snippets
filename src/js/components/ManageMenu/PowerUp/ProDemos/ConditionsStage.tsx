@@ -1,6 +1,7 @@
 import { __ } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useState } from 'react'
+import { Switch } from '../../../common/Switch'
 import type { DemoStageProps } from './DemoCode'
 
 /**
@@ -27,20 +28,14 @@ export const ConditionsStage: React.FC<DemoStageProps> = ({ ran }) => {
 
 			<div className="cs-pro-demo__visitor">
 				<label>
-					<input
-						type="checkbox"
-						role="switch"
-						className="switch"
+					<Switch
 						checked={loggedIn}
 						onChange={event => setLoggedIn(event.target.checked)}
 					/>
 					{__('Logged in', 'code-snippets')}
 				</label>
 				<label>
-					<input
-						type="checkbox"
-						role="switch"
-						className="switch"
+					<Switch
 						checked={mobile}
 						onChange={event => setMobile(event.target.checked)}
 					/>
