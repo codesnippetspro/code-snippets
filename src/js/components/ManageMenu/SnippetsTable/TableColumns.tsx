@@ -13,6 +13,7 @@ import { buildUrl } from '../../../utils/urls'
 import { Badge } from '../../common/Badge'
 import { SnippetPriorityInput } from '../../common/snippets/SnippetPriorityInput'
 import { Tooltip } from '../../common/Tooltip'
+import { Switch } from '../../common/Switch'
 import { RowActions } from './RowActions'
 import { useFilteredSnippets } from './WithFilteredSnippetsContext'
 import { useSnippetsFilters } from './WithSnippetsTableFilters'
@@ -62,13 +63,9 @@ const ActivationSwitch: React.FC<ColumnProps> = ({ snippet }) => {
 		: snippet.active ? __('Deactivate', 'code-snippets') : __('Activate', 'code-snippets')
 
 	return (
-		<input
+		<Switch
 			id={`snippet-${getSnippetKey(snippet)}-switch`}
-			type="checkbox"
-			role="switch"
 			checked={snippet.active}
-			aria-checked={snippet.active}
-			className="switch"
 			title={actionText}
 			aria-label={actionText}
 			onChange={() => {

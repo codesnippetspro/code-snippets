@@ -14,10 +14,10 @@ import 'prismjs/plugins/inline-color/prism-inline-color'
 import 'prismjs/plugins/previewers/prism-previewers'
 import 'prismjs/plugins/autolinker/prism-autolinker'
 
-document.addEventListener('readystatechange', () => {
-	if ('complete' === document.readyState) {
-		Prism.highlightAll()
-	}
-})
-
 window.CODE_SNIPPETS_PRISM = Prism
+
+if ('complete' === document.readyState) {
+	Prism.highlightAll()
+} else {
+	window.addEventListener('load', () => Prism.highlightAll(), { once: true })
+}
