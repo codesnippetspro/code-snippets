@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useId, useRef } from 'react'
 import { SnippetsIcon } from '../../common/icons/SnippetsIcon'
+import { Switch } from '../../common/Switch'
 import { ConnectAiBody } from '../ConnectAi/ConnectAiBody'
 import { PowerUpMarks } from './PowerUpMarks'
 import { ProItemBody } from './ProItemBody'
@@ -224,10 +225,7 @@ export const PowerUpPanel: React.FC<PowerUpPanelProps> = ({
 
 				<div className="cs-power-up__footer">
 					<label className="cs-power-up__animate">
-						<input
-							type="checkbox"
-							role="switch"
-							className="switch"
+						<Switch
 							checked={animated}
 							onChange={event => onAnimatedChange(event.target.checked)}
 						/>
