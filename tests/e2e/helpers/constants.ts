@@ -47,6 +47,7 @@ export const URLS = <const> {
 	STATS_ADMIN: '/wp-admin/admin.php?page=code-snippets-stats',
 	IMPORT_ADMIN: '/wp-admin/admin.php?page=import-code-snippets',
 	SETTINGS_ADMIN: '/wp-admin/admin.php?page=snippets-settings',
+	CHANGELOG_ADMIN: '/wp-admin/admin.php?page=code-snippets-changelog',
 	WELCOME_ADMIN: '/wp-admin/admin.php?page=code-snippets-welcome'
 }
 

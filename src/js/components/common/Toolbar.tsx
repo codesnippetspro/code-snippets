@@ -10,6 +10,7 @@ import { hasSeenDemo } from './demo/useDemoSeen'
 import { AiAgentIcon } from './icons/AiAgentIcon'
 import { BlueprintIcon } from './icons/BlueprintIcon'
 import { BundlesIcon } from './icons/BundlesIcon'
+import { ChangelogIcon } from './icons/ChangelogIcon'
 import { CloudIcon } from './icons/CloudIcon'
 import { CommunityIcon } from './icons/CommunityIcon'
 import { HelpIcon } from './icons/HelpIcon'
@@ -37,7 +38,7 @@ const managePageSlug = window.CODE_SNIPPETS?.urls.manage
 	: null
 
 const getActiveSubpage = (): SubpageName | null => {
-	const page = searchParams.get('page')
+	const page = searchParams.get('sub') ?? searchParams.get('page')
 
 	if ('add-snippet' === page || 'edit-snippet' === page) {
 		return 'snippets'
@@ -52,7 +53,11 @@ const getActiveSubpage = (): SubpageName | null => {
 const activeSubpage = getActiveSubpage()
 
 const isCurrentPage = (url: string): boolean => {
-	const pageSlug = new URL(url).searchParams.get('page')
+	const params = new URL(url).searchParams
+	const pageSlug = params.get('page')
+	if (params.has('sub')) {
+		return searchParams.get('page') === pageSlug && searchParams.get('sub') === params.get('sub')
+	}
 	return null !== pageSlug && !searchParams.get('subpage') && searchParams.get('page') === pageSlug
 }
 
@@ -99,8 +104,14 @@ const SettingsLink = () => {
 }
 
 const MoreMenu = () => {
-	const { import: importUrl, stats: statsUrl, welcome: welcomeUrl, cloud: cloudUrl } = window.CODE_SNIPPETS?.urls ?? {}
-	const isActive = [importUrl, statsUrl, welcomeUrl].some(url => url && isCurrentPage(url))
+	const {
+		cloud: cloudUrl,
+		import: importUrl,
+		stats: statsUrl,
+		changelog: changelogUrl,
+		welcome: welcomeUrl
+	} = window.CODE_SNIPPETS?.urls ?? {}
+	const isActive = [importUrl, statsUrl, welcomeUrl, changelogUrl].some(url => url && isCurrentPage(url))
 
 	return (
 		<ToolbarIconItem tooltip={__('More', 'code-snippets')}>
@@ -124,6 +135,12 @@ const MoreMenu = () => {
 					<KebabMenuLink href={welcomeUrl} isCurrent={isCurrentPage(welcomeUrl)}>
 						<WhatsNewIcon aria-hidden="true" />
 						{__('What\'s new', 'code-snippets')}
+					</KebabMenuLink>}
+
+				{changelogUrl &&
+					<KebabMenuLink href={changelogUrl} isCurrent={isCurrentPage(changelogUrl)}>
+						<ChangelogIcon aria-hidden="true" />
+						{__('Changelog', 'code-snippets')}
 					</KebabMenuLink>}
 
 				<KebabMenuLink href={cloudUrl ?? 'https://codesnippets.cloud'} external>

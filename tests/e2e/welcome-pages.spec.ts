@@ -1,54 +1,40 @@
 import { expect, test } from '@playwright/test'
 import { URLS } from './helpers/constants'
-import type { Page } from '@playwright/test'
 
-const expectCurrentPanel = async (page: Page, label: string, panel: string) => {
-	await expect(page.getByRole('button', { name: label })).toHaveAttribute('aria-current', 'page')
-	await expect(page.getByRole('heading', { level: 1, name: label, exact: true })).toBeVisible()
-	await expect(page.locator('.code-snippets-welcome-panel')).toHaveCount(1)
-	await expect(page.locator('.code-snippets-welcome-panel')).toHaveClass(new RegExp(`\\b${panel}-panel\\b`))
-}
-
-const expectTabParam = (page: Page, tab: string) => {
-	expect(new URL(page.url()).searchParams.getAll('tab')).toEqual([tab])
-}
-
-test('switches between one URL-addressable panel at a time', async ({ page }) => {
-	await page.goto(URLS.WELCOME_ADMIN)
-
-	const navigation = page.getByRole('navigation', { name: 'Welcome sections' })
-	await expect(navigation.getByRole('button')).toHaveText(["What's new", 'Changelog'])
-	await expect(page.locator('.code-snippets-welcome')).toHaveCSS('max-inline-size', '1400px')
-	expect(await navigation.locator('ul').evaluate(element => getComputedStyle(element).display)).toBe('flex')
-	await expectCurrentPanel(page, "What's new", 'whats-new')
-
-	await navigation.getByRole('button', { name: 'Changelog' }).click()
-	await expect(page).toHaveURL(/[?&]tab=changelog(?:&|$)/)
-	expectTabParam(page, 'changelog')
-	await expectCurrentPanel(page, 'Changelog', 'changelog')
-
-	await navigation.getByRole('button', { name: "What's new" }).click()
-	await expect(page).toHaveURL(/[?&]tab=whats-new(?:&|$)/)
-	expectTabParam(page, 'whats-new')
-	await expectCurrentPanel(page, "What's new", 'whats-new')
-})
-
-for (const { tab, label, panel } of [
-	{ tab: 'whats-new', label: "What's new", panel: 'whats-new' },
-	{ tab: 'changelog', label: 'Changelog', panel: 'changelog' },
-	{ tab: 'resources', label: "What's new", panel: 'whats-new' }
+for (const { tab, label, url } of [
+	{ tab: 'whats-new', label: "What's new", url: URLS.WELCOME_ADMIN },
+	{ tab: 'changelog', label: 'Changelog', url: URLS.CHANGELOG_ADMIN }
 ]) {
-	test(`opens ${label} for tab=${tab}`, async ({ page }) => {
+	test(`opens ${label} from its old bookmark`, async ({ page }) => {
 		await page.goto(`${URLS.WELCOME_ADMIN}&tab=${tab}`)
-
-		await expectCurrentPanel(page, label, panel)
+		await expect(page).toHaveURL(url)
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText([label])
+		await expect(page.locator('.snippet-type-nav-wrapper')).toHaveCount(0)
+		const screen = 'changelog' === tab ? 'changelog' : 'welcome'
+		const other = 'changelog' === tab ? 'welcome' : 'changelog'
+		await expect(page.locator(`.code-snippets-${screen}`)).toHaveCSS('max-inline-size', '1400px')
+		await expect(page.locator(`script[src*="/dist/${screen}.js"], link[href*="/dist/${screen}.css"]`)).toHaveCount(2)
+		await expect(page.locator(`script[src*="/dist/${other}.js"], link[href*="/dist/${other}.css"]`)).toHaveCount(0)
+		await expect(page.locator('#adminmenu a[href*="code-snippets-changelog"]')).toHaveCount(0)
+		await expect(page.locator('#contextual-help-wrap')).toContainText(
+			'changelog' === tab ? 'Expand a version' : 'select Changelog from the More menu'
+		)
 	})
 }
 
-test("falls back to What's new for an invalid tab", async ({ page }) => {
-	await page.goto(`${URLS.WELCOME_ADMIN}&tab=unknown`)
-
-	await expectCurrentPanel(page, "What's new", 'whats-new')
+test('navigates between release pages through More', async ({ page }) => {
+	await page.goto(URLS.WELCOME_ADMIN)
+	const more = page.getByRole('button', { name: 'More', exact: true })
+	await more.press('Enter')
+	const links = page.getByRole('list', { name: 'More', exact: true }).getByRole('link')
+	await expect(links).toHaveText(['Stats', 'Import', "What's new", 'Changelog', 'Cloud Dashboard'])
+	await expect(links.nth(2)).toHaveAttribute('aria-current', 'page')
+	await links.nth(3).press('Enter')
+	await expect(page).toHaveURL(URLS.CHANGELOG_ADMIN)
+	await more.press('Enter')
+	await expect(links.nth(3)).toHaveAttribute('aria-current', 'page')
+	await links.nth(2).press('Enter')
+	await expect(page).toHaveURL(URLS.WELCOME_ADMIN)
 })
 
 test('renders each changelog version as a card with consecutive heading levels', async ({ page }) => {
@@ -61,17 +47,17 @@ test('renders each changelog version as a card with consecutive heading levels',
 				Fixed: { core: ['Fixes a test bug.'] }
 			}
 		}]
-		let welcomeData = window.CODE_SNIPPETS_WELCOME
+		let welcomeData = window.CODE_SNIPPETS_CHANGELOG
 
-		Object.defineProperty(window, 'CODE_SNIPPETS_WELCOME', {
+		Object.defineProperty(window, 'CODE_SNIPPETS_CHANGELOG', {
 			configurable: true,
 			get: () => welcomeData,
-			set: (value: typeof window.CODE_SNIPPETS_WELCOME) => {
+			set: (value: typeof window.CODE_SNIPPETS_CHANGELOG) => {
 				welcomeData = { ...value, changelog }
 			}
 		})
 	})
-	await page.goto(`${URLS.WELCOME_ADMIN}&tab=changelog`)
+	await page.goto(URLS.CHANGELOG_ADMIN)
 
 	const changelog = page.locator('.code-snippets-changelog')
 	const versions = changelog.locator(':scope > .code-snippets-changelog-version')
@@ -87,6 +73,10 @@ test('renders each changelog version as a card with consecutive heading levels',
 	await expect(header.locator(':scope > h2')).toHaveText(/^Version /)
 	await expect(version.getByRole('heading', { level: 3 }).first()).toBeVisible()
 	await expect(version.getByRole('heading', { level: 4 })).toHaveCount(0)
+	await header.click()
+	await expect(version.getByRole('heading', { level: 3 }).first()).toBeHidden()
+	await header.press('Enter')
+	await expect(version.getByRole('heading', { level: 3 }).first()).toBeVisible()
 })
 
 

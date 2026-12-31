@@ -212,21 +212,19 @@ final class Search_Index {
 	 * @return array<int, array<string, string>>
 	 */
 	public function get_welcome_entries(): array {
-		$welcome_url         = code_snippets()->get_menu_url( 'welcome', $this->url_context );
-		$changelog_url       = add_query_arg( 'tab', 'changelog', $welcome_url );
-		$whats_new_url       = add_query_arg( 'tab', 'whats-new', $welcome_url );
-		$welcome_label       = __( 'Welcome', 'code-snippets' );
-		$whats_new_path      = self::build_path( $welcome_label, __( "What's new", 'code-snippets' ) );
-		$getting_started_path = self::build_path( $welcome_label, __( 'Getting started', 'code-snippets' ) );
+		$whats_new_url  = code_snippets()->get_menu_url( 'welcome', $this->url_context );
+		$changelog_url  = code_snippets()->get_menu_url( 'changelog', $this->url_context );
+		$whats_new_path = __( "What's new", 'code-snippets' );
+		$changelog_path = __( 'Changelog', 'code-snippets' );
 
 		$entries = [
 			[
 				'id'          => 'latest-changes',
 				'type'        => 'guide',
-				'title'       => __( "What's new in Code Snippets", 'code-snippets' ),
-				'description' => __( 'Latest changes: the new features, improvements and bug fixes in recent releases.', 'code-snippets' ),
+				'title'       => $changelog_path,
+				'description' => __( "What's new in Code Snippets: the new features, improvements and bug fixes in recent releases.", 'code-snippets' ),
 				'url'         => $changelog_url,
-				'path'        => $whats_new_path,
+				'path'        => $changelog_path,
 			],
 			[
 				'id'          => 'helpful-articles',
@@ -234,7 +232,7 @@ final class Search_Index {
 				'title'       => __( 'Helpful articles', 'code-snippets' ),
 				'description' => __( 'Guides and tutorials for getting started with snippets.', 'code-snippets' ),
 				'url'         => $whats_new_url . '#helpful-articles',
-				'path'        => $getting_started_path,
+				'path'        => $whats_new_path,
 			],
 			[
 				'id'          => 'partner-deals',
@@ -242,7 +240,7 @@ final class Search_Index {
 				'title'       => __( 'Exclusive deals from our partners', 'code-snippets' ),
 				'description' => __( 'Offers on other WordPress products from Code Snippets partners.', 'code-snippets' ),
 				'url'         => $whats_new_url . '#partner-deals',
-				'path'        => self::build_path( $welcome_label, __( 'Partners', 'code-snippets' ) ),
+				'path'        => self::build_path( $whats_new_path, __( 'Partners', 'code-snippets' ) ),
 			],
 		];
 
@@ -260,8 +258,8 @@ final class Search_Index {
 				// translators: %s: version number.
 				'title'       => sprintf( __( "What's new in version %s", 'code-snippets' ), $release['version'] ),
 				'description' => self::flatten_changelog_entries( is_array( $release['entries'] ?? null ) ? $release['entries'] : [] ),
-				'url'         => $changelog_url,
-				'path'        => $whats_new_path,
+				'url'         => $changelog_url . '#changelog-version-' . rawurlencode( (string) $release['version'] ),
+				'path'        => $changelog_path,
 			];
 		}
 
@@ -276,7 +274,7 @@ final class Search_Index {
 				'title'       => Search_Query::plain_text( (string) $article['title'] ),
 				'description' => Search_Query::plain_text( is_scalar( $article['description'] ?? null ) ? (string) $article['description'] : '' ),
 				'url'         => $whats_new_url . '#helpful-articles',
-				'path'        => $getting_started_path,
+				'path'        => $whats_new_path,
 			];
 		}
 

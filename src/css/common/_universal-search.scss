@@ -530,6 +530,7 @@
 // at, which is picked out briefly so it can be found on the page.
 .code-snippets-settings tr[id^='setting-']:target,
 .stats-chart-card:target,
+.code-snippets-changelog :target,
 .code-snippets-welcome :target {
 	scroll-margin-block-start: 48px;
 	animation: universal-search-target 2.4s ease-out;

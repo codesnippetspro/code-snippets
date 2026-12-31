@@ -1,0 +1,23 @@
+.code-snippets-card {
+	background: var(--cs-color-surface);
+	border: 1px solid var(--cs-color-border-subtle);
+	border-radius: var(--cs-card-radius);
+	display: flex;
+	margin: 0;
+	flex-flow: column;
+	color: var(--cs-color-text);
+	overflow: hidden;
+	min-inline-size: 0;
+
+	h2,
+	h3 {
+		font-size: 18px;
+		line-height: 1.4;
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	p {
+		margin: 0;
+	}
+}

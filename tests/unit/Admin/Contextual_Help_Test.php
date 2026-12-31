@@ -44,6 +44,7 @@ class Contextual_Help_Test extends AdminUnitTestCase {
 			'import'        => [ 'import' ],
 			'settings'      => [ 'settings' ],
 			'welcome'       => [ 'welcome' ],
+			'changelog'     => [ 'changelog' ],
 		];
 	}
 }

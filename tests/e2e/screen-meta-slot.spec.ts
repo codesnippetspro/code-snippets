@@ -11,6 +11,7 @@ const SCREENS: { name: string; url: string }[] = [
 	{ name: 'Stats', url: URLS.STATS_ADMIN },
 	{ name: 'Import', url: URLS.IMPORT_ADMIN },
 	{ name: 'Settings', url: URLS.SETTINGS_ADMIN },
+	{ name: 'Changelog', url: URLS.CHANGELOG_ADMIN },
 	{ name: 'Welcome', url: URLS.WELCOME_ADMIN }
 ]
 

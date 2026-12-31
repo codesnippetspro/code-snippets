@@ -1,7 +1,10 @@
-import React from 'react'
 import { __, _x, sprintf } from '@wordpress/i18n'
+import React, { useEffect } from 'react'
+import { revealLocationHash } from '../../utils/urls'
+import { ScreenMetaSlot } from '../common/ScreenMetaSlot'
+import { Toolbar } from '../common/Toolbar'
 import type { ReactNode } from 'react'
-import type { ChangelogSchema, ChangelogSectionTitle } from '../../types/schema/WelcomeSchema'
+import type { ChangelogSchema, ChangelogSectionTitle } from '../../types/schema/ChangelogSchema'
 
 const CHANGELOG_LABELS: Record<ChangelogSectionTitle, string> = {
 	Added: __('New features', 'code-snippets'),
@@ -22,7 +25,7 @@ const INLINE_MARKUP = /`(?<code>[^`]+)`|\[(?<text>[^\]]+)\]\((?<url>https?:\/\/[
 // The sentence that credits the person who reported an issue.
 const CREDIT = /(?<before>Thanks to )(?<name>.+?)(?<after> for responsibly disclosing (?:this issue|these issues)\.)/u
 
-const CHANGELOG_DATA = window.CODE_SNIPPETS_WELCOME?.changelog
+const CHANGELOG_DATA = window.CODE_SNIPPETS_CHANGELOG?.changelog
 
 /**
  * Turn inline code and links in a piece of changelog text into elements. The text itself is rendered as text.
@@ -109,11 +112,12 @@ interface ChangelogVersionProps extends ChangelogSchema {
 
 const ChangelogVersion: React.FC<ChangelogVersionProps> = ({ version, date, entries, isLatest }) => {
 	const sections = getSections(entries)
+	const headingId = `changelog-version-${version}`
 
 	return (
-		<details className="code-snippets-card code-snippets-changelog-version" open={isLatest}>
+		<details className="code-snippets-card code-snippets-changelog-version" open={isLatest || window.location.hash === `#${headingId}`}>
 			<summary className="code-snippets-changelog-header">
-				<h2 id={`changelog-version-${version}`}>
+				<h2 id={headingId}>
 					{sprintf(
 						/* translators: %s: version number. */
 						__('Version %s', 'code-snippets'),
@@ -138,18 +142,34 @@ const ChangelogVersion: React.FC<ChangelogVersionProps> = ({ version, date, entr
 	)
 }
 
-export const Changelog = () =>
-	<div id="latest-changes" className="code-snippets-changelog">
-		{CHANGELOG_DATA?.map((release, index) =>
-			<ChangelogVersion key={release.version} isLatest={0 === index} {...release} />)}
-		<a
-			href="https://wordpress.org/plugins/code-snippets/changelog"
-			className="button button-primary button-large"
-			target="_blank" rel="noopener noreferrer"
-		>
-			{__('View changelog', 'code-snippets')}
-			<span className="screen-reader-text">
-				{__('(opens in a new tab)', 'code-snippets')}
-			</span>
-		</a>
-	</div>
+export const ChangelogMenu = () => {
+	useEffect(revealLocationHash, [])
+
+	return (
+		<>
+			<Toolbar />
+			<ScreenMetaSlot />
+
+			<div className="snippets-page-header">
+				<h1>{__('Changelog', 'code-snippets')}</h1>
+			</div>
+
+			<hr className="wp-header-end" />
+
+			<div id="latest-changes" className="code-snippets-changelog">
+				{CHANGELOG_DATA?.map((release, index) =>
+					<ChangelogVersion key={release.version} isLatest={0 === index} {...release} />)}
+				<a
+					href="https://wordpress.org/plugins/code-snippets/changelog"
+					className="button button-primary button-large"
+					target="_blank" rel="noopener noreferrer"
+				>
+					{__('View changelog', 'code-snippets')}
+					<span className="screen-reader-text">
+						{__('(opens in a new tab)', 'code-snippets')}
+					</span>
+				</a>
+			</div>
+		</>
+	)
+}
