@@ -9,8 +9,18 @@ import { PowerUpButton, canPowerUp } from './PowerUp/PowerUpButton'
 import messages from './PowerUp/preview-messages.json'
 import { SUBPAGES, SUBPAGE_ENTRIES, type SubpageName } from './subpages'
 
-const repositionTableOptionsSettings = () => {
+const repositionTableOptionsSettings = (subpage: SubpageName) => {
 	const screenOptionsForm = document.getElementById('adv-settings')
+	if ('cloud-community' === subpage) {
+		const columns = screenOptionsForm?.querySelector('input[name="snippets_cloud_columns[]"]')?.closest('fieldset')
+		const pagination = screenOptionsForm?.querySelector('fieldset.screen-options')
+
+		if (columns && pagination) {
+			pagination.before(columns)
+		}
+		return
+	}
+
 	const tableOptions = screenOptionsForm?.querySelector<HTMLFieldSetElement>('fieldset.table-options-prefs')
 	// Locate the first column-visibility fieldset that is NOT the table-options one.
 	// This relies on WordPress core rendering #adv-settings with .metabox-prefs fieldsets.
@@ -85,8 +95,8 @@ export const ManageMenu = () => {
 		fetchConstQueryParam('subpage', SUBPAGES) ?? SUBPAGES[0], [])
 
 	useEffect(() => {
-		if ('snippets' === subpage) {
-			repositionTableOptionsSettings()
+		if ('snippets' === subpage || 'cloud-community' === subpage) {
+			repositionTableOptionsSettings(subpage)
 		}
 	}, [subpage])
 

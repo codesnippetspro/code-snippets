@@ -108,6 +108,7 @@ class Uninstaller {
 		delete_option( 'code_snippets_stats' );
 		delete_option( Crash_Recorder::OPTION );
 		delete_option( 'code_snippets_demos_seen' );
+		delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . 'snippets_cloud_hidden_columns', '', true );
 		delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . Power_Up::SEEN_OPTION, '', true );
 		delete_metadata( 'user', 0, $wpdb->get_blog_prefix() . Power_Up::STILL_OPTION, '', true );
 		delete_option( Snippet_Files::DIR_NAMES_OPTION );
