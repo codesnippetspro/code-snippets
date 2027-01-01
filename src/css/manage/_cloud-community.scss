@@ -92,6 +92,12 @@
 	}
 }
 
+@each $column in type, status, desc, actions {
+	body:has(#cloud-#{$column}-hide:not(:checked)) .cloud-snippets-table .column-#{$column} {
+		display: none;
+	}
+}
+
 .cloud-snippets-table {
 	// Body rows inherit the shared table-cell padding so descriptions can grow
 	// naturally instead of being constrained to a fixed row height.
