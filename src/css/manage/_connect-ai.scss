@@ -1,3 +1,5 @@
+@use '../common/kebab-menu';
+
 // "Connect your AI": the YOLO item in the Power up panel, and the variables the whole panel shares.
 // Styled after YOLO's own admin screens: navy and orange, Plus Jakarta Sans at
 // heavy weights with tight tracking, white cards with large rounded corners.
@@ -872,21 +874,26 @@
 }
 
 .cs-connect-ai-open-menu {
+	@include kebab-menu.panel;
+
 	position: absolute;
 	z-index: 10;
 	inset-block-start: calc(100% + 6px);
 	inset-inline-start: 0;
 	inline-size: max(100%, 180px);
-	padding: 4px;
-	background: #fff;
-	border: 1px solid var(--cs-yolo-line);
-	border-radius: 12px;
-	box-shadow: 0 10px 28px rgb(8 15 53 / 18%);
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
 
 	.components-menu-item__button {
-		inline-size: 100%;
-		min-block-size: 34px;
-		font-family: var(--cs-yolo-font);
+		@include kebab-menu.action;
+
+		block-size: auto;
+		min-block-size: 0;
+	}
+
+	.components-menu-items__item-icon {
+		inline-size: 20px;
+		block-size: 20px;
+		margin: 0;
 	}
 
 	// WordPress gives each item a minimum width meant for wider menus, which pushes the tick out of this one.

@@ -28,21 +28,65 @@
 	}
 }
 
-.kebab-menu-popover {
+@mixin panel {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	box-sizing: border-box;
+	padding: 6px;
+	background: var(--cs-color-surface);
+	border: 1px solid var(--cs-color-border-subtle);
+	border-radius: var(--cs-control-radius);
+	box-shadow: 0 3px 16px rgb(0 0 0 / 15%);
+}
+
+@mixin row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	box-sizing: border-box;
+	padding-block: 8px;
+	padding-inline: 14px;
+	font-family: inherit;
+	font-size: var(--cs-font-size-body);
+	font-weight: 400;
+	line-height: 1.4;
+	color: var(--cs-color-text);
+}
+
+@mixin action {
+	@include row;
+
+	inline-size: 100%;
+	background: none;
+	border: none;
+	border-radius: var(--cs-control-radius);
+	text-align: start;
+	cursor: pointer;
+
+	&:hover,
+	&:focus {
+		background: var(--cs-color-surface-muted);
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: -2px;
+	}
+}
+
+.kebab-menu .kebab-menu-popover {
+	@include panel;
+
 	position: absolute;
 	inset-block-start: calc(100% + 4px);
 	inset-inline-end: 0;
 	z-index: 1000;
-	inline-size: 224px;
-	box-sizing: border-box;
+	min-inline-size: 220px;
 	margin: 0;
-	padding: 6px 0;
 	list-style: none;
-	background: var(--cs-color-surface);
-	border: 1px solid var(--cs-color-border-subtle);
-	border-radius: 5px;
 	overflow: hidden;
-	box-shadow: 0 3px 16px rgb(0 0 0 / 15%);
 
 	&.kebab-menu-popover-top {
 		inset-block: auto calc(100% + 4px);
@@ -51,26 +95,37 @@
 	li {
 		margin: 0;
 	}
+
+	.kebab-menu-divider {
+		margin-inline: -6px;
+		margin-block: 6px;
+		border-block-start: 1px solid var(--cs-color-border-subtle);
+	}
 }
 
-.kebab-menu-item {
-	display: block;
-	inline-size: 100%;
-	box-sizing: border-box;
-	padding-block: 10px;
-	padding-inline: 14px;
-	background: none;
-	border: none;
-	font-family: inherit;
-	font-size: 14px;
-	line-height: 1.4;
-	color: var(--cs-color-text);
-	text-align: start;
-	cursor: pointer;
+.kebab-menu-item,
+.kebab-menu-row {
+	--cs-menu-icon-color: var(--cs-color-text-muted);
 
-	&:hover,
-	&:focus {
-		background: var(--cs-color-surface-muted);
+	svg {
+		flex: none;
+		color: var(--cs-menu-icon-color);
+	}
+}
+
+.kebab-menu-popover .kebab-menu-item {
+	@include action;
+
+	white-space: nowrap;
+
+	&[aria-current='page'],
+	&:disabled,
+	&.kebab-menu-item-destructive {
+		--cs-menu-icon-color: currentcolor;
+	}
+
+	&.kebab-menu-item-destructive {
+		color: var(--cs-color-error);
 	}
 
 	&:disabled {
@@ -78,25 +133,8 @@
 		cursor: default;
 		background: none;
 	}
-
-	&.kebab-menu-item-destructive {
-		color: var(--cs-color-error);
-	}
-}
-
-.kebab-menu-divider {
-	margin-block: 6px;
-	border-block-start: 1px solid var(--cs-color-border-subtle);
 }
 
 .kebab-menu-row {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	box-sizing: border-box;
-	padding-block: 10px;
-	padding-inline: 14px;
-	font-size: 14px;
-	line-height: 1.4;
-	color: var(--cs-color-text);
+	@include row;
 }

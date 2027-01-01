@@ -14,7 +14,7 @@ import { handleUnknownError } from '../../../utils/errors'
 import { downloadSnippetExportFile } from '../../../utils/files'
 import { canModifySnippet, cloneSnippetObject, getSnippetDisplayName, getSnippetEditUrl, getSnippetKey, getSnippetType, isNetworkOnlySnippet, isSnippetActive } from '../../../utils/snippets/snippets'
 import { Button } from '../../common/Button'
-import { KebabMenu, KebabMenuDivider, KebabMenuItem, KebabMenuRow } from '../../common/KebabMenu'
+import { KebabMenu, KebabMenuItem, KebabMenuRow } from '../../common/KebabMenu'
 import { SnippetCard } from '../../common/snippets/SnippetCard'
 import { SnippetPreviewModal } from '../../common/snippets/SnippetPreviewModal'
 import { useFilteredSnippets } from './WithFilteredSnippetsContext'
@@ -74,8 +74,6 @@ const CloneExportMenuItems: React.FC<SnippetCardActionsProps> = ({ snippet }) =>
 				<UploadIcon aria-hidden="true" />
 				{__('Export', 'code-snippets')}
 			</KebabMenuItem>
-
-			<KebabMenuDivider />
 		</>
 	)
 }
@@ -93,8 +91,6 @@ const RestoreDeleteMenuItems: React.FC<RestoreDeleteMenuItemsProps> = ({
 
 	return (
 		<>
-			<KebabMenuDivider />
-
 			{snippet.trashed
 				? <KebabMenuItem
 					onSelect={() => {
