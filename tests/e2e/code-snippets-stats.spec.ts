@@ -177,7 +177,7 @@ test.describe('Stats screen', () => {
 		await SnippetsTestHelper.createSnippetViaCli({
 			name: 'Stats Shared and Alpha Tags',
 			active: true,
-			tags: ['Shared', 'Alpha']
+			tags: ['Shared', 'Alpha', '2024', '10']
 		})
 		await SnippetsTestHelper.createSnippetViaCli({
 			name: 'Stats Shared Tag',
@@ -203,11 +203,24 @@ test.describe('Stats screen', () => {
 		const tagCloud = tagsChart.locator('.stats-tags-cloud')
 		const sharedTag = tagCloud.locator('li').filter({ hasText: /^Shared/ })
 		const alphaTag = tagCloud.locator('li').filter({ hasText: /^Alpha/ })
+		const numericTag = tagCloud.locator('li').filter({ hasText: /^2024/ })
+		const yearTag = tagCloud.locator('li').filter({ hasText: /^10/ })
 
 		await expect(sharedTag).toHaveText('Shared (2 snippets)')
 		await expect(alphaTag).toHaveText('Alpha (1 snippet)')
-		expect(await sharedTag.evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize)))
-			.toBeGreaterThan(await alphaTag.evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize)))
+		await expect(numericTag).toHaveText('2024 (1 snippet)')
+		await expect(yearTag).toHaveText('10 (1 snippet)')
+		await expect(tagCloud.locator('li')).toHaveText([
+			'10 (1 snippet)',
+			'2024 (1 snippet)',
+			'Alpha (1 snippet)',
+			'Shared (2 snippets)'
+		])
+
+		const fontSize = await sharedTag.evaluate(element => getComputedStyle(element).fontSize)
+		await expect(alphaTag).toHaveCSS('font-size', fontSize)
+		await expect(numericTag).toHaveCSS('font-size', fontSize)
+		await expect(yearTag).toHaveCSS('font-size', fontSize)
 		await expect(tagsChart.locator('.stats-bar-chart')).toHaveCount(0)
 
 		await page.reload()
