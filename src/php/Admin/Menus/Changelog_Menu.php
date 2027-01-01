@@ -63,6 +63,26 @@ class Changelog_Menu extends Admin_Menu {
 	public function load() {
 		parent::load();
 
+		$available = [];
+		foreach ( $this->client->get_changelog() as $release ) {
+			foreach ( $release['entries'] as $title => $groups ) {
+				if ( array_filter( $groups ) ) {
+					$available[ $title ] = true;
+				}
+			}
+		}
+
+		$labels = [
+			'Added'      => esc_html__( 'New features', 'code-snippets' ),
+			'Changed'    => esc_html__( 'Improvements', 'code-snippets' ),
+			'Security'   => esc_html__( 'Security', 'code-snippets' ),
+			'Fixed'      => esc_html__( 'Bug fixes', 'code-snippets' ),
+			'Deprecated' => esc_html__( 'Deprecated features', 'code-snippets' ),
+			'Removed'    => esc_html__( 'Removed features', 'code-snippets' ),
+			'Other'      => esc_html__( 'Other', 'code-snippets' ),
+		];
+		$this->register_section_columns( array_intersect_key( $labels, $available ) );
+
 		$contextual_help = new Contextual_Help( $this->name );
 		$contextual_help->load();
 	}
