@@ -1,5 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n'
 import React, { useState } from 'react'
+import { ExternalLinkIcon } from '../../common/icons/ExternalLinkIcon'
 import { useSnippetsAPI } from '../../../hooks/useSnippetsAPI'
 import { handleUnknownError } from '../../../utils/errors'
 import { isLicensed } from '../../../utils/screen'
@@ -162,7 +163,12 @@ export const SearchResultActions: React.FC<SearchResultActionsProps> = ({ item }
 			return (
 				<a href={item.url} target="_blank" rel="noopener noreferrer">
 					{__('Read article', 'code-snippets')}
-					<span className="dashicons dashicons-external" aria-hidden="true"></span>
+					<ExternalLinkIcon
+						width="14"
+						height="14"
+						style={{ marginInlineStart: 2, verticalAlign: 'text-bottom' }}
+						aria-hidden="true"
+					/>
 					<span className="screen-reader-text">{__('(opens in a new tab)', 'code-snippets')}</span>
 				</a>
 			)

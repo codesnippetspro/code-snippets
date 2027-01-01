@@ -1,6 +1,7 @@
 import { __, isRTL } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { ExternalLinkIcon } from '../../common/icons/ExternalLinkIcon'
 import { buildUrl } from '../../../utils/urls'
 import { ExternalLink } from '../ConnectAi/SetupSteps'
 import { AiAgentStage } from './ProDemos/AiAgentStage'
@@ -224,7 +225,7 @@ const DemoTabs: React.FC<DemoTabsProps> = ({ selected, panelId, tabIdPrefix, onS
 }
 
 const ShieldIcon = () =>
-	<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+	<svg style={{ flex: 'none' }} width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
 		<path d="M8 1.5 2.75 3.5v4c0 3.2 2.2 5.9 5.25 7 3.05-1.1 5.25-3.8 5.25-7v-4L8 1.5Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
 	</svg>
 
@@ -301,7 +302,13 @@ export const ProItemBody: React.FC<ProItemBodyProps> = ({ data, button }) => {
 					<span className="cs-pro__more-names">
 						{__('Cloud Library, Backup & Sync, Unified Snippets, Bundles and Revision History', 'code-snippets')}
 					</span>
-					<span className="dashicons dashicons-external" aria-hidden="true" />
+					<ExternalLinkIcon
+						width="16"
+						height="16"
+						color="var(--cs-yolo-muted)"
+						style={{ flex: 'none' }}
+						aria-hidden="true"
+					/>
 				</ExternalLink>
 			</div>
 		</div>

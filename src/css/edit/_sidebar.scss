@@ -15,12 +15,6 @@
 	align-items: center;
 	gap: 3px;
 
-	.dashicons {
-		block-size: 18px;
-		inline-size: 18px;
-		font-size: 18px;
-	}
-
 	.spinner-wrapper {
 		block-size: 18px;
 		inline-size: 18px;
@@ -208,15 +202,6 @@
 			justify-content: center;
 			align-items: center;
 			gap: 8px;
-
-			.dashicons {
-				block-size: 20px;
-				inline-size: 20px;
-				color: inherit;
-				font-size: 20px;
-				line-height: 1;
-				vertical-align: middle;
-			}
 
 			&:hover:not(:disabled),
 			&:focus:not(:disabled),

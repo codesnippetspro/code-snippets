@@ -2,6 +2,7 @@ import { Modal } from '@wordpress/components'
 import { __ } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useId, useRef } from 'react'
+import { CloseIcon } from '../../common/icons/CloseIcon'
 import { SnippetsIcon } from '../../common/icons/SnippetsIcon'
 import { Switch } from '../../common/Switch'
 import { ConnectAiBody } from '../ConnectAi/ConnectAiBody'
@@ -26,7 +27,9 @@ const ChevronIcon = () =>
  */
 const ItemIcon: React.FC<{ item: PowerUpItem }> = ({ item }) =>
 	'pro' === item.id
-		? <span className="cs-power-up-heading__icon cs-power-up-heading__icon--pro" aria-hidden="true"><SnippetsIcon /></span>
+		? <span className="cs-power-up-heading__icon cs-power-up-heading__icon--pro" aria-hidden="true">
+			<SnippetsIcon width="22" height="22" />
+		</span>
 		: <span className="cs-power-up-heading__icon" aria-hidden="true"><PowerUpMarks items={[item]} /></span>
 
 /**
@@ -37,7 +40,7 @@ const ItemArt: React.FC<{ item: PowerUpItem }> = ({ item }) => {
 		case 'pro':
 			return (
 				<span className="cs-power-up-art cs-power-up-art--pro" aria-hidden="true">
-					<span className="cs-power-up-art__tile cs-power-up-art__tile--code"><SnippetsIcon /></span>
+					<span className="cs-power-up-art__tile cs-power-up-art__tile--code"><SnippetsIcon width="22" height="22" /></span>
 					<span className="cs-power-up-art__tile cs-power-up-art__tile--css">CSS</span>
 				</span>
 			)
@@ -206,7 +209,7 @@ export const PowerUpPanel: React.FC<PowerUpPanelProps> = ({
 						<p className="cs-power-up__subtitle">{__('Try a power-up on this page.', 'code-snippets')}</p>
 					</div>
 					<button type="button" className="cs-power-up__icon-button" onClick={onClose} aria-label={__('Close', 'code-snippets')}>
-						<span className="dashicons dashicons-no-alt" aria-hidden="true" />
+						<CloseIcon aria-hidden="true" />
 					</button>
 				</div>
 

@@ -24,7 +24,7 @@ export const SnippetViewToggle: React.FC<SnippetViewToggleProps> = ({ snippetVie
 			title={__('Switch to card view', 'code-snippets')}
 			onClick={() => setSnippetView('card')}
 		>
-			<CardViewIcon aria-hidden="true" />
+			<CardViewIcon display="block" aria-hidden="true" />
 			<span className="screen-reader-text">{__('Card view', 'code-snippets')}</span>
 		</button>
 
@@ -35,7 +35,7 @@ export const SnippetViewToggle: React.FC<SnippetViewToggleProps> = ({ snippetVie
 			title={__('Switch to table view', 'code-snippets')}
 			onClick={() => setSnippetView('table')}
 		>
-			<TableViewIcon aria-hidden="true" />
+			<TableViewIcon display="block" aria-hidden="true" />
 			<span className="screen-reader-text">{__('Table view', 'code-snippets')}</span>
 		</button>
 	</div>

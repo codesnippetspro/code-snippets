@@ -340,5 +340,6 @@ class Admin_Bar_Test extends AdminUnitTestCase {
 		$node = $wp_admin_bar->get_node( 'code-snippets-safe-mode-doc' );
 		$this->assertNotNull( $node );
 		$this->assertStringContainsString( 'https://snipco.de/safe-mode', $node->href );
+		$this->assertStringContainsString( 'class="code-snippets-external-icon" aria-hidden="true"', $node->title );
 	}
 }

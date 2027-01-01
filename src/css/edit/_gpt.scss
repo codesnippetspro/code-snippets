@@ -13,10 +13,6 @@
 	align-items: center;
 	gap: 5px;
 
-	.dashicons-warning {
-		color: var(--cs-color-error);
-	}
-
 	.snippet-tags-container &,
 	.snippet-description-container & {
 		float: inline-end;

@@ -21,13 +21,7 @@
 	display: flex;
 	align-items: center;
 	inline-size: 100%;
-
-	> .dashicons-search {
-		position: absolute;
-		inset-inline-start: 10px;
-		color: var(--cs-color-text-muted);
-		pointer-events: none;
-	}
+	color: var(--cs-color-text-muted);
 
 	// Some screens render the toolbar outside `.wrap`, beyond the reach of the shared
 	// control styles in `_wp-admin.scss`, so the field carries the control tokens itself.
@@ -66,7 +60,7 @@
 		}
 	}
 
-	&:focus-within > .dashicons-search {
+	&:focus-within {
 		color: var(--cs-color-accent);
 	}
 }

@@ -13,7 +13,7 @@ export default {
 		'at-rule-no-unknown': null,
 		'csstools/use-logical': 'always',
 		'color-function-notation': 'modern',
-		'font-family-no-missing-generic-family-keyword': [true, { ignoreFontFamilies: ['dashicons'] }],
+		'font-family-no-missing-generic-family-keyword': true,
 		'selector-id-pattern': null,
 		'selector-class-pattern': null,
 		'scss/at-rule-no-unknown': true,

@@ -43,22 +43,18 @@
 			font-weight: 600;
 		}
 
-		.code-snippets-changelog-chevron {
-			color: var(--cs-color-text-muted);
-			transition: transform .15s;
+		--cs-chevron-transform: none;
+		--cs-chevron-transition: transform .15s;
 
-			@media (prefers-reduced-motion: reduce) {
-				transition: none;
-			}
+		@media (prefers-reduced-motion: reduce) {
+			--cs-chevron-transition: none;
 		}
 	}
 
 	&[open] .code-snippets-changelog-header {
 		border-block-end-color: var(--cs-color-border-subtle);
 
-		.code-snippets-changelog-chevron {
-			transform: rotate(180deg);
-		}
+		--cs-chevron-transform: rotate(180deg);
 	}
 
 	.code-snippets-changelog-summary {
@@ -181,14 +177,5 @@
 	strong {
 		color: var(--cs-color-error);
 		font-weight: 600;
-	}
-
-	.dashicons {
-		font-size: 16px;
-		inline-size: 16px;
-		block-size: 16px;
-		vertical-align: -3px;
-		margin-inline: 2px 3px;
-		color: var(--cs-color-warning);
 	}
 }

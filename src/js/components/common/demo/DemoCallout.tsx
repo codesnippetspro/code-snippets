@@ -1,6 +1,7 @@
 import React from 'react'
 import { __ } from '@wordpress/i18n'
 import classnames from 'classnames'
+import { CloseIcon } from '../icons/CloseIcon'
 import { Button } from '../Button'
 
 export interface CalloutContent {
@@ -31,7 +32,7 @@ export const DemoCallout: React.FC<DemoCalloutProps> = ({ callout, onClose, dock
 		// animation as a flicker.
 		? <aside key={callout.title} className={classnames('demo-callout', { 'is-docked': docked })}>
 			<Button small link className="demo-callout__close" onClick={onClose} aria-label={__('Exit demo', 'code-snippets')}>
-				<span className="dashicons dashicons-no-alt" aria-hidden="true"></span>
+				<CloseIcon aria-hidden="true" />
 			</Button>
 
 			<div aria-hidden="true">

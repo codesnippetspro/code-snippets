@@ -86,11 +86,6 @@
 			justify-content: center;
 			vertical-align: middle;
 		}
-
-		svg {
-			display: inline-block;
-			vertical-align: middle;
-		}
 	}
 
 	.column-type {
@@ -117,10 +112,6 @@
 		box-sizing: border-box;
 		block-size: 60px;
 		vertical-align: middle;
-	}
-
-	.cloud-snippet-update svg {
-		display: block;
 	}
 
 	// Clamp descriptions to two lines so every row stays the same height.

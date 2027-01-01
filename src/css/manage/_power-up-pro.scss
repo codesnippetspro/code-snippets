@@ -87,7 +87,6 @@
 	&:hover {
 		background: var(--cs-power-up-green-soft);
 	}
-
 }
 
 .cs-pro__slide-icon {
@@ -172,10 +171,6 @@
 	gap: 4px 6px;
 	color: var(--cs-yolo-muted);
 	font-size: 13px;
-
-	svg {
-		flex: none;
-	}
 
 	a {
 		margin-inline-start: auto;
@@ -265,7 +260,6 @@
 	}
 }
 
-
 .cs-connect-ai.cs-pro .cs-pro__more {
 	display: flex;
 	align-items: center;
@@ -278,14 +272,6 @@
 	color: var(--cs-yolo-ink);
 	font-size: 13px;
 	text-decoration: none;
-
-	.dashicons {
-		flex: none;
-		inline-size: 16px;
-		block-size: 16px;
-		font-size: 16px;
-		color: var(--cs-yolo-muted);
-	}
 
 	&:hover {
 		background: var(--cs-power-up-green-soft);
@@ -777,11 +763,6 @@
 	border-radius: 50%;
 	background: var(--cs-power-up-green-soft);
 	color: var(--cs-power-up-green);
-
-	svg {
-		inline-size: 16px;
-		block-size: 16px;
-	}
 }
 
 .cs-pro-demo__typing {

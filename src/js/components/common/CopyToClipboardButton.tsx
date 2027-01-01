@@ -1,6 +1,8 @@
 import { Spinner } from '@wordpress/components'
 import { __ } from '@wordpress/i18n'
 import React, { useState } from 'react'
+import { CheckIcon } from './icons/CheckIcon'
+import { WarningIcon } from './icons/WarningIcon'
 import { Button } from './Button'
 import { CopyIcon } from './icons/CopyIcon'
 import type { ButtonProps } from './Button'
@@ -25,15 +27,16 @@ const StatusIcon: React.FC<StatusIconProps> = ({ status }) => {
 		case Status.PROGRESSING:
 			return <span className="spinner-wrapper" aria-hidden="true"><Spinner /></span>
 		case Status.SUCCESS:
-			return <span className="dashicons dashicons-yes" aria-hidden="true"></span>
+			return <CheckIcon width="18" height="18" aria-hidden="true" />
 		case Status.ERROR:
-			return <span className="dashicons dashicons-warning" aria-hidden="true"></span>
+			return <WarningIcon width="18" height="18" aria-hidden="true" />
 	}
 }
 
 export interface CopyToClipboardButtonProps extends ButtonProps {
 	text: string
 	timeout?: number
+	hideIcon?: boolean
 }
 
 const STATUS_MESSAGES: Record<Status, string> = {
@@ -46,6 +49,7 @@ const STATUS_MESSAGES: Record<Status, string> = {
 export const CopyToClipboardButton: React.FC<CopyToClipboardButtonProps> = ({
 	text,
 	timeout = TIMEOUT,
+	hideIcon,
 	...props
 }) => {
 	const [status, setStatus] = useState(Status.INITIAL)
@@ -73,7 +77,7 @@ export const CopyToClipboardButton: React.FC<CopyToClipboardButtonProps> = ({
 				onClick={handleClick}
 				{...props}
 			>
-				<StatusIcon status={status} />
+				{!hideIcon && <StatusIcon status={status} />}
 				{__('Copy', 'code-snippets')}
 			</Button>
 			<span

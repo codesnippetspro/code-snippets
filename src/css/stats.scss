@@ -104,14 +104,6 @@
 		border-radius: 5px;
 		cursor: pointer;
 
-		> .dashicons {
-			font-size: 18px;
-
-			&.dashicons-chart-bar {
-				rotate: 90deg;
-			}
-		}
-
 		&:hover,
 		&:focus {
 			color: var(--cs-color-text);

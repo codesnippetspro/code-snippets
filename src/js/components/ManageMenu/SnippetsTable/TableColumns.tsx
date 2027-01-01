@@ -2,6 +2,7 @@ import { humanTimeDiff } from '@wordpress/date'
 import { RawHTML } from '@wordpress/element'
 import { __, sprintf } from '@wordpress/i18n'
 import React, { Fragment } from 'react'
+import { LockIcon } from '../../common/icons/LockIcon'
 import { useSnippetsAPI } from '../../../hooks/useSnippetsAPI'
 import { useSnippetsList } from '../../../hooks/useSnippetsList'
 import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
@@ -107,7 +108,13 @@ export const SnippetExtraIcons: React.FC<ColumnProps> = ({ snippet }) =>
 				inline
 				end
 				label={__('About snippet lock', 'code-snippets')}
-				icon={<span className="dashicons dashicons-lock" aria-hidden="true"></span>}
+				icon={<LockIcon
+					width="16"
+					height="16"
+					color="var(--cs-color-text-muted)"
+					style={{ opacity: 'var(--cs-lock-opacity)' }}
+					aria-hidden="true"
+				/>}
 			>
 				{__('This snippet is locked and cannot be modified.', 'code-snippets')}
 			</Tooltip>)}

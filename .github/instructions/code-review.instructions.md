@@ -55,7 +55,7 @@ Severity labels used in this file:
 - Verify user-facing behavior and labels follow WordPress conventions and terminology (e.g., "Trash" and "Undo" patterns for reversible deletion). [MUST]
 - Flag hand-built admin page URLs; use platform/internal URL builders and constants instead. [MUST]
 - Flag use of fragile constants for environment/variant checks; use established internal APIs when a canonical method exists. [MUST]
-- Check for vendored assets that duplicate WordPress core functionality (e.g., dashicons, CodeMirror/linting scripts). Prefer core assets. [SHOULD]
+- Check for vendored assets that duplicate WordPress core functionality (e.g., CodeMirror/linting scripts). Prefer core assets. [SHOULD]
 - Verify changes do not silently degrade when other plugins load conflicting assets. [SHOULD]
 
 ## Extensibility: Hooks, Filters, and Configuration

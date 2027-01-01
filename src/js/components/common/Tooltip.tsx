@@ -3,6 +3,8 @@ import classnames from 'classnames'
 import { __ } from '@wordpress/i18n'
 import { trimTrailingChar } from '../../utils/text'
 import { installTooltipPositioning } from '../../utils/tooltips'
+import { HelpIcon } from './icons/HelpIcon'
+import { WarningIcon } from './icons/WarningIcon'
 import type { ReactNode } from 'react'
 
 installTooltipPositioning()
@@ -41,7 +43,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
 				aria-label={label ?? __('More information', 'code-snippets')}
 				aria-describedby={tooltipId}
 			>
-				{icon ?? <span className="dashicons dashicons-editor-help" aria-hidden="true"></span>}
+				{icon ?? <HelpIcon width="20" height="20" color="lightslategrey" aria-hidden="true" />}
 			</button>
 			<div role="tooltip" className="tooltip-content" id={tooltipId}>
 				{children}
@@ -55,7 +57,7 @@ export const ErrorTooltip: React.FC<{ message: string }> = ({ message }) =>
 		block
 		end
 		label={__('Error', 'code-snippets')}
-		icon={<span className="dashicons dashicons-warning" aria-hidden="true"></span>}
+		icon={<WarningIcon width="20" height="20" color="lightslategrey" aria-hidden="true" />}
 	>
 		{`${trimTrailingChar(message, '.!?')}. ${__('Please try again.', 'code-snippets')}`}
 	</Tooltip>

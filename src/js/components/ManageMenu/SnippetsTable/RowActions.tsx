@@ -2,6 +2,7 @@ import { Spinner } from '@wordpress/components'
 import { __ } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useState } from 'react'
+import { WarningIcon } from '../../common/icons/WarningIcon'
 import { useSnippetsAPI } from '../../../hooks/useSnippetsAPI'
 import { useSnippetsList } from '../../../hooks/useSnippetsList'
 import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
@@ -90,7 +91,7 @@ export const SnippetActionButton: React.FC<SnippetActionButtonProps> = ({ action
 					case SnippetActionStatus.Errored:
 						return (
 							<span className="snippet-row-action-error">
-								<span className="dashicons dashicons-warning"></span>
+								<WarningIcon style={{ verticalAlign: 'middle' }} aria-hidden="true" />
 								{failedLabel ?? __('Failed', 'code-snippets')}
 							</span>
 						)

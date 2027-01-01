@@ -3,6 +3,7 @@ import { createInterpolateElement } from '@wordpress/element'
 import { __, sprintf } from '@wordpress/i18n'
 import React, { useState } from 'react'
 import { shouldShowSecurityUpsell } from '../../utils/screen'
+import { CloseIcon } from './icons/CloseIcon'
 import { Badge } from './Badge'
 import { Button } from './Button'
 import { SecureIcon } from './icons/SecureIcon'
@@ -20,7 +21,7 @@ export const UpsellSnippetSecurity = () => {
 			<Badge name="pro" small>{__('Pro', 'code-snippets')}</Badge>
 		</div>
 		<div className="code-snippets-upsell-banner code-snippets-security-upsell">
-			<SecureIcon />
+			<SecureIcon color="var(--cs-color-success-text)" />
 			<p>{createInterpolateElement(
 				sprintf(
 					// translators: %1$s and %2$s mark the start and end of bold text.
@@ -34,7 +35,7 @@ export const UpsellSnippetSecurity = () => {
 				{__('Get Started', 'code-snippets')}
 			</ExternalLink>
 			<Button small link onClick={() => setIsDismissed(true)} aria-label={__('Dismiss security scan upsell', 'code-snippets')}>
-				<span className="dashicons dashicons-no-alt" aria-hidden="true"></span>
+				<CloseIcon aria-hidden="true" />
 			</Button>
 		</div>
 	</section>

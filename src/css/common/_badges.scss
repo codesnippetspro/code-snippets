@@ -25,12 +25,6 @@
 		text-transform: capitalize;
 		font-weight: 500;
 	}
-
-	.dashicons {
-		font-size: 18px;
-		inline-size: 18px;
-		block-size: 18px;
-	}
 }
 
 .network-shared {
@@ -59,11 +53,6 @@
 	justify-content: center;
 	align-items: center;
 	gap: 2px;
-}
-
-.nav-tab-button .dashicons-external {
-	font-size: 15px;
-	color: #666;
 }
 
 /* format: background-color [color] */
@@ -121,10 +110,6 @@ $badges: (
 	color: #fff;
 	background-color: #646970;
 	border-color: #fff !important;
-
-	.dashicons {
-		color: #fff;
-	}
 }
 
 .nav-tab-inactive {
@@ -140,7 +125,7 @@ $badges: (
 	}
 
 	&:hover {
-		&.button, .dashicons-external {
+		&.button {
 			color: #3c434a;
 		}
 
@@ -149,14 +134,6 @@ $badges: (
 			background-color: $text-color;
 		}
 	}
-}
-
-// Override WordPress' .wp-core-ui .button .dashicons { line-height: 1.9 } —
-// inside a button the inflated line-box would shift the glyph below the
-// badge's bottom border. Placed at end-of-file so it follows all other
-// .dashicons rules in source order (no-descending-specificity).
-.wp-core-ui .button .badge .dashicons {
-	line-height: 1;
 }
 
 // Pro badge consolidated to the navigation pro-chip style: a light accent pill

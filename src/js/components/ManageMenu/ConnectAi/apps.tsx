@@ -28,7 +28,7 @@ export const getAiApps = (): AiApp[] => [
 	{
 		id: 'claude',
 		name: __('Claude', 'code-snippets'),
-		logo: <ClaudeLogo />,
+		logo: <ClaudeLogo width="24" height="24" />,
 		method: 'address',
 		steps: [
 			__('In Claude, click + by where you type, then Manage plugins › Add › Add custom connector.', 'code-snippets'),
@@ -39,7 +39,7 @@ export const getAiApps = (): AiApp[] => [
 	{
 		id: 'claude-code',
 		name: __('Claude Code', 'code-snippets'),
-		logo: <ClaudeLogo />,
+		logo: <ClaudeLogo width="24" height="24" />,
 		method: 'yolo-setup',
 		steps: [
 			__('Claude Code connects with a key that YOLO creates for it.', 'code-snippets'),
@@ -49,7 +49,7 @@ export const getAiApps = (): AiApp[] => [
 	{
 		id: 'cursor',
 		name: __('Cursor', 'code-snippets'),
-		logo: <CursorLogo />,
+		logo: <CursorLogo width="24" height="24" />,
 		method: 'yolo-setup',
 		steps: [
 			__('Cursor connects with a key that YOLO creates for it.', 'code-snippets'),
@@ -59,7 +59,7 @@ export const getAiApps = (): AiApp[] => [
 	{
 		id: 'codex',
 		name: __('Codex', 'code-snippets'),
-		logo: <ChatGptLogo />,
+		logo: <ChatGptLogo width="24" height="24" />,
 		method: 'yolo-setup',
 		steps: [
 			__('Codex connects with a key that YOLO creates for it.', 'code-snippets'),
@@ -69,7 +69,7 @@ export const getAiApps = (): AiApp[] => [
 	{
 		id: 'chatgpt',
 		name: __('ChatGPT', 'code-snippets'),
-		logo: <ChatGptLogo />,
+		logo: <ChatGptLogo width="24" height="24" />,
 		method: 'address',
 		steps: [
 			__('In ChatGPT, open Plugins, click +, then Add custom MCP server.', 'code-snippets'),
