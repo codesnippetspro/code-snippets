@@ -613,9 +613,10 @@ class Snippet_Files {
 					];
 				}
 
-				self::sort_active_snippets( $active_snippets, $db );
 			}
 		}
+
+		self::sort_active_snippets( $active_snippets, $db );
 
 		return $active_snippets;
 	}
