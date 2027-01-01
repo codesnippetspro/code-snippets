@@ -1,6 +1,9 @@
+@use 'animations';
 @use 'theme';
 
 @mixin canonical($native: false) {
+	@include animations.feedback(background-color, border-color);
+
 	appearance: none;
 	display: inline-grid;
 	place-content: center;
@@ -15,6 +18,10 @@
 	border-radius: 5px;
 	box-shadow: 0 2px 2px rgb(0 0 0 / 5%);
 	cursor: pointer;
+
+	&:where(:enabled):hover {
+		border-color: var(--cs-color-accent);
+	}
 
 	&:focus {
 		box-shadow: none;
@@ -51,12 +58,14 @@
 	}
 
 	svg {
+		@include animations.feedback(opacity);
+
 		color: #fff;
 		pointer-events: none;
 		z-index: 1;
 	}
 
 	input:not(:checked) + svg {
-		display: none;
+		opacity: 0;
 	}
 }

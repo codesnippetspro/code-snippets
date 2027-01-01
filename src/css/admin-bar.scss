@@ -134,3 +134,9 @@
 		text-transform: uppercase;
 	}
 }
+
+@media (prefers-reduced-motion: no-preference) {
+	#wpadminbar #wp-admin-bar-code-snippets .ab-item {
+		transition: background-color 120ms ease-out, color 120ms ease-out;
+	}
+}

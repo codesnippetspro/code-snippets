@@ -1,6 +1,10 @@
+@use 'theme';
+
 // The dismiss control of every plugin notice. This is the only place it is styled: the partial is part of
 // menu.scss, which is loaded on every admin screen, so the rule reaches notices on all of them.
 :is(.code-snippets-notice, .code-snippets-promotion) .notice-dismiss {
+	@include theme.close-highlight;
+
 	inset-block-start: 0;
 	inset-inline-end: 0;
 	position: absolute;
@@ -11,5 +15,18 @@
 	&:focus,
 	&:active {
 		text-decoration: none;
+	}
+
+	&:not(:disabled, [aria-disabled="true"]) {
+		&::before {
+			transition: rotate var(--cs-duration-normal) var(--cs-ease-standard), color var(--cs-duration-fast) var(--cs-ease-standard);
+		}
+
+		@media (prefers-reduced-motion: no-preference) {
+			&:hover::before,
+			&:focus-visible::before {
+				rotate: 90deg;
+			}
+		}
 	}
 }

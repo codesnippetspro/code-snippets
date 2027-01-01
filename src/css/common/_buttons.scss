@@ -1,3 +1,7 @@
+@use 'animations';
+@use 'theme';
+@include animations.button-keyframes;
+
 // A `<Button link>` renders as `.button.button-link` so it stays a real button
 // for assistive tech, but it should read as inline text. WordPress 7.0 restyled
 // `.wp-core-ui .button` to carry a border and radius, and its `.button-link`
@@ -29,4 +33,18 @@
 		background: none;
 		box-shadow: none;
 	}
+}
+
+.snippet-editor-sidebar .delete-button,
+.snippets-card-grid .kebab-menu-item-destructive {
+	@include animations.icon(cs-shake-horizontal, var(--cs-duration-slow));
+}
+
+.snippet-preview-demo__button,
+.search-result-code-bar {
+	@include animations.icon(cs-blink, var(--cs-duration-blink), $target: "> svg:last-of-type");
+}
+
+.tablenav-pages .button:is(.first-page, .prev-page, .next-page, .last-page) {
+	transition: none;
 }

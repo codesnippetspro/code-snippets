@@ -135,3 +135,7 @@
 		transform: rotate(calc(360deg * var(--cs-direction-multiplier)));
 	}
 }
+
+.code-snippets-welcome .code-snippets-card:has(a) {
+	@include theme.interactive-card;
+}

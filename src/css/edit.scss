@@ -1,3 +1,4 @@
+@use 'common/animations';
 @use 'common/buttons';
 @use 'common/theme';
 @use 'common/codemirror';
@@ -17,6 +18,7 @@
 @use 'edit/notices';
 @use 'edit/conditions';
 @use 'edit/gpt';
+@include animations.editor-keyframes;
 
 .banner.error blockquote {
 	margin-block-end: 0;
@@ -95,4 +97,46 @@
 
 form.condition-snippet .snippet-code-container {
 	display: none;
+}
+
+#edit-snippet-container .CodeMirror:not(.CodeMirror-fullscreen) {
+	@include animations.feedback(box-shadow);
+
+	&:focus-within {
+		box-shadow: 0 0 0 2px var(--cs-color-accent-subtle);
+	}
+}
+
+.snippet-lock-button,
+.snippet-tags-container .components-form-token-field__remove-token {
+	@include animations.feedback(color, background-color, border-color);
+}
+
+.snippet-editor-sidebar button[name="export_snippet"] {
+	@include animations.icon(cs-bounce-up);
+}
+
+.snippet-editor-sidebar button[name="export_snippet_code"] {
+	@include animations.icon(cs-bounce-down);
+}
+
+.snippet-form-collapsed .expand-editor-button {
+	@include animations.icon-motion(scale, 1.2);
+}
+
+.snippet-form-expanded .expand-editor-button {
+	@include animations.icon-motion(scale, 0.8);
+}
+
+.snippet-lock-button:not(.button-primary) {
+	@include animations.icon-interaction {
+		> svg {
+			transform-origin: center 75%;
+			animation: cs-wiggle var(--cs-duration-slow) ease-in-out;
+		}
+	}
+}
+
+.snippet-lock-button.button-primary {
+	@include animations.icon(cs-tilt-right);
 }

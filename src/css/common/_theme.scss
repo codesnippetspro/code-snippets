@@ -1,4 +1,16 @@
+@use 'animations';
+
 :root {
+	--cs-duration-instant: 80ms;
+	--cs-duration-fast: 120ms;
+	--cs-duration-normal: 180ms;
+	--cs-duration-slow: 240ms;
+	--cs-duration-blink: 300ms;
+	--cs-duration-medium: 320ms;
+	--cs-duration-emphasis: 360ms;
+	--cs-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+	--cs-ease-enter: cubic-bezier(0, 0, 0.2, 1);
+	--cs-ease-exit: cubic-bezier(0.4, 0, 1, 1);
 	--cs-color-accent: #2271b1;
 	--cs-color-accent-hover: #0a4b78;
 	--cs-color-accent-subtle: #c9e1f5;
@@ -12,6 +24,7 @@
 	--cs-color-text-subtle: #787c82;
 	--cs-color-text-disabled: #a7aaad;
 	--cs-color-surface: #fff;
+	--cs-close-button-highlight: rgb(8 15 53 / 6%);
 	--cs-color-surface-subtle: #f6f7f7;
 	--cs-color-surface-muted: #f0f0f1;
 	--cs-color-surface-info: #f0f6fc;
@@ -46,6 +59,37 @@
 	--cs-nav-font-weight-active: 700;
 	--cs-nav-item-gap: 8px;
 	--cs-nav-item-padding: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--cs-duration-instant: 0s;
+		--cs-duration-fast: 0s;
+		--cs-duration-normal: 0s;
+		--cs-duration-slow: 0s;
+		--cs-duration-blink: 0s;
+		--cs-duration-medium: 0s;
+		--cs-duration-emphasis: 0s;
+	}
+}
+
+@mixin close-highlight {
+	@include animations.feedback(background-color, color, border-color, box-shadow);
+
+	border-radius: 50%;
+
+	&:is(:hover, :focus-visible):not(:disabled, .disabled, [aria-disabled="true"]) {
+		background-color: var(--cs-close-button-highlight);
+	}
+}
+
+@mixin interactive-card {
+	@include animations.feedback(border-color, box-shadow);
+
+	&:not(.is-selected):is(:hover, :focus-within) {
+		border-color: var(--cs-color-accent);
+		box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
+	}
 }
 
 // Tab bars step down once the toolbar's feature tabs, which carry chips, need

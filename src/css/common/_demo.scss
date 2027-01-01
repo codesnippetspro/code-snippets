@@ -94,7 +94,7 @@
 	color: var(--cs-color-text-secondary);
 	text-decoration: none;
 
-	&:hover:not(:disabled) {
+	&:is(:hover, :focus-visible):not(:disabled) {
 		color: var(--cs-color-text);
 	}
 }
