@@ -442,14 +442,9 @@
 		font-weight: 600;
 	}
 
-	&[target='_blank']::after {
-		content: '';
+	.kebab-menu-external {
 		margin-inline-start: auto;
-		inline-size: 26px;
-		block-size: 14px;
-		background-color: currentcolor;
-		mask: url('../assets/external.svg') center / 14px no-repeat;
-		vertical-align: -2px;
+		padding-inline: 6px;
 		color: var(--cs-color-text-muted);
 	}
 }

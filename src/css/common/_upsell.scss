@@ -93,16 +93,15 @@
 		font-size: 14px;
 	}
 
-	li::before {
-		content: '✓';
+	li > svg {
+		flex: none;
+		box-sizing: border-box;
+		padding: 5px;
 		color: #fff;
 		inline-size: 24px;
 		block-size: 24px;
 		border-radius: 50%;
 		background-color: var(--cs-color-primary-hover);
-		display: flex;
-		justify-content: center;
-		align-items: center;
 	}
 
 	.button.button-large {

@@ -1,5 +1,6 @@
 import React from 'react'
 import { __, sprintf } from '@wordpress/i18n'
+import { DotIcon } from '../common/icons/DotIcon'
 import type { FeedbackReportResponse } from '../../types/Feedback'
 
 export interface FeedbackSuccessProps {
@@ -11,6 +12,7 @@ const isTrackerUrl = (url: string): boolean => url.startsWith('https://github.co
 
 export const FeedbackSuccess: React.FC<FeedbackSuccessProps> = ({ result }) =>
 	<div className="code-snippets-feedback-success">
+		<DotIcon width="8" height="8" aria-hidden="true" />
 		<h3>{__('Report sent', 'code-snippets')}</h3>
 		<p>
 			{result.reference

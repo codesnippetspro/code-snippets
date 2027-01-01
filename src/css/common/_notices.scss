@@ -41,10 +41,4 @@ $notices: (
 			background-color: list.nth($colors, 1);
 		}
 	}
-
-	.#{$class}-success::before {
-		content: '✓';
-		font-weight: bold;
-		font-size: 16px;
-	}
 }

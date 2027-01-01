@@ -6,6 +6,7 @@ import { Badge } from '../../common/Badge'
 import { Button } from '../../common/Button'
 import { CloudSnippetDownloadButton } from '../../common/cloud/CloudSnippetDownloadButton'
 import { CloudStatusBadge } from '../../common/cloud/CloudStatusBadge'
+import { SelectionCheckbox } from '../../common/SelectionCheckbox'
 import { CloudSnippetPreviewModal } from '../../common/snippets/SnippetPreviewModal'
 import { useCloudSearch } from './WithCloudSearchContext'
 import type { CloudSnippetSchema } from '../../../types/schema/CloudSnippetSchema'
@@ -71,9 +72,8 @@ interface TableHeadingCheckboxProps {
  */
 const TableHeadingCheckbox: React.FC<TableHeadingCheckboxProps> = ({ availableIds, selectedIds, setSelectedIds }) =>
 	<td className="column-cb check-column">
-		<input
+		<SelectionCheckbox
 			id="cb-select-all-cloud-snippets"
-			type="checkbox"
 			checked={0 < availableIds.length && availableIds.every(snippetId => selectedIds.has(snippetId))}
 			disabled={0 === availableIds.length}
 			title={0 === availableIds.length ? __('Nothing on this page can be downloaded.', 'code-snippets') : undefined}
@@ -113,9 +113,8 @@ const TableRowCheckbox: React.FC<TableRowCheckboxProps> = ({ snippet, selected, 
 
 	return (
 		<th scope="row" className="check-column">
-			<input
+			<SelectionCheckbox
 				id={`cb-select-${snippet.id}`}
-				type="checkbox"
 				name="checked[]"
 				checked={!reason && selected.has(snippet.id)}
 				disabled={!!reason}

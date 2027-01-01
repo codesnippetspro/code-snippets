@@ -3,6 +3,7 @@ import { RawHTML } from '@wordpress/element'
 import { __, sprintf } from '@wordpress/i18n'
 import React, { Fragment } from 'react'
 import { LockIcon } from '../../common/icons/LockIcon'
+import { PlayCircleIcon } from '../../common/icons/PlayCircleIcon'
 import { useSnippetsAPI } from '../../../hooks/useSnippetsAPI'
 import { useSnippetsList } from '../../../hooks/useSnippetsList'
 import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
@@ -52,7 +53,7 @@ const RunOnceButton: React.FC<ColumnProps> = ({ snippet }) =>
 		}}
 	>
 		<span className="screen-reader-text">{__('Run Once', 'code-snippets')}</span>
-		<span aria-hidden="true">&nbsp;</span>
+		<PlayCircleIcon aria-hidden="true" />
 	</a>
 
 const ActivationSwitch: React.FC<ColumnProps> = ({ snippet }) => {
