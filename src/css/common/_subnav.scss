@@ -119,12 +119,6 @@
 			color: var(--cs-color-text-muted);
 		}
 
-		svg {
-			display: block;
-			inline-size: 18px;
-			block-size: 18px;
-		}
-
 		&:hover,
 		&:focus,
 		&:active {
@@ -152,7 +146,6 @@
 			outline: none;
 		}
 	}
-
 }
 
 // Card/table view toggle: a two-icon segmented pair of square tiles with
@@ -176,10 +169,6 @@
 		border: none;
 		border-radius: 5px;
 		cursor: pointer;
-
-		svg {
-			display: block;
-		}
 
 		&:hover,
 		&:focus {

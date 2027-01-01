@@ -1,6 +1,7 @@
 import { __, _x } from '@wordpress/i18n'
 import { getKeyMap } from 'codemirror/src/input/keymap'
 import React, { Fragment, useMemo } from 'react'
+import { HelpIcon } from '../../../common/icons/HelpIcon'
 import { useSnippetForm } from '../WithSnippetFormContext'
 import { isMacOS } from '../../../../utils/screen'
 import type { KeyMap } from 'codemirror'
@@ -166,7 +167,13 @@ export const CodeEditorShortcuts: React.FC<CodeEditorShortcutsProps> = ({ editor
 
 	return shortcutKeys
 		? <div className="snippet-editor-help tooltip tooltip-inline tooltip-start">
-			<span className={`dashicons dashicons-editor-help cm-s-${editorTheme}`} aria-hidden="true"></span>
+			<HelpIcon
+				className={`cm-s-${editorTheme}`}
+				width="20"
+				height="20"
+				style={{ verticalAlign: 'middle' }}
+				aria-hidden="true"
+			/>
 
 			<div className="tooltip-content">
 				<table>

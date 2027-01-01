@@ -1,6 +1,8 @@
 import { __, _n, sprintf } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useEffect, useId, useRef, useState } from 'react'
+import { CloseIcon } from '../icons/CloseIcon'
+import { SearchIcon } from '../icons/SearchIcon'
 import { WithRestAPIContext } from '../../../hooks/useRestAPI'
 import { isLocalSearchSource, useUniversalSearch } from '../../../hooks/useUniversalSearch'
 import { REST_BASES } from '../../../utils/restAPI'
@@ -355,7 +357,12 @@ const SearchField: React.FC<SearchFieldProps> = ({
 	onCollapse
 }) =>
 	<div className="universal-search-field" role="search">
-		<span className="dashicons dashicons-search" aria-hidden="true"></span>
+		<SearchIcon
+			width="20"
+			height="20"
+			style={{ position: 'absolute', insetInlineStart: 10, pointerEvents: 'none' }}
+			aria-hidden="true"
+		/>
 
 		<input
 			ref={inputRef}
@@ -384,7 +391,7 @@ const SearchField: React.FC<SearchFieldProps> = ({
 			aria-label={__('Close search', 'code-snippets')}
 			onClick={onCollapse}
 		>
-			<span className="dashicons dashicons-no-alt" aria-hidden="true"></span>
+			<CloseIcon width="20" height="20" aria-hidden="true" />
 		</button>
 	</div>
 
@@ -673,7 +680,7 @@ const SearchBarView: React.FC<ReturnType<typeof useSearchBar>> = props => {
 				aria-label={__('Search', 'code-snippets')}
 				onClick={() => setIsExpanded(true)}
 			>
-				<span className="dashicons dashicons-search" aria-hidden="true"></span>
+				<SearchIcon width="20" height="20" aria-hidden="true" />
 			</button>
 
 			<SearchBarField {...props} />

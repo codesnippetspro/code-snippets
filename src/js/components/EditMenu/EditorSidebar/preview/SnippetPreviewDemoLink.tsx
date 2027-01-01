@@ -1,5 +1,6 @@
 import React, { useId } from 'react'
 import { __ } from '@wordpress/i18n'
+import { EyeIcon } from '../../../common/icons/EyeIcon'
 import { isLicensed } from '../../../../utils/screen'
 import { isCondition } from '../../../../utils/snippets/snippets'
 import { buildUrl } from '../../../../utils/urls'
@@ -36,7 +37,7 @@ export const SnippetPreviewDemoLink: React.FC = () => {
 				target="_blank"
 				rel="noopener noreferrer"
 			>
-				<span className="dashicons dashicons-visibility" aria-hidden="true" />
+				<EyeIcon style={{ flex: 'none' }} aria-hidden="true" />
 				{__('Preview', 'code-snippets')}
 				<span className="screen-reader-text">{__('(opens a demo in a new tab)', 'code-snippets')}</span>
 			</a>

@@ -1,6 +1,7 @@
 import { MenuItemsChoice, NavigableMenu } from '@wordpress/components'
 import { __, sprintf } from '@wordpress/i18n'
 import React, { useEffect, useId, useRef, useState } from 'react'
+import { ChevronDownIcon } from '../../common/icons/ChevronDownIcon'
 import type { OpenInAppController } from './useOpenInApp'
 import type { OpenInApp, OpenInAppId } from './openInApps'
 
@@ -151,7 +152,7 @@ const OpenInButton: React.FC<{ prompt: string, openIn: OpenInAppController, disa
 					? <div className="cs-connect-ai-open-split">
 						<OpenInLink prompt={prompt} app={app} disabled={disabled} context={context} />
 						<button {...toggleProps} className="cs-connect-ai-open-toggle" aria-label={__('Choose the AI app', 'code-snippets')}>
-							<span className="dashicons dashicons-arrow-down-alt2" aria-hidden="true" />
+							<ChevronDownIcon width="16" height="16" aria-hidden="true" />
 						</button>
 					</div>
 

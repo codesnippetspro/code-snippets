@@ -10,12 +10,11 @@
 		gap: 5px;
 	}
 
-	.dashicons-lock {
-		color: var(--cs-color-text-muted);
-		opacity: 0.7;
+	.extra-icons .tooltip-trigger {
+		--cs-lock-opacity: 0.7;
 
 		&:hover {
-			opacity: 1;
+			--cs-lock-opacity: 1;
 		}
 	}
 }
@@ -153,16 +152,6 @@
 		color: var(--cs-color-text-muted);
 		position: relative;
 		inset-inline-start: 0;
-
-		// Anchor inline dashicons (e.g. the trash glyph on the Delete action) to
-		// the surrounding text. WP's `.wp-core-ui .button .dashicons` rule sets
-		// line-height: 1.9, which would drop the glyph below the link baseline,
-		// and the icon should inherit the link's colour rather than link blue.
-		.button .dashicons {
-			line-height: 1;
-			vertical-align: text-bottom;
-			color: inherit;
-		}
 
 		a:not(.delete) {
 			color: var(--cs-color-accent);

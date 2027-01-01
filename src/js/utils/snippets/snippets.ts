@@ -31,21 +31,6 @@ export const SNIPPET_TYPE_LABELS: Record<SnippetType, string> = {
 	cond: __('Conditions', 'code-snippets')
 }
 
-export const SNIPPET_SCOPE_ICONS: Record<SnippetCodeScope, string> = {
-	'global': 'admin-site',
-	'admin': 'admin-tools',
-	'front-end': 'admin-appearance',
-	'single-use': 'clock',
-	'content': 'shortcode',
-	'head-content': 'editor-code',
-	'body-content': 'editor-code',
-	'footer-content': 'editor-code',
-	'admin-css': 'dashboard',
-	'site-css': 'admin-customizer',
-	'site-head-js': 'media-code',
-	'site-footer-js': 'media-code'
-}
-
 export const SNIPPET_SCOPE_DESCRIPTIONS: Record<SnippetCodeScope, string> = {
 	'global': __('Run everywhere', 'code-snippets'),
 	'admin': __('Only run in administration area', 'code-snippets'),

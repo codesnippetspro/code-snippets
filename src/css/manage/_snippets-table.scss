@@ -2,20 +2,6 @@
 @use '../common/list-table';
 @use '../common/theme';
 
-.column-name,
-.column-type {
-	.dashicons {
-		font-size: 16px;
-		inline-size: 16px;
-		block-size: 16px;
-		vertical-align: middle;
-	}
-
-	.dashicons-clock {
-		vertical-align: middle;
-	}
-}
-
 // `.wp-list-table` prefix keeps this above WP 7.0's 40px control height so the boxed
 // priority field stays 30px tall (below the 38px control token, which would stretch the
 // table rows) and vertically aligned with the rest of the row.
@@ -100,10 +86,6 @@
 		border: 1px solid #a9d5b2;
 		border-radius: 5px;
 		color: #1a7f37;
-
-		svg {
-			display: block;
-		}
 	}
 }
 
@@ -313,6 +295,13 @@
 		.button:not(.button-primary) {
 			background: transparent;
 		}
+	}
+
+	.kebab-menu-item,
+	.kebab-menu-priority label {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 	}
 
 	.kebab-menu-priority {

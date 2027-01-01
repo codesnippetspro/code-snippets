@@ -99,7 +99,10 @@
 	}
 
 	.code-snippets-safe-mode .code-snippets-external-icon {
-		font-family: dashicons;
+		inline-size: 20px;
+		block-size: 20px;
+		background-color: currentcolor;
+		mask: url('../assets/external.svg') center / contain no-repeat;
 		display: inline-block;
 		position: relative;
 		line-height: 1;

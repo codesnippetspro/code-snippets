@@ -762,7 +762,7 @@
 
 ### Fixed
 * Download snippets feature not including snippet content.
-* Alignment of 'opens externally' dashicon.
+* Alignment of 'opens externally' icon.
 
 ## [3.1.0] (2022-05-17)
 

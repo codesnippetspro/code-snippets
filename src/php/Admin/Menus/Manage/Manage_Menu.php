@@ -95,7 +95,7 @@ class Manage_Menu extends Admin_Menu {
 		$menu_title = sprintf(
 			'<span class="button button-primary code-snippets-upgrade-button">%s %s</span>',
 			_x( 'Go Pro', 'top-level menu label', 'code-snippets' ),
-			'<span class="dashicons dashicons-external" aria-hidden="true"></span>'
+			'<span class="code-snippets-external-icon" aria-hidden="true"></span>'
 		);
 
 		$hook = add_submenu_page(

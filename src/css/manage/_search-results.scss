@@ -115,14 +115,6 @@
 	.button-link {
 		font-size: 13px;
 	}
-
-	.dashicons-external {
-		inline-size: 14px;
-		block-size: 14px;
-		margin-inline-start: 2px;
-		font-size: 14px;
-		vertical-align: text-bottom;
-	}
 }
 
 .search-result-body {
@@ -174,24 +166,14 @@
 	line-height: 1.5;
 	cursor: pointer;
 
-	.dashicons {
-		inline-size: 16px;
-		block-size: 16px;
-		font-size: 16px;
-	}
-
-	.search-result-code-bar-open {
-		color: var(--cs-color-text-subtle);
-	}
+	--cs-preview-color: var(--cs-color-text-subtle);
 
 	&:hover,
 	&[aria-expanded='true'] {
 		border-color: var(--cs-color-accent);
 		color: var(--cs-color-accent);
 
-		.search-result-code-bar-open {
-			color: inherit;
-		}
+		--cs-preview-color: currentcolor;
 	}
 
 	&:focus-visible {

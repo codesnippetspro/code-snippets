@@ -2,6 +2,7 @@ import React from 'react'
 import classnames from 'classnames'
 import { __, sprintf } from '@wordpress/i18n'
 import { Spinner } from '@wordpress/components'
+import { CheckIcon } from '../../common/icons/CheckIcon'
 import { Badge } from '../../common/Badge'
 import { Button } from '../../common/Button'
 import { FEATURED_VIEW_ONLY_KEY, sourceLabel } from './demoFoundItems'
@@ -40,7 +41,7 @@ const ImportCell: React.FC<{ item: DemoFoundItem, stage: DemoStage }> = ({ item,
 	if (isImported(item, stage)) {
 		return (
 			<span className="unified-snippets-row__imported">
-				<span className="dashicons dashicons-yes" aria-hidden="true" />
+				<CheckIcon aria-hidden="true" />
 				{sprintf(
 					/* translators: %d: snippet ID */
 					__('Snippet #%d (inactive)', 'code-snippets'),

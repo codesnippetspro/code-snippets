@@ -1,6 +1,7 @@
 import React from 'react'
 import { Spinner } from '@wordpress/components'
 import { __, isRTL } from '@wordpress/i18n'
+import { TrashIcon } from '../../common/icons/TrashIcon'
 import { ConfirmDeleteDialog, useDeleteSnippet } from '../../common/snippets/ConfirmDeleteDialog'
 import { buildUrl } from '../../../utils/urls'
 import { Button } from '../../common/Button'
@@ -64,7 +65,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({ setIsUpgradeDialog
 						<ExportButtons />
 
 						<Button className="delete-button" onClick={() => void requestDelete()} disabled={isWorking || snippet.locked}>
-							<span className="dashicons dashicons-trash" aria-hidden="true" />
+							<TrashIcon style={{ flex: 'none' }} aria-hidden="true" />
 							{snippet.trashed ? __('Delete Permanently', 'code-snippets') : __('Trash', 'code-snippets')}
 						</Button>
 

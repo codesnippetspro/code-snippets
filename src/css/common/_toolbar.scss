@@ -127,11 +127,6 @@
 	cursor: pointer;
 	transition: background-color 120ms ease-out;
 
-	svg {
-		inline-size: 18px;
-		block-size: 18px;
-	}
-
 	&:hover,
 	&:focus-visible {
 		background: var(--cs-color-secondary-tint);
@@ -181,10 +176,6 @@
 		color: var(--cs-color-text);
 		font-weight: var(--cs-nav-font-weight-active);
 		box-shadow: inset 0 -2px 0 var(--cs-color-accent);
-
-		svg {
-			color: var(--cs-color-accent);
-		}
 	}
 
 	&:focus-visible {
@@ -234,15 +225,6 @@
 		white-space: nowrap;
 		box-sizing: border-box;
 		cursor: pointer;
-
-		// stylelint-disable-next-line no-descending-specificity
-		svg {
-			flex: none;
-			inline-size: var(--cs-nav-icon-size);
-			block-size: var(--cs-nav-icon-size);
-			color: var(--cs-color-text-subtle);
-			transition: color 120ms ease-out;
-		}
 
 		@include toolbar-nav-link;
 	}
@@ -379,12 +361,6 @@
 	cursor: pointer;
 	transition: background-color 120ms ease-out, color 120ms ease-out;
 
-	// stylelint-disable-next-line no-descending-specificity
-	svg {
-		inline-size: 20px;
-		block-size: 20px;
-	}
-
 	&:hover,
 	&:focus {
 		background: var(--cs-color-surface-muted);
@@ -464,15 +440,10 @@
 	border-radius: var(--cs-control-radius);
 	white-space: nowrap;
 
-	svg {
-		flex: none;
-		inline-size: var(--cs-nav-icon-size);
-		block-size: var(--cs-nav-icon-size);
-		color: var(--cs-color-text-muted);
-	}
+	--cs-menu-icon-color: var(--cs-color-text-muted);
 
-	&[aria-current='page'] svg {
-		color: inherit;
+	&[aria-current='page'] {
+		--cs-menu-icon-color: currentcolor;
 	}
 }
 
@@ -501,11 +472,12 @@
 	}
 
 	&[target='_blank']::after {
-		content: '\f504';
+		content: '';
 		margin-inline-start: auto;
-		padding-inline-start: 12px;
-		font-family: dashicons;
-		font-size: 14px;
+		inline-size: 26px;
+		block-size: 14px;
+		background-color: currentcolor;
+		mask: url('../assets/external.svg') center / 14px no-repeat;
 		vertical-align: -2px;
 		color: var(--cs-color-text-muted);
 	}
@@ -525,6 +497,10 @@
 
 .code-snippets-toolbar-lower .kebab-menu-popover a.kebab-menu-item {
 	@include toolbar-nav-link;
+
+	&[aria-current='page'] {
+		--cs-menu-icon-color: var(--cs-color-accent);
+	}
 }
 
 .wp-core-ui .code-snippets-toolbar-upper .button.cloud-connected-button {

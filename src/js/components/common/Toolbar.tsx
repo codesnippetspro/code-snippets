@@ -82,7 +82,7 @@ const DocsLink = () =>
 			target="_blank"
 			rel="noopener noreferrer"
 		>
-			<HelpIcon aria-hidden="true" />
+			<HelpIcon width="20" height="20" aria-hidden="true" />
 		</a>
 	</ToolbarIconItem>
 
@@ -97,10 +97,17 @@ const SettingsLink = () => {
 				aria-label={__('Settings', 'code-snippets')}
 				aria-current={isCurrentPage(settingsUrl) ? 'page' : undefined}
 			>
-				<SettingsIcon aria-hidden="true" />
+				<SettingsIcon width="20" height="20" aria-hidden="true" />
 			</a>
 		</ToolbarIconItem>
 		: null
+}
+
+const menuIconProps = {
+	width: 20,
+	height: 20,
+	color: 'var(--cs-menu-icon-color)',
+	style: { flex: 'none' }
 }
 
 const MoreMenu = () => {
@@ -121,30 +128,30 @@ const MoreMenu = () => {
 			>
 				{statsUrl &&
 					<KebabMenuLink href={statsUrl} isCurrent={isCurrentPage(statsUrl)}>
-						<StatsIcon aria-hidden="true" />
+						<StatsIcon {...menuIconProps} aria-hidden="true" />
 						{__('Stats', 'code-snippets')}
 					</KebabMenuLink>}
 
 				{importUrl &&
 					<KebabMenuLink href={importUrl} isCurrent={isCurrentPage(importUrl)}>
-						<ImportIcon aria-hidden="true" />
+						<ImportIcon {...menuIconProps} aria-hidden="true" />
 						{_x('Import', 'snippets', 'code-snippets')}
 					</KebabMenuLink>}
 
 				{welcomeUrl &&
 					<KebabMenuLink href={welcomeUrl} isCurrent={isCurrentPage(welcomeUrl)}>
-						<WhatsNewIcon aria-hidden="true" />
+						<WhatsNewIcon {...menuIconProps} aria-hidden="true" />
 						{__('What\'s new', 'code-snippets')}
 					</KebabMenuLink>}
 
 				{changelogUrl &&
 					<KebabMenuLink href={changelogUrl} isCurrent={isCurrentPage(changelogUrl)}>
-						<ChangelogIcon aria-hidden="true" />
+						<ChangelogIcon {...menuIconProps} aria-hidden="true" />
 						{__('Changelog', 'code-snippets')}
 					</KebabMenuLink>}
 
 				<KebabMenuLink href={cloudUrl ?? 'https://codesnippets.cloud'} external>
-					<CloudIcon aria-hidden="true" />
+					<CloudIcon {...menuIconProps} aria-hidden="true" />
 					{__('Cloud Dashboard', 'code-snippets')}
 				</KebabMenuLink>
 			</KebabMenu>
@@ -159,7 +166,7 @@ interface UpgradeButtonProps {
 const UpgradeButton: React.FC<UpgradeButtonProps> = ({ onClick }) =>
 	<li>
 		<button type="button" className="toolbar-upgrade-button" onClick={onClick}>
-			<UpgradeIcon aria-hidden="true" />
+			<UpgradeIcon width="18" height="18" aria-hidden="true" />
 			<span className="toolbar-upgrade-label">{__('Upgrade', 'code-snippets')}</span>
 		</button>
 	</li>
@@ -216,6 +223,12 @@ const getActiveFeature = () => {
 
 const activeFeature = getActiveFeature()
 
+const featureMenuIconProps = {
+	...menuIconProps,
+	width: 'var(--cs-nav-icon-size)',
+	height: 'var(--cs-nav-icon-size)'
+}
+
 const CloudLinks = ({ bundles = false }: { bundles?: boolean }) => {
 	const tab = bundles ? 'bundles' : undefined
 	const feature = bundles ? 'bundles' : 'snippets'
@@ -224,12 +237,12 @@ const CloudLinks = ({ bundles = false }: { bundles?: boolean }) => {
 	return (
 		<>
 			<KebabMenuLink href={subpageUrl('cloud-library', tab)} isCurrent={'cloud-library' === current}>
-				<LibraryIcon aria-hidden="true" />
+				<LibraryIcon {...featureMenuIconProps} aria-hidden="true" />
 				{bundles ? __('My Cloud Bundles', 'code-snippets') : __('My Cloud Snippets', 'code-snippets')}
 				<span className="pro-chip">{_x('Pro', 'Upgrade to Pro', 'code-snippets')}</span>
 			</KebabMenuLink>
 			<KebabMenuLink href={subpageUrl('cloud-community', tab)} isCurrent={'cloud-community' === current}>
-				<CommunityIcon aria-hidden="true" />
+				<CommunityIcon {...featureMenuIconProps} aria-hidden="true" />
 				{bundles ? __('Community Cloud Bundles', 'code-snippets') : __('Community Cloud Snippets', 'code-snippets')}
 				{bundles && <span className="pro-chip">{_x('Pro', 'Upgrade to Pro', 'code-snippets')}</span>}
 			</KebabMenuLink>
@@ -315,7 +328,13 @@ const SubpageItem: React.FC<PropsWithChildren<SubpageItemProps>> = props => {
 				href={href}
 				className={classnames(`${subpage}-link`, { 'active-link': subpage === activeFeature })}
 			>
-				<Icon aria-hidden="true" />
+				<Icon
+					width="var(--cs-nav-icon-size)"
+					height="var(--cs-nav-icon-size)"
+					color={subpage === activeFeature ? 'var(--cs-color-accent)' : 'var(--cs-color-text-subtle)'}
+					style={{ flex: 'none', transition: 'color 120ms ease-out' }}
+					aria-hidden="true"
+				/>
 				<span className="toolbar-nav-label">{label}</span>
 				{demo && (isNew
 					? <span className="new-chip">{__('New', 'code-snippets')}</span>
@@ -347,7 +366,7 @@ const FeatureMenus = () => {
 		<>
 			<SubpageItem subpage="snippets" label={__('Snippets', 'code-snippets')} Icon={SnippetsIcon} {...menu}>
 				<KebabMenuLink href={subpageUrl('snippets')} isCurrent={'snippets' === activeSubpage}>
-					<SnippetsIcon aria-hidden="true" />
+					<SnippetsIcon {...featureMenuIconProps} aria-hidden="true" />
 					{translate(__('My Local Snippets', 'code-snippets'))}
 				</KebabMenuLink>
 				<CloudLinks />

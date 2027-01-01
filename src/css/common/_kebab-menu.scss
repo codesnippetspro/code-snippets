@@ -22,10 +22,6 @@
 	border-radius: 5px;
 	cursor: pointer;
 
-	svg {
-		display: block;
-	}
-
 	&:hover,
 	&:focus {
 		background: var(--cs-color-surface-info);

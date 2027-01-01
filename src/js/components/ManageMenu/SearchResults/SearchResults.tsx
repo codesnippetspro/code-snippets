@@ -1,6 +1,8 @@
 import { CheckboxControl } from '@wordpress/components'
 import { __, sprintf } from '@wordpress/i18n'
 import React, { useId, useState } from 'react'
+import { CodeIcon } from '../../common/icons/CodeIcon'
+import { EyeIcon } from '../../common/icons/EyeIcon'
 import { WithRestAPIContext } from '../../../hooks/useRestAPI'
 import { WithSnippetsAPIContext } from '../../../hooks/useSnippetsAPI'
 import { isSearchSourceAvailable, useUniversalSearch } from '../../../hooks/useUniversalSearch'
@@ -98,12 +100,12 @@ const CodeMatchBar: React.FC<CodeMatchBarProps> = ({ code, term }) => {
 					}
 				}}
 			>
-				<span className="dashicons dashicons-editor-code" aria-hidden="true"></span>
+				<CodeIcon width="16" height="16" aria-hidden="true" />
 				<span>
 					{// translators: %s: line number.
 						sprintf(__('Found in – Line %s', 'code-snippets'), code.line.toLocaleString())}
 				</span>
-				<span className="dashicons dashicons-visibility search-result-code-bar-open" aria-hidden="true"></span>
+				<EyeIcon width="16" height="16" color="var(--cs-preview-color)" aria-hidden="true" />
 				<span className="screen-reader-text">{code.text}</span>
 			</button>
 

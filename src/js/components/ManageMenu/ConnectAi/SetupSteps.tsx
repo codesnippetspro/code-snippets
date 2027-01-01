@@ -2,6 +2,7 @@ import { Spinner } from '@wordpress/components'
 import { __, sprintf } from '@wordpress/i18n'
 import classnames from 'classnames'
 import React, { useEffect, useId, useRef, useState } from 'react'
+import { CheckIcon } from '../../common/icons/CheckIcon'
 import { CopyToClipboardButton } from '../../common/CopyToClipboardButton'
 import { YoloLogo } from '../../common/icons/YoloLogo'
 import { getAiApps } from './apps'
@@ -50,7 +51,7 @@ const StepCard: React.FC<StepCardProps> = ({ number, title, status, children }) 
 		>
 			<div className="cs-connect-ai-step__header">
 				<span className="cs-connect-ai-step__marker" aria-hidden="true">
-					{'done' === status ? <span className="dashicons dashicons-yes" /> : number}
+					{'done' === status ? <CheckIcon aria-hidden="true" /> : number}
 				</span>
 				<h5 id={titleId} className="cs-connect-ai-step__title">
 					{title}
@@ -251,7 +252,7 @@ const PickAppBody: React.FC<{ controller: ConnectAiController }> = ({ controller
 
 				{data.urls.cloudConnect &&
 					<ExternalLink url={data.urls.cloudConnect} className="cs-connect-ai-app cs-connect-ai-app--link">
-						<span className="cs-connect-ai-app__logo"><YoloLogo /></span>
+						<span className="cs-connect-ai-app__logo"><YoloLogo width="24" height="24" /></span>
 						<span className="cs-connect-ai-app__name">{__('YOLO AI', 'code-snippets')}</span>
 					</ExternalLink>}
 			</div>
@@ -290,6 +291,7 @@ const PickAppBody: React.FC<{ controller: ConnectAiController }> = ({ controller
 						onFocus={event => event.target.select()}
 					/>
 					<CopyToClipboardButton
+						hideIcon
 						text={data.mcpUrl}
 						className="cs-connect-ai-address__copy"
 						aria-label={__('Copy the address', 'code-snippets')}

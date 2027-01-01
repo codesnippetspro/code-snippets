@@ -2,6 +2,11 @@ import classnames from 'classnames'
 import { humanTimeDiff } from '@wordpress/date'
 import { __, sprintf } from '@wordpress/i18n'
 import React, { useState } from 'react'
+import { CopyIcon } from '../../common/icons/CopyIcon'
+import { FlagIcon } from '../../common/icons/FlagIcon'
+import { RestoreIcon } from '../../common/icons/RestoreIcon'
+import { TrashIcon } from '../../common/icons/TrashIcon'
+import { UploadIcon } from '../../common/icons/UploadIcon'
 import { ConfirmDeleteDialog, useDeleteSnippet } from '../../common/snippets/ConfirmDeleteDialog'
 import { useSnippetsAPI } from '../../../hooks/useSnippetsAPI'
 import { useSnippetsList } from '../../../hooks/useSnippetsList'
@@ -55,6 +60,7 @@ const CloneExportMenuItems: React.FC<SnippetCardActionsProps> = ({ snippet }) =>
 						.catch(handleUnknownError)
 				}}
 			>
+				<CopyIcon width="20" height="20" stroke="currentColor" aria-hidden="true" />
 				{__('Clone', 'code-snippets')}
 			</KebabMenuItem>
 
@@ -65,6 +71,7 @@ const CloneExportMenuItems: React.FC<SnippetCardActionsProps> = ({ snippet }) =>
 						.catch(handleUnknownError)
 				}}
 			>
+				<UploadIcon aria-hidden="true" />
 				{__('Export', 'code-snippets')}
 			</KebabMenuItem>
 
@@ -96,11 +103,13 @@ const RestoreDeleteMenuItems: React.FC<RestoreDeleteMenuItemsProps> = ({
 							.catch(handleUnknownError)
 					}}
 				>
+					<RestoreIcon aria-hidden="true" />
 					{__('Restore', 'code-snippets')}
 				</KebabMenuItem>
 				: null}
 
 			<KebabMenuItem destructive onSelect={requestDelete}>
+				<TrashIcon aria-hidden="true" />
 				{snippet.trashed ? __('Delete Permanently', 'code-snippets') : __('Trash', 'code-snippets')}
 			</KebabMenuItem>
 		</>
@@ -128,7 +137,10 @@ const CardActionsMenu: React.FC<SnippetCardActionsProps> = ({ snippet }) => {
 				{!snippet.trashed ? <CloneExportMenuItems snippet={snippet} /> : null}
 
 				<KebabMenuRow className="kebab-menu-priority">
-					<label htmlFor={`snippet-${getSnippetKey(snippet)}-priority`}>{__('Priority', 'code-snippets')}</label>
+					<label htmlFor={`snippet-${getSnippetKey(snippet)}-priority`}>
+						<FlagIcon aria-hidden="true" />
+						{__('Priority', 'code-snippets')}
+					</label>
 					<PriorityColumn snippet={snippet} />
 				</KebabMenuRow>
 

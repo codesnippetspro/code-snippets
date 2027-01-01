@@ -1,6 +1,7 @@
 import React from 'react'
 import classnames from 'classnames'
 import { __, sprintf } from '@wordpress/i18n'
+import { EyeIcon } from '../../common/icons/EyeIcon'
 import { Badge } from '../../common/Badge'
 import { hasReached } from './types'
 import type { DemoStage } from './types'
@@ -91,7 +92,7 @@ export const DemoPreviewSite: React.FC<DemoPreviewSiteProps> = ({ stage, typedCo
 
 			<div className="preview-demo-site" style={{ backgroundColor: pageColor }}>
 				<p className="preview-demo-site__notice">
-					<span className="dashicons dashicons-visibility" aria-hidden="true" />
+					<EyeIcon width="16" height="16" aria-hidden="true" />
 					{__('Previewing a draft snippet. Only you can see this; visitors see your live site.', 'code-snippets')}
 				</p>
 
