@@ -297,19 +297,21 @@
 		}
 	}
 
-	.kebab-menu-item,
 	.kebab-menu-priority label {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: inherit;
 	}
 
 	.kebab-menu-priority {
 		justify-content: space-between;
+		padding-block: 3px;
+		border-radius: var(--cs-control-radius);
 
-		// Balances the shorter input so the row matches the height of the menu
-		// items above and below it.
-		padding-block: 5px;
+		&:hover,
+		&:focus-within {
+			background: var(--cs-color-surface-muted);
+		}
 
 		input.snippet-priority {
 			inline-size: 52px;

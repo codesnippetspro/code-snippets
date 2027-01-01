@@ -391,34 +391,6 @@
 	color: var(--cs-color-accent);
 }
 
-.code-snippets-toolbar-upper .kebab-menu-popover {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	inline-size: auto;
-	min-inline-size: 220px;
-	padding: 6px;
-}
-
-.code-snippets-toolbar-upper .kebab-menu-popover .kebab-menu-item {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	border-radius: var(--cs-control-radius);
-	white-space: nowrap;
-
-	--cs-menu-icon-color: var(--cs-color-text-muted);
-
-	&[aria-current='page'] {
-		--cs-menu-icon-color: currentcolor;
-	}
-}
-
-.code-snippets-toolbar-upper .kebab-menu-popover .kebab-menu-divider {
-	margin-inline: -6px;
-	margin-block: 6px;
-}
-
 // Menu entries are links here rather than buttons, so they need the link
 // defaults cleared and the current page marked.
 // stylelint-disable-next-line no-descending-specificity
@@ -430,11 +402,6 @@
 	&:focus {
 		color: var(--cs-color-text);
 		box-shadow: none;
-	}
-
-	&:focus-visible {
-		outline: 2px solid var(--cs-color-accent);
-		outline-offset: -2px;
 	}
 
 	&[aria-current='page'] {
