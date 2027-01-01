@@ -2,9 +2,10 @@ import React from 'react'
 import classnames from 'classnames'
 import { __, sprintf } from '@wordpress/i18n'
 import { Spinner } from '@wordpress/components'
-import { CheckIcon } from '../../common/icons/CheckIcon'
 import { Badge } from '../../common/Badge'
 import { Button } from '../../common/Button'
+import { CheckIcon } from '../../common/icons/CheckIcon'
+import { SelectionCheckbox } from '../../common/SelectionCheckbox'
 import { FEATURED_VIEW_ONLY_KEY, sourceLabel } from './demoFoundItems'
 import { hasReached, isImportable } from './types'
 import type { DemoFoundItem, DemoStage } from './types'
@@ -71,7 +72,7 @@ const DemoRow: React.FC<DemoRowProps> = ({ item, stage, onPreview }) => {
 		})}>
 			<th scope="row" className="check-column">
 				{isImportable(item) && !isImported(item, stage) &&
-					<input type="checkbox" checked={isSelected} disabled aria-label={item.name} />}
+					<SelectionCheckbox checked={isSelected} disabled aria-label={item.name} />}
 			</th>
 
 			<td className="column-name column-primary">

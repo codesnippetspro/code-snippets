@@ -1,6 +1,7 @@
 import React from 'react'
 import classnames from 'classnames'
 import { __ } from '@wordpress/i18n'
+import { SelectionCheckbox } from '../SelectionCheckbox'
 import type { ListTableColumn, ListTableSortDirection } from './ListTable'
 import type { Key, ThHTMLAttributes } from 'react'
 
@@ -85,9 +86,8 @@ export const ColumnHeadings = <T, K extends Key>({
 }: ColumnHeadingsProps<T, K>) =>
 	<tr>
 		<td className="column-cb check-column">
-			<input
+			<SelectionCheckbox
 				id={`cb-select-all-${which}`}
-				type="checkbox"
 				name="checked[]"
 				checked={0 < items.length && items.every(item => selected.has(getKey(item)))}
 				aria-label={__('Select All', 'code-snippets')}

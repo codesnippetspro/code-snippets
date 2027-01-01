@@ -403,16 +403,13 @@
 	color: var(--cs-color-accent);
 }
 
-.code-snippets-toolbar .kebab-menu-popover {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	inline-size: auto;
-	min-inline-size: 220px;
-	padding: 6px;
-}
-
 .code-snippets-toolbar-lower .kebab-menu-popover {
+	@include kebab-menu.panel;
+
+	position: absolute;
+	z-index: 1000;
+	margin: 0;
+	list-style: none;
 	inset-block-start: 100%;
 	inset-inline: 0;
 	block-size: 50px;
@@ -429,21 +426,8 @@
 	box-shadow: none;
 
 	> li {
+		margin: 0;
 		flex: none;
-	}
-}
-
-.code-snippets-toolbar .kebab-menu-popover .kebab-menu-item {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	border-radius: var(--cs-control-radius);
-	white-space: nowrap;
-
-	--cs-menu-icon-color: var(--cs-color-text-muted);
-
-	&[aria-current='page'] {
-		--cs-menu-icon-color: currentcolor;
 	}
 }
 
@@ -452,11 +436,6 @@
 	padding-block: 0;
 	padding-inline: var(--cs-nav-item-padding);
 	gap: var(--cs-nav-item-gap);
-}
-
-.code-snippets-toolbar .kebab-menu-popover .kebab-menu-divider {
-	margin-inline: -6px;
-	margin-block: 6px;
 }
 
 // Menu entries are links here rather than buttons, so they need the link
@@ -471,14 +450,9 @@
 		font-weight: 600;
 	}
 
-	&[target='_blank']::after {
-		content: '';
+	.kebab-menu-external {
 		margin-inline-start: auto;
-		inline-size: 26px;
-		block-size: 14px;
-		background-color: currentcolor;
-		mask: url('../assets/external.svg') center / 14px no-repeat;
-		vertical-align: -2px;
+		padding-inline: 6px;
 		color: var(--cs-color-text-muted);
 	}
 }
@@ -486,6 +460,7 @@
 .code-snippets-toolbar-upper .kebab-menu-popover a.kebab-menu-item {
 	&:hover,
 	&:focus {
+		color: var(--cs-color-text);
 		box-shadow: none;
 	}
 

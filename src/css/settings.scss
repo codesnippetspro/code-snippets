@@ -12,7 +12,7 @@
 }
 
 .settings-section input[type='checkbox']:not(.switch) {
-	@include checkbox.canonical;
+	@include checkbox.canonical($native: true);
 
 	margin-inline-end: 8px;
 }

@@ -2,6 +2,7 @@ import { createInterpolateElement } from '@wordpress/element'
 import React from 'react'
 import { __ } from '@wordpress/i18n'
 import { Modal } from '@wordpress/components'
+import { CheckIcon } from './icons/CheckIcon'
 import type { Dispatch, SetStateAction } from 'react'
 
 export interface UpsellDialogProps {
@@ -53,16 +54,23 @@ const UpsellContent = () =>
 
 		<p>{__("Here's what else you get with Pro:", 'code-snippets')}</p>
 		<ul>
-			<li>{__('Create, explain and verify snippets with AI', 'code-snippets')}</li>
-			<li>{__('Control when snippets run with Conditions', 'code-snippets')}</li>
-			<li>{__('CSS stylesheet snippets', 'code-snippets')}</li>
-			<li>{__('Minified JavaScript snippets', 'code-snippets')}</li>
-			<li>{__('Editor blocks and Elementor widgets', 'code-snippets')}</li>
-			<li>{__('Cloud sync and backup', 'code-snippets')}</li>
-			<li>{__('Cloud share and deploy', 'code-snippets')}</li>
-			<li>{__('Cloud bundles and teams', 'code-snippets')}</li>
-			<li>{__('WP-CLI commands', 'code-snippets')}</li>
-			<li>{__('And much more!', 'code-snippets')}</li>
+			{[
+				__('Create, explain and verify snippets with AI', 'code-snippets'),
+				__('Control when snippets run with Conditions', 'code-snippets'),
+				__('CSS stylesheet snippets', 'code-snippets'),
+				__('Minified JavaScript snippets', 'code-snippets'),
+				__('Editor blocks and Elementor widgets', 'code-snippets'),
+				__('Cloud sync and backup', 'code-snippets'),
+				__('Cloud share and deploy', 'code-snippets'),
+				__('Cloud bundles and teams', 'code-snippets'),
+				__('WP-CLI commands', 'code-snippets'),
+				__('And much more!', 'code-snippets')
+			].map(feature =>
+				<li key={feature}>
+					<CheckIcon aria-hidden="true" />
+					{feature}
+				</li>
+			)}
 		</ul>
 	</>
 

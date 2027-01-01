@@ -1,6 +1,6 @@
 @use 'theme';
 
-@mixin canonical {
+@mixin canonical($native: false) {
 	appearance: none;
 	display: inline-grid;
 	place-content: center;
@@ -32,12 +32,31 @@
 		background: var(--cs-color-accent);
 		border-color: var(--cs-color-accent);
 
-		&::before {
-			content: '';
-			inline-size: 20px;
-			block-size: 20px;
-			margin: 0;
-			background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M14.83 4.89l1.34.94-5.81 8.38H9.02L5.78 9.67l1.34-1.25 2.57 2.4z' fill='%23fff'/%3E%3C/svg%3E") center/20px no-repeat;
+		@if $native {
+			background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M14.83 4.89l1.34.94-5.81 8.38H9.02L5.78 9.67l1.34-1.25 2.57 2.4z' fill='%23fff'/%3E%3C/svg%3E");
+			background-position: center;
+			background-size: 20px;
+			background-repeat: no-repeat;
 		}
+	}
+}
+
+.cs-selection-checkbox {
+	display: inline-grid;
+	place-items: center;
+	vertical-align: middle;
+
+	input, svg {
+		grid-area: 1 / 1;
+	}
+
+	svg {
+		color: #fff;
+		pointer-events: none;
+		z-index: 1;
+	}
+
+	input:not(:checked) + svg {
+		display: none;
 	}
 }

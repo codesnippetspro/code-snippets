@@ -292,15 +292,11 @@
 		color: var(--cs-color-text-muted);
 	}
 
-	&::before {
-		content: '';
+	> svg {
 		display: block;
-		inline-size: 8px;
-		block-size: 8px;
 		margin-block-end: 12px;
 		margin-inline: auto;
-		border-radius: 50%;
-		background: var(--cs-color-success);
+		color: var(--cs-color-success);
 	}
 }
 
