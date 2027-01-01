@@ -62,6 +62,14 @@ class Welcome_Menu extends Admin_Menu {
 
 		parent::load();
 
+		$this->register_section_columns(
+			[
+				'updates'  => esc_html__( 'Updates', 'code-snippets' ),
+				'articles' => esc_html__( 'Helpful articles', 'code-snippets' ),
+				'deals'    => esc_html__( 'Exclusive deals', 'code-snippets' ),
+			]
+		);
+
 		$contextual_help = new Contextual_Help( $this->name );
 		$contextual_help->load();
 	}

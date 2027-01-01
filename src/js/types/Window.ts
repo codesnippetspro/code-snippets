@@ -14,6 +14,7 @@ import type { WordPressEditor } from './vendor/WordPressEditor'
 
 declare global {
 	interface Window {
+		columns?: { useCheckboxesForHidden: VoidFunction }
 		readonly wp: {
 			readonly editor?: WordPressEditor
 			readonly codeEditor?: WordPressCodeEditor

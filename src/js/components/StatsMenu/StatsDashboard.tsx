@@ -1,5 +1,6 @@
 import { __ } from '@wordpress/i18n'
 import React, { useState } from 'react'
+import { useHiddenSections } from '../../hooks/useHiddenSections'
 import { useRestAPI } from '../../hooks/useRestAPI'
 import { REST_BASES } from '../../utils/restAPI'
 import { isLicensed } from '../../utils/screen'
@@ -153,6 +154,7 @@ export interface StatsDashboardProps {
 }
 
 export const StatsDashboard: React.FC<StatsDashboardProps> = ({ summary }) => {
+	const hidden = useHiddenSections()
 	const { api } = useRestAPI()
 	const [chartViews, setChartViews] = useState<StatsChartViews>(DEFAULT_STATS_CHART_VIEWS)
 	const updateChartView = <Chart extends StatsConfigurableChartKey,>(chart: Chart, view: StatsChartViews[Chart]) => {
@@ -175,37 +177,37 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({ summary }) => {
 		<hr className="wp-header-end"></hr>
 
 		<section className="stats-chart-grid">
-			<TotalsStatsChart chart="total" label={__('Total snippets', 'code-snippets')} count={Number(summary.active) + Number(summary.inactive)} />
+			{!hidden.has('total') && <TotalsStatsChart chart="total" label={__('Total snippets', 'code-snippets')} count={Number(summary.active) + Number(summary.inactive)} />}
 
-			<SnippetTypeChart
+			{!hidden.has('type') && <SnippetTypeChart
 				summary={summary}
 				view={chartViews.type}
 				setView={view => updateChartView('type', view)}
-			/>
+			/>}
 
-			<ActivationStatusChart
+			{!hidden.has('activation') && <ActivationStatusChart
 				summary={summary}
 				view={chartViews.activation}
 				setView={view => updateChartView('activation', view)}
-			/>
+			/>}
 
-			<ConditionUsageChart
+			{!hidden.has('conditions') && <ConditionUsageChart
 				summary={summary}
 				view={chartViews.conditions}
 				setView={view => updateChartView('conditions', view)}
-			/>
+			/>}
 
-			<LocationChart
+			{!hidden.has('location') && <LocationChart
 				summary={summary}
 				view={chartViews.location}
 				setView={view => updateChartView('location', view)}
-			/>
+			/>}
 
-			<TagsChart
+			{!hidden.has('tags') && <TagsChart
 				summary={summary}
 				view={chartViews.tags}
 				setView={view => updateChartView('tags', view)}
-			/>
+			/>}
 		</section>
 	</>
 }

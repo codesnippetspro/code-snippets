@@ -1,5 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n'
 import React, { useEffect, useState } from 'react'
+import { useHiddenSections } from '../../hooks/useHiddenSections'
 import { revealLocationHash, webUrl } from '../../utils/urls'
 import { ScreenMetaSlot } from '../common/ScreenMetaSlot'
 import { Toolbar } from '../common/Toolbar'
@@ -102,6 +103,7 @@ const Articles: React.FC<ArticlesProps> = ({ articles }) =>
 	</>
 
 export const WelcomeMenu = () => {
+	const hidden = useHiddenSections()
 	useEffect(revealLocationHash, [])
 
 	return (
@@ -117,10 +119,12 @@ export const WelcomeMenu = () => {
 
 			<div className="code-snippets-welcome">
 				<div className="whats-new-panel">
-					<h2>{__('Updates', 'code-snippets')}</h2>
-					<NewsCards />
-					{DATA?.features && <Articles articles={DATA.features} />}
-					{DATA?.partners && <Partners partners={DATA.partners} />}
+					{!hidden.has('updates') && <>
+						<h2>{__('Updates', 'code-snippets')}</h2>
+						<NewsCards />
+					</>}
+					{!hidden.has('articles') && DATA?.features && <Articles articles={DATA.features} />}
+					{!hidden.has('deals') && DATA?.partners && <Partners partners={DATA.partners} />}
 				</div>
 			</div>
 		</>

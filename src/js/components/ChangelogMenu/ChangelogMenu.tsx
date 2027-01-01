@@ -1,5 +1,6 @@
 import { __, _x, sprintf } from '@wordpress/i18n'
 import React, { useEffect } from 'react'
+import { useHiddenSections } from '../../hooks/useHiddenSections'
 import { AwardIcon } from '../common/icons/AwardIcon'
 import { ChevronDownIcon } from '../common/icons/ChevronDownIcon'
 import { revealLocationHash } from '../../utils/urls'
@@ -114,12 +115,12 @@ const ChangelogSectionRows: React.FC<{ section: ChangelogSection }> = ({ section
 		</ul>
 	</div>
 
-interface ChangelogVersionProps extends ChangelogSchema {
+interface ChangelogVersionProps extends Pick<ChangelogSchema, 'version' | 'date'> {
+	sections: ChangelogSection[]
 	isLatest: boolean
 }
 
-const ChangelogVersion: React.FC<ChangelogVersionProps> = ({ version, date, entries, isLatest }) => {
-	const sections = getSections(entries)
+const ChangelogVersion: React.FC<ChangelogVersionProps> = ({ version, date, sections, isLatest }) => {
 	const headingId = `changelog-version-${version}`
 
 	return (
@@ -155,7 +156,14 @@ const ChangelogVersion: React.FC<ChangelogVersionProps> = ({ version, date, entr
 }
 
 export const ChangelogMenu = () => {
+	const hidden = useHiddenSections()
 	useEffect(revealLocationHash, [])
+
+	const releases = CHANGELOG_DATA?.flatMap(({ version, date, entries }) => {
+		const sections = getSections(entries).filter(({ title }) => !hidden.has(title))
+
+		return sections.length ? [{ version, date, sections }] : []
+	})
 
 	return (
 		<>
@@ -169,7 +177,7 @@ export const ChangelogMenu = () => {
 			<hr className="wp-header-end" />
 
 			<div id="latest-changes" className="code-snippets-changelog">
-				{CHANGELOG_DATA?.map((release, index) =>
+				{releases?.map((release, index) =>
 					<ChangelogVersion key={release.version} isLatest={0 === index} {...release} />)}
 				<a
 					href="https://wordpress.org/plugins/code-snippets/changelog"

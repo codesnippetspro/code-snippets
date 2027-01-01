@@ -46,6 +46,17 @@ class Stats_Menu extends Admin_Menu {
 	public function load() {
 		parent::load();
 
+		$this->register_section_columns(
+			[
+				'total'      => esc_html__( 'Total snippets', 'code-snippets' ),
+				'type'       => esc_html__( 'Snippet type', 'code-snippets' ),
+				'activation' => esc_html__( 'Activation status', 'code-snippets' ),
+				'conditions' => esc_html__( 'Condition usage', 'code-snippets' ),
+				'location'   => esc_html__( 'Location', 'code-snippets' ),
+				'tags'       => esc_html__( 'Tags', 'code-snippets' ),
+			]
+		);
+
 		$contextual_help = new Contextual_Help( 'stats' );
 		$contextual_help->load();
 	}
