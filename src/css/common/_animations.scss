@@ -1,0 +1,232 @@
+@mixin feedback($properties...) {
+	transition-property: $properties;
+	transition-duration: var(--cs-duration-fast);
+	transition-timing-function: var(--cs-ease-standard);
+}
+
+@mixin icon-interaction($focus: ":focus-visible") {
+	@media (prefers-reduced-motion: no-preference) {
+		&:not(:disabled, .disabled, [aria-disabled="true"]) {
+			&#{$focus} {
+				@content;
+			}
+
+			@media (hover: hover) {
+				&:hover {
+					@content;
+				}
+			}
+		}
+	}
+}
+
+@mixin icon-motion($property, $value, $duration: var(--cs-duration-normal), $focus: ":focus-visible") {
+	@media (prefers-reduced-motion: no-preference) {
+		&:not(:disabled, .disabled, [aria-disabled="true"]) > svg {
+			transition: $property $duration var(--cs-ease-standard);
+		}
+	}
+
+	@include icon-interaction($focus) {
+		> svg {
+			#{$property}: $value;
+		}
+	}
+}
+
+@mixin icon($name, $duration: var(--cs-duration-emphasis), $easing: ease-in-out, $target: "> svg") {
+	@include icon-interaction {
+		#{$target} {
+			animation: $name $duration $easing;
+		}
+	}
+}
+
+
+// Each bundle includes only the keyframe groups its controls use.
+@mixin admin-keyframes {
+	@keyframes cs-fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes cs-slide-fade-in {
+		from {
+			opacity: 0;
+			translate: 0 var(--cs-menu-offset);
+		}
+	}
+
+	@keyframes cs-rock {
+		20% {
+			rotate: -14deg;
+		}
+
+		40% {
+			rotate: 8deg;
+		}
+
+		60% {
+			rotate: -8deg;
+		}
+
+		80% {
+			rotate: 4deg;
+		}
+	}
+
+	@keyframes cs-bounce-down {
+		40% {
+			translate: 0 3px;
+		}
+
+		75% {
+			translate: 0 -1px;
+		}
+	}
+
+	@keyframes cs-rewind {
+		40% {
+			rotate: -35deg;
+		}
+
+		75% {
+			rotate: 5deg;
+		}
+	}
+}
+
+@mixin button-keyframes {
+	@keyframes cs-bounce-up {
+		40% {
+			translate: 0 -3px;
+		}
+
+		75% {
+			translate: 0 1px;
+		}
+	}
+
+	@keyframes cs-shake-horizontal {
+		25% {
+			translate: -2px 0;
+		}
+
+		50% {
+			translate: 2px 0;
+		}
+
+		75% {
+			translate: -1px 0;
+		}
+	}
+
+	@keyframes cs-blink {
+		45% {
+			scale: 1 0.1;
+		}
+	}
+}
+
+@mixin editor-keyframes {
+	@keyframes cs-wiggle {
+		25%,
+		75% {
+			rotate: -8deg;
+		}
+
+		50% {
+			rotate: 8deg;
+		}
+	}
+
+	@keyframes cs-tilt-right {
+		40% {
+			rotate: 12deg;
+		}
+
+		75% {
+			rotate: -4deg;
+		}
+	}
+}
+
+@mixin manage-keyframes {
+	@keyframes cs-lift-tilt {
+		40% {
+			translate: 0 -2px;
+			rotate: -8deg;
+		}
+
+		75% {
+			rotate: 3deg;
+		}
+	}
+
+	@keyframes cs-rotate-back {
+		40% {
+			rotate: -25deg;
+		}
+
+		75% {
+			rotate: 5deg;
+		}
+	}
+
+	@keyframes cs-wave {
+		25% {
+			rotate: 9deg;
+		}
+
+		55% {
+			rotate: -6deg;
+		}
+
+		80% {
+			rotate: 3deg;
+		}
+	}
+
+	@keyframes cs-strike-diagonal {
+		30% {
+			translate: 2px -3px;
+		}
+
+		65% {
+			translate: -2px 3px;
+		}
+	}
+}
+
+@mixin stats-keyframes {
+	@keyframes cs-tilt-left {
+		35% {
+			rotate: -18deg;
+		}
+
+		70% {
+			rotate: 8deg;
+		}
+	}
+
+	@keyframes cs-nudge-horizontal {
+		35% {
+			translate: calc(2px * var(--cs-direction-multiplier)) 0;
+		}
+
+		70% {
+			translate: calc(-1px * var(--cs-direction-multiplier)) 0;
+		}
+	}
+
+	@keyframes cs-puff {
+		35% {
+			scale: 1.15;
+		}
+
+		70% {
+			scale: 0.95;
+		}
+	}
+}

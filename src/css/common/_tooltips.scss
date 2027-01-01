@@ -32,14 +32,14 @@
 	position: absolute;
 	visibility: hidden;
 	opacity: 0;
-	transition: opacity 0.2s ease-in-out,
-		visibility 0.2s ease-in-out,
-		transform 0.2s cubic-bezier(0.71, 1.7, 0.77, 1.24);
+	transition: opacity var(--cs-duration-normal) var(--cs-ease-standard),
+		visibility var(--cs-duration-normal) var(--cs-ease-standard),
+		transform var(--cs-duration-normal) var(--cs-ease-enter);
 	transform: translate3d(0, 0, 0);
 	pointer-events: none;
 
 	@media (prefers-reduced-motion: reduce) {
-		transition-duration: 0.01s;
+		transition: none;
 	}
 }
 

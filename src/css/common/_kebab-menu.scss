@@ -1,3 +1,4 @@
+@use 'animations';
 @use 'theme';
 
 // Generic kebab ("more actions") menu: a square accent-outlined trigger
@@ -9,6 +10,8 @@
 }
 
 .kebab-menu-trigger {
+	@include animations.feedback(color, background-color, border-color);
+
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -22,6 +25,7 @@
 	border-radius: 5px;
 	cursor: pointer;
 
+	&[aria-expanded="true"],
 	&:hover,
 	&:focus {
 		background: var(--cs-color-surface-info);
@@ -55,6 +59,7 @@
 }
 
 @mixin action {
+	@include animations.feedback(color, background-color, border-color);
 	@include row;
 
 	inline-size: 100%;
@@ -137,4 +142,28 @@
 
 .kebab-menu-row {
 	@include row;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.kebab-menu-popover,
+	.universal-search-dropdown,
+	.cs-connect-ai-open-menu {
+		--cs-menu-offset: -4px;
+
+		animation: cs-slide-fade-in var(--cs-duration-normal) var(--cs-ease-enter);
+	}
+
+	.kebab-menu-popover-top {
+		--cs-menu-offset: 4px;
+	}
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.kebab-menu-external {
+		@include animations.feedback(translate);
+	}
+
+	.kebab-menu-item:hover .kebab-menu-external {
+		translate: calc(2px * var(--cs-direction-multiplier)) -2px;
+	}
 }

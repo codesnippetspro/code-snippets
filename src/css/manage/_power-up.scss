@@ -363,14 +363,9 @@
 	block-size: 36px;
 	padding: 0;
 	border: 0;
-	border-radius: 50%;
 	background: transparent;
 	color: var(--cs-yolo-ink);
 	cursor: pointer;
-
-	&:hover {
-		background: rgb(8 15 53 / 6%);
-	}
 
 	&:focus-visible {
 		outline: 2px solid var(--cs-color-accent);
@@ -707,4 +702,10 @@
 .cs-power-up-card .cs-connect-ai {
 	padding-block: 20px 24px;
 	padding-inline: 20px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.cs-power-up:has(.cs-power-up__animate input:checked) .cs-power-up__bolt svg {
+		animation: cs-strike-diagonal var(--cs-duration-slow) var(--cs-ease-standard) 220ms;
+	}
 }

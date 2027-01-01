@@ -1,6 +1,18 @@
+@use 'animations';
+@use 'theme';
+
 .code-snippets-select {
 	input[type='text']:focus {
 		box-shadow: none;
+	}
+
+	// React Select places the dropdown indicator after the value and its optional badge.
+	> div:first-of-type > div:last-child > [aria-hidden="true"]:last-child > svg {
+		transition: rotate var(--cs-duration-normal) var(--cs-ease-standard);
+	}
+
+	> div:first-of-type:has(input[aria-expanded="true"]) > div:last-child > [aria-hidden="true"]:last-child > svg {
+		rotate: 180deg;
 	}
 }
 
@@ -14,6 +26,8 @@
 	// Target the control box only (:first-of-type). The open menu is a later
 	// sibling div; matching it here would clamp and flex-row the option list.
 	> div:first-of-type {
+		@include animations.feedback(border-color, box-shadow);
+
 		border-color: var(--cs-color-border);
 		min-block-size: var(--cs-snippet-type-height);
 		block-size: var(--cs-snippet-type-height);

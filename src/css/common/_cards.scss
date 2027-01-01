@@ -97,3 +97,7 @@
 		box-shadow: 0 0 0 1px var(--cs-color-accent);
 	}
 }
+
+.code-snippets-cards .code-snippets-card {
+	@include theme.interactive-card;
+}

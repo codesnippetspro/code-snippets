@@ -1,3 +1,4 @@
+@use 'common/animations';
 @use 'common/buttons';
 @use 'common/theme';
 @use 'common/badges';
@@ -30,6 +31,7 @@
 @use 'manage/power-up';
 @use 'manage/power-up-translatewp';
 @use 'manage/power-up-pro';
+@include animations.manage-keyframes;
 
 .tablenav .tablenav-pages {
 	margin-block-end: 0;
@@ -105,4 +107,39 @@
 			display: none;
 		}
 	}
+}
+
+.search-result-code-bar,
+.search-result-title a,
+.cs-connect-ai__close,
+.cs-connect-ai-link,
+.cs-connect-ai-button,
+.cs-connect-ai-prompt__copy,
+.cs-connect-ai-open,
+.cs-connect-ai-open-toggle,
+.cloud-table-name-button {
+	@include animations.feedback(color, background-color, border-color, box-shadow);
+}
+
+.search-result,
+.cs-connect-ai-prompt {
+	@include animations.feedback(background-color);
+
+	&:is(:hover, :focus-within) {
+		background-color: var(--cs-color-surface-info);
+	}
+}
+
+#manage-snippets-container .wp-list-table {
+	.column-tags a,
+	.list-table-sort-button,
+	.snippet-name {
+		@include animations.feedback(color, background-color);
+	}
+}
+
+.cs-power-up__icon-button,
+.wp-core-ui .button.demo-callout__close {
+	@include theme.close-highlight;
+	@include animations.icon-motion(rotate, 90deg);
 }
