@@ -10,34 +10,6 @@
 	font-size: 12px;
 	font-weight: 500;
 	white-space: nowrap;
-
-	&::before {
-		content: '';
-		block-size: 10px;
-		inline-size: 10px;
-		border-radius: 50%;
-		display: inline-block;
-	}
-
-	&-public::before {
-		background: var(--cs-cloud-status-public-color);
-	}
-
-	&-private::before {
-		background: var(--cs-cloud-status-private-color);
-	}
-
-	&-unverified::before {
-		background: var(--cs-cloud-status-unverified-color);
-	}
-
-	&-ai-verified::before {
-		background: var(--cs-cloud-status-ai-verified-color);
-	}
-
-	&-pro-verified::before {
-		background: var(--cs-cloud-status-pro-verified-color);
-	}
 }
 
 .bundle-share-code-form,

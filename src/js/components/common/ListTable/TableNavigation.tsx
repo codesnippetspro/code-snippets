@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n'
 import { Spinner } from '@wordpress/components'
 import { useTranslationPreview } from '../../../hooks/useTranslationPreview'
 import { handleUnknownError } from '../../../utils/errors'
+import { SelectionCheckbox } from '../SelectionCheckbox'
 import { SubmitButton } from '../SubmitButton'
 import { TablePagination } from './TablePagination'
 import type { ListTableAction, ListTableNavProps } from './ListTable'
@@ -151,8 +152,7 @@ export const SelectAllControl = <K extends Key>({
 	setSelected
 }: SelectAllControlProps<K>) =>
 	<label className="tablenav-select-all">
-		<input
-			type="checkbox"
+		<SelectionCheckbox
 			checked={0 < keys.length && keys.every(key => selected.has(key))}
 			disabled={0 === keys.length}
 			aria-label={__('Select all items', 'code-snippets')}

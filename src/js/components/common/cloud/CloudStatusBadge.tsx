@@ -1,50 +1,56 @@
 import React from 'react'
 import { __ } from '@wordpress/i18n'
 import { CloudStatus } from '../../../types/schema/CloudSnippetSchema'
+import { DotIcon } from '../icons/DotIcon'
 
-export const getCloudStatusLabel = (status: CloudStatus) => {
-	switch (status) {
-		case CloudStatus.Public:
-			return __('Public', 'code-snippets')
+interface StatusConfig {
+	label: () => string
+	badge: string
+	color: string
+}
 
-		case CloudStatus.Private:
-			return __('Private', 'code-snippets')
-
-		case CloudStatus.Unverified:
-			return __('Unverified', 'code-snippets')
-
-		case CloudStatus.AI_Verified:
-			return __('AI Verified', 'code-snippets')
-
-		case CloudStatus.Pro_Verified:
-			return __('Pro Verified', 'code-snippets')
-
-		default:
-			return __('Unknown', 'code-snippets')
+const STATUS_CONFIG: Record<CloudStatus, StatusConfig | undefined> = {
+	[CloudStatus.Public]: {
+		label: () => __('Public', 'code-snippets'),
+		badge: 'public',
+		color: '#64baba'
+	},
+	[CloudStatus.Private]: {
+		label: () => __('Private', 'code-snippets'),
+		badge: 'private',
+		color: '#cc96fb'
+	},
+	[CloudStatus.Unverified]: {
+		label: () => __('Unverified', 'code-snippets'),
+		badge: 'failure',
+		color: '#ea835e'
+	},
+	[CloudStatus.AI_Verified]: {
+		label: () => __('AI Verified', 'code-snippets'),
+		badge: 'info',
+		color: '#1cabcf'
+	},
+	[CloudStatus.Pro_Verified]: {
+		label: () => __('Pro Verified', 'code-snippets'),
+		badge: 'success',
+		color: '#41a269'
 	}
 }
 
-const STATUS_BADGES: Record<CloudStatus, string | undefined> = {
-	[CloudStatus.Public]: 'public',
-	[CloudStatus.Private]: 'private',
-	[CloudStatus.Unverified]: 'failure',
-	[CloudStatus.AI_Verified]: 'info',
-	[CloudStatus.Pro_Verified]: 'success'
-}
-
-const getStatusClassName = (status: CloudStatus): string | undefined =>
-	(CloudStatus[status] as typeof CloudStatus[number] | undefined)?.toLowerCase().replace('_', '-')
+export const getCloudStatusLabel = (status: CloudStatus): string =>
+	STATUS_CONFIG[status]?.label() ?? __('Unknown', 'code-snippets')
 
 export interface CloudStatusBadgeProps {
 	status: CloudStatus
 }
 
 export const CloudStatusIndicator: React.FC<CloudStatusBadgeProps> = ({ status }) =>
-	<span className={`cloud-snippet-status cloud-snippet-status-${getStatusClassName(status) ?? 'unknown'}`}>
+	<span className="cloud-snippet-status">
+		<DotIcon fill={STATUS_CONFIG[status]?.color ?? 'currentColor'} aria-hidden="true" />
 		{getCloudStatusLabel(status)}
 	</span>
 
 export const CloudStatusBadge: React.FC<CloudStatusBadgeProps & { label?: string }> = ({ status, label }) =>
-	<span className={`badge ${STATUS_BADGES[status] ?? 'neutral'}-badge`}>
+	<span className={`badge ${STATUS_CONFIG[status]?.badge ?? 'neutral'}-badge`}>
 		{label ?? getCloudStatusLabel(status)}
 	</span>

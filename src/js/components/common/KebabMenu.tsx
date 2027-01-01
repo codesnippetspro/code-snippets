@@ -9,6 +9,7 @@ import React, {
 	useRef,
 	useState
 } from 'react'
+import { ExternalLinkIcon } from './icons/ExternalLinkIcon'
 import { KebabIcon } from './icons/KebabIcon'
 import type { Dispatch, PropsWithChildren, ReactNode, RefObject, SetStateAction } from 'react'
 
@@ -88,6 +89,7 @@ export const KebabMenuLink: React.FC<PropsWithChildren<KebabMenuLinkProps>> = ({
 			{...external && { target: '_blank', rel: 'noopener noreferrer' }}
 		>
 			{children}
+			{external && <ExternalLinkIcon className="kebab-menu-external" width="14" height="14" aria-hidden="true" />}
 		</a>
 	</li>
 

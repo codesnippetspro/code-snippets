@@ -1,6 +1,7 @@
 import React from 'react'
 import classnames from 'classnames'
 import { __ } from '@wordpress/i18n'
+import { SelectionCheckbox } from '../SelectionCheckbox'
 import type { Dispatch, Key, SetStateAction } from 'react'
 import type { ListTableColumn, ListTableRowsProps } from './ListTable'
 
@@ -12,9 +13,8 @@ interface CheckboxCellProps<T, K extends Key> extends Pick<TableRowsProps<T, K>,
 
 const CheckboxCell = <T, K extends Key>({ item, selected, setSelected, getKey }: CheckboxCellProps<T, K>) =>
 	<th scope="row" className="check-column">
-		<input
+		<SelectionCheckbox
 			id={`cb-select-${getKey(item)}`}
-			type="checkbox"
 			name="checked[]"
 			aria-label={__('Select snippet', 'code-snippets')}
 			checked={selected.has(getKey(item))}

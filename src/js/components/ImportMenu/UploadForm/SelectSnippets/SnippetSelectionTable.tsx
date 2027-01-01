@@ -1,5 +1,6 @@
 import React from 'react'
 import { __, _x, sprintf } from '@wordpress/i18n'
+import { SelectionCheckbox } from '../../../common/SelectionCheckbox'
 import type { UseSelection } from '../../../../hooks/useSelection'
 import type { ImportableSnippetSchema } from '../../../../types/schema/ImportableSnippetSchema'
 
@@ -29,9 +30,8 @@ export const SnippetSelectionTable: React.FC<SnippetSelectionTableProps> = ({
 		<thead>
 			<tr>
 				<th scope="col" className="check-column">
-					<input
+					<SelectionCheckbox
 						id="cb-select-all-head"
-						type="checkbox"
 						aria-label={__('Select all snippets', 'code-snippets')}
 						checked={isAllSelected}
 						onChange={selectAll}
@@ -47,9 +47,8 @@ export const SnippetSelectionTable: React.FC<SnippetSelectionTableProps> = ({
 			{snippets.map(snippet =>
 				<tr key={snippet.table_data.id} className={`${snippet.table_data.type}-snippet`}>
 					<th scope="row" className="check-column">
-						<input
+						<SelectionCheckbox
 							id={`cb-select-${snippet.table_data.id}`}
-							type="checkbox"
 							aria-label={__('Select snippet', 'code-snippets')}
 							checked={selectedItems.has(snippet.table_data.id)}
 							onChange={() => toggleItem(snippet.table_data.id)}

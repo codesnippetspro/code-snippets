@@ -182,7 +182,7 @@ body.wp-admin {
 // so its checkboxes are styled to match the ones in the page below it.
 #adv-settings {
 	input[type='checkbox'] {
-		@include checkbox.canonical;
+		@include checkbox.canonical($native: true);
 	}
 
 	// The canonical checkbox drops the margin WordPress relies on here, and the

@@ -1,5 +1,6 @@
 import React from 'react'
 import classnames from 'classnames'
+import { SelectionCheckbox } from '../SelectionCheckbox'
 import type { ReactNode } from 'react'
 
 export interface SnippetCardProps {
@@ -39,8 +40,7 @@ export const SnippetCard: React.FC<SnippetCardProps> = ({
 	>
 		{undefined !== onSelectedChange
 			? <div className="snippet-card-corner">
-				<input
-					type="checkbox"
+				<SelectionCheckbox
 					className="snippet-card-select"
 					checked={isSelected}
 					aria-label={selectionLabel}
