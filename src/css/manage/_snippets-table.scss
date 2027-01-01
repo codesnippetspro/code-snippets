@@ -315,6 +315,13 @@
 		}
 	}
 
+	.kebab-menu-item,
+	.kebab-menu-priority label {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
 	.kebab-menu-priority {
 		justify-content: space-between;
 

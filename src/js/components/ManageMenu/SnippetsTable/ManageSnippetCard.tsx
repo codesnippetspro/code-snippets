@@ -55,6 +55,7 @@ const CloneExportMenuItems: React.FC<SnippetCardActionsProps> = ({ snippet }) =>
 						.catch(handleUnknownError)
 				}}
 			>
+				<span className="dashicons dashicons-admin-page" aria-hidden="true" />
 				{__('Clone', 'code-snippets')}
 			</KebabMenuItem>
 
@@ -65,6 +66,7 @@ const CloneExportMenuItems: React.FC<SnippetCardActionsProps> = ({ snippet }) =>
 						.catch(handleUnknownError)
 				}}
 			>
+				<span className="dashicons dashicons-upload" aria-hidden="true" />
 				{__('Export', 'code-snippets')}
 			</KebabMenuItem>
 
@@ -96,11 +98,13 @@ const RestoreDeleteMenuItems: React.FC<RestoreDeleteMenuItemsProps> = ({
 							.catch(handleUnknownError)
 					}}
 				>
+					<span className="dashicons dashicons-undo" aria-hidden="true" />
 					{__('Restore', 'code-snippets')}
 				</KebabMenuItem>
 				: null}
 
 			<KebabMenuItem destructive onSelect={requestDelete}>
+				<span className="dashicons dashicons-trash" aria-hidden="true" />
 				{snippet.trashed ? __('Delete Permanently', 'code-snippets') : __('Trash', 'code-snippets')}
 			</KebabMenuItem>
 		</>
@@ -128,7 +132,10 @@ const CardActionsMenu: React.FC<SnippetCardActionsProps> = ({ snippet }) => {
 				{!snippet.trashed ? <CloneExportMenuItems snippet={snippet} /> : null}
 
 				<KebabMenuRow className="kebab-menu-priority">
-					<label htmlFor={`snippet-${getSnippetKey(snippet)}-priority`}>{__('Priority', 'code-snippets')}</label>
+					<label htmlFor={`snippet-${getSnippetKey(snippet)}-priority`}>
+						<span className="dashicons dashicons-flag" aria-hidden="true" />
+						{__('Priority', 'code-snippets')}
+					</label>
 					<PriorityColumn snippet={snippet} />
 				</KebabMenuRow>
 
