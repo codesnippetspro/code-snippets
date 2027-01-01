@@ -1,6 +1,7 @@
 import { __, _x, sprintf } from '@wordpress/i18n'
 import React, { useEffect, useRef, useState } from 'react'
 import { buildUrl } from '../../utils/urls'
+import { CloseIcon } from './icons/CloseIcon'
 import type { MouseEvent } from 'react'
 
 const BODY_CLASS = 'code-snippets-has-promo-banner'
@@ -133,7 +134,7 @@ export const PromoBanner = () => {
 			)}
 
 			<a className="code-snippets-promo-banner-dismiss" href={promo.dismissUrl} onClick={dismiss}>
-				<span className="dashicons dashicons-no-alt" aria-hidden="true"></span>
+				<CloseIcon aria-hidden="true" />
 				<span className="screen-reader-text">{__('Dismiss', 'code-snippets')}</span>
 			</a>
 		</section>

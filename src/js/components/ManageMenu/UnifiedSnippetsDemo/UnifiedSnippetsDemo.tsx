@@ -92,7 +92,7 @@ const WelcomeCard: React.FC<{ stage: DemoStage }> = ({ stage }) => {
 		<div className="unified-snippets-empty">
 			<h2 className="unified-snippets-empty__title">
 				<span className="unified-snippets-empty__logo">
-					<UnifiedSnippetsIcon aria-hidden="true" />
+					<UnifiedSnippetsIcon width="28" height="28" aria-hidden="true" />
 				</span>
 				{__('Unified Snippets', 'code-snippets')}
 			</h2>

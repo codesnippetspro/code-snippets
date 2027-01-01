@@ -84,7 +84,7 @@ class Admin_Bar {
 		wp_enqueue_style(
 			self::STYLE_HANDLE,
 			plugins_url( 'dist/admin-bar.css', PLUGIN_FILE ),
-			[ 'admin-bar', 'dashicons' ],
+			[ 'admin-bar' ],
 			PLUGIN_VERSION
 		);
 
@@ -230,7 +230,7 @@ class Admin_Bar {
 	 */
 	private function add_safe_mode_link( WP_Admin_Bar $wp_admin_bar ): void {
 		$title = sprintf(
-			'%s <span class="code-snippets-external-icon dashicons dashicons-external" aria-hidden="true"></span>',
+			'%s <span class="code-snippets-external-icon" aria-hidden="true"></span>',
 			esc_html__( 'Safe Mode', 'code-snippets' )
 		);
 

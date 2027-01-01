@@ -270,7 +270,6 @@
 		margin-inline-start: -8px;
 	}
 
-	svg,
 	img {
 		inline-size: 16px;
 		block-size: 16px;
@@ -540,11 +539,6 @@
 		border-radius: 10px;
 		background: var(--cs-power-up-coral-soft);
 		color: var(--cs-power-up-coral);
-
-		svg {
-			inline-size: 22px;
-			block-size: 22px;
-		}
 	}
 }
 
@@ -678,11 +672,6 @@
 	&--code {
 		background: var(--cs-power-up-coral-soft);
 		color: var(--cs-power-up-coral);
-
-		svg {
-			inline-size: 22px;
-			block-size: 22px;
-		}
 	}
 
 	&--css {

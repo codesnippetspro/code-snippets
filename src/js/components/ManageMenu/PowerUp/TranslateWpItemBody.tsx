@@ -1,6 +1,7 @@
 import { Spinner } from '@wordpress/components'
 import { __, sprintf } from '@wordpress/i18n'
 import React, { useState } from 'react'
+import { ExternalLinkIcon } from '../../common/icons/ExternalLinkIcon'
 import { usePowerUpAPI } from '../../../hooks/usePowerUpAPI'
 import { type PreviewLanguage, useTranslationPreview } from '../../../hooks/useTranslationPreview'
 import { unpackErrorResponse } from '../../../utils/errors'
@@ -153,7 +154,7 @@ const TranslateWpSetup: React.FC<TranslateWpItemBodyProps> = ({ state, data, but
 			{button &&
 				<ExternalLink className="cs-twp__button cs-twp__secondary" url={button.url}>
 					{button.label}
-					<span className="dashicons dashicons-external" aria-hidden="true" />
+					<ExternalLinkIcon aria-hidden="true" />
 				</ExternalLink>}
 
 			{'active' !== state && canAct && !isInstalled &&

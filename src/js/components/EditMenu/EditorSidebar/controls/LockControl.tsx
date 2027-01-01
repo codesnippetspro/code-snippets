@@ -1,6 +1,8 @@
 import React from 'react'
 import classnames from 'classnames'
 import { __ } from '@wordpress/i18n'
+import { LockIcon } from '../../../common/icons/LockIcon'
+import { UnlockIcon } from '../../../common/icons/UnlockIcon'
 import { useSnippetsAPI } from '../../../../hooks/useSnippetsAPI'
 import { TooltipButton } from '../../../common/TooltipButton'
 import { useSnippetForm } from '../../SnippetForm/WithSnippetFormContext'
@@ -39,8 +41,8 @@ export const LockControl: React.FC = () => {
 					: __('Mark this snippet as read-only to prevent accidental changes or deletion.', 'code-snippets')}
 			>
 				{snippet.locked
-					? <span className="dashicons dashicons-unlock" aria-hidden="true" />
-					: <span className="dashicons dashicons-lock" aria-hidden="true" />}
+					? <UnlockIcon style={{ flex: 'none' }} aria-hidden="true" />
+					: <LockIcon style={{ flex: 'none' }} aria-hidden="true" />}
 				{snippet.locked ? __('Unlock', 'code-snippets') : __('Lock', 'code-snippets')}
 			</TooltipButton>
 		</div>

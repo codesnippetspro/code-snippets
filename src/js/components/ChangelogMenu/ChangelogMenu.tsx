@@ -1,5 +1,7 @@
 import { __, _x, sprintf } from '@wordpress/i18n'
 import React, { useEffect } from 'react'
+import { AwardIcon } from '../common/icons/AwardIcon'
+import { ChevronDownIcon } from '../common/icons/ChevronDownIcon'
 import { revealLocationHash } from '../../utils/urls'
 import { ScreenMetaSlot } from '../common/ScreenMetaSlot'
 import { Toolbar } from '../common/Toolbar'
@@ -68,7 +70,13 @@ const formatEntry = (entry: string): ReactNode[] => {
 	return [
 		...formatInline(entry.slice(0, credit.index), 'before'),
 		<span key="credit" className="code-snippets-changelog-credit">
-			<span className="dashicons dashicons-awards" aria-hidden="true"></span>
+			<AwardIcon
+				width="16"
+				height="16"
+				color="var(--cs-color-warning)"
+				style={{ verticalAlign: -3, marginInline: '2px 3px' }}
+				aria-hidden="true"
+			/>
 			{before}<strong>{name}</strong>{after}
 		</span>,
 		...formatInline(entry.slice(credit.index + credit[0].length), 'after')
@@ -135,7 +143,11 @@ const ChangelogVersion: React.FC<ChangelogVersionProps> = ({ version, date, entr
 						.join(' · ')}
 				</span>
 				<span className="code-snippets-changelog-date">{date}</span>
-				<span className="code-snippets-changelog-chevron dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
+				<ChevronDownIcon
+					color="var(--cs-color-text-muted)"
+					style={{ transform: 'var(--cs-chevron-transform)', transition: 'var(--cs-chevron-transition)' }}
+					aria-hidden="true"
+				/>
 			</summary>
 			{sections.map(section => <ChangelogSectionRows key={section.title} section={section} />)}
 		</details>

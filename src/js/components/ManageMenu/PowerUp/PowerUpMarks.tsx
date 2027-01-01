@@ -29,9 +29,9 @@ const getMarks = (item: PowerUpItem, isTrigger: boolean): Mark[] => {
 	switch (item.id) {
 		case 'ai':
 			return [
-				{ key: 'claude', element: <ClaudeLogo /> },
-				{ key: 'yolo', element: <YoloLogo /> },
-				{ key: 'chatgpt', element: <ChatGptLogo /> }
+				{ key: 'claude', element: <ClaudeLogo width="16" height="16" /> },
+				{ key: 'yolo', element: <YoloLogo width="16" height="16" /> },
+				{ key: 'chatgpt', element: <ChatGptLogo width="16" height="16" /> }
 			]
 
 		case 'pro':

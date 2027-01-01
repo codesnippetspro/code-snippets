@@ -75,9 +75,6 @@ test.describe('locked-state badge contrast', () => {
 		/\.inverted-badges \.badge \{\s*color:\s*(?<text>#[0-9a-fA-F]{3,8});\s*background-color:\s*(?<background>#[0-9a-fA-F]{3,8});/
 			.exec(badgesScss)?.groups
 
-	const lockedIcon = /\.inverted-badges \.badge \{[\s\S]*?\.dashicons \{\s*color:\s*(?<icon>#[0-9a-fA-F]{3,8});/
-		.exec(badgesScss)?.groups
-
 	test('locked badge text meets WCAG AA for normal text', () => {
 		if (!lockedRule) {
 			throw new Error('could not resolve .inverted-badges .badge colors in _badges.scss')
@@ -85,10 +82,25 @@ test.describe('locked-state badge contrast', () => {
 		expect(contrastRatio(lockedRule.background, lockedRule.text)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT)
 	})
 
-	test('locked badge icon meets WCAG AA for graphical objects', () => {
-		if (!lockedRule || !lockedIcon) {
-			throw new Error('could not resolve .inverted-badges .badge dashicons color in _badges.scss')
+	test('locked badge icon inherits the text color and meets WCAG AA for graphical objects', () => {
+		if (!lockedRule) {
+			throw new Error('could not resolve .inverted-badges .badge colors in _badges.scss')
 		}
-		expect(contrastRatio(lockedRule.background, lockedIcon.icon)).toBeGreaterThanOrEqual(AA_GRAPHICAL)
+		const common = join(__dirname, '..', '..', 'src', 'js', 'components', 'common')
+		const badge = readFileSync(join(common, 'Badge.tsx'), 'utf8')
+		const icons = [...badge.matchAll(/<(?<name>\w+Icon)\b(?<props>[^>]*)\/>/g)]
+		expect(icons.length).toBeGreaterThan(0)
+
+		for (const { groups } of icons) {
+			if (!groups) {
+				throw new Error('could not resolve badge icon props')
+			}
+			const { name, props } = groups
+			expect(props).not.toMatch(/\b(?:color|stroke|style)=/)
+			const svg = readFileSync(join(common, 'icons', `${name}.tsx`), 'utf8')
+			expect(svg).toContain('stroke="currentColor"')
+		}
+
+		expect(contrastRatio(lockedRule.background, lockedRule.text)).toBeGreaterThanOrEqual(AA_GRAPHICAL)
 	})
 })

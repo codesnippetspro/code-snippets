@@ -1,5 +1,7 @@
 import React from 'react'
 import { __ } from '@wordpress/i18n'
+import { ImportIcon } from '../../../common/icons/ImportIcon'
+import { UploadIcon } from '../../../common/icons/UploadIcon'
 import { useSnippetsAPI } from '../../../../hooks/useSnippetsAPI'
 import { getSnippetType } from '../../../../utils/snippets/snippets'
 import { useSnippetForm } from '../../SnippetForm/WithSnippetFormContext'
@@ -11,7 +13,7 @@ import type { Snippet } from '../../../../types/Snippet'
 interface ExportButtonProps {
 	name: string
 	label: string
-	icon: string
+	icon: React.ReactElement
 	title?: string
 	makeRequest: (snippet: Snippet) => Promise<SnippetsExport | string>
 }
@@ -31,7 +33,7 @@ const ExportButton: React.FC<ExportButtonProps> = ({ name, label, icon, title, m
 
 	return (
 		<Button name={name} onClick={handleClick} disabled={isWorking} title={title}>
-			<span className={`dashicons ${icon}`} aria-hidden="true" />
+			{icon}
 			{label}
 		</Button>
 	)
@@ -46,7 +48,7 @@ export const ExportButtons: React.FC = () => {
 			<ExportButton
 				name="export_snippet"
 				label={__('Export', 'code-snippets')}
-				icon="dashicons-upload"
+				icon={<UploadIcon style={{ flex: 'none' }} aria-hidden="true" />}
 				title={__('Download snippet as JSON', 'code-snippets')}
 				makeRequest={api.export}
 			/>
@@ -55,7 +57,7 @@ export const ExportButtons: React.FC = () => {
 				<ExportButton
 					name="export_snippet_code"
 					label={__('Download', 'code-snippets')}
-					icon="dashicons-download"
+					icon={<ImportIcon style={{ flex: 'none' }} aria-hidden="true" />}
 					makeRequest={api.exportCode}
 				/>)}
 		</div>

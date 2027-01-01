@@ -240,15 +240,7 @@
 		cursor: help;
 	}
 
-	.dashicons {
-		color: lightslategrey;
-	}
-
 	&.badge {
 		display: inline-flex;
-
-		.dashicons {
-			color: inherit;
-		}
 	}
 }

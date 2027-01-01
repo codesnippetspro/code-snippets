@@ -259,7 +259,7 @@ export const KebabMenu: React.FC<KebabMenuProps> = ({ label, icon, className, ch
 				aria-controls={menuId}
 				onClick={() => setIsOpen(open => !open)}
 			>
-				{icon ?? <KebabIcon aria-hidden="true" />}
+				{icon ?? <KebabIcon display="block" aria-hidden="true" />}
 			</button>
 
 			{isOpen

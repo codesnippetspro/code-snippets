@@ -3,6 +3,7 @@ import { createInterpolateElement } from '@wordpress/element'
 import { __ } from '@wordpress/i18n'
 import React, { useState } from 'react'
 import { shouldShowUpsell } from '../../utils/screen'
+import { CloseIcon } from './icons/CloseIcon'
 import { Button } from './Button'
 
 export const UpsellBanner = () => {
@@ -36,7 +37,7 @@ export const UpsellBanner = () => {
 			</ExternalLink>
 
 			<Button small link onClick={() => setIsDismissed(true)} aria-label={__('Dismiss upsell banner', 'code-snippets')}>
-				<span className="dashicons dashicons-no-alt" aria-hidden="true"></span>
+				<CloseIcon aria-hidden="true" />
 			</Button>
 		</div>
 }

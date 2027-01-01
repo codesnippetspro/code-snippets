@@ -468,11 +468,6 @@
 	border-radius: 10px;
 	background: var(--cs-yolo-surface);
 	color: #000;
-
-	svg {
-		inline-size: 24px;
-		block-size: 24px;
-	}
 }
 
 .cs-connect-ai-app-steps {
@@ -527,10 +522,6 @@
 	font-weight: 700;
 	color: var(--cs-yolo-ink);
 	text-decoration: underline;
-
-	svg {
-		display: none;
-	}
 }
 
 .cs-connect-ai-inline-notice {
@@ -850,12 +841,6 @@
 	border-inline-start: 1px solid rgb(255 255 255 / 25%);
 	border-start-end-radius: 999px;
 	border-end-end-radius: 999px;
-
-	.dashicons {
-		inline-size: 16px;
-		block-size: 16px;
-		font-size: 16px;
-	}
 }
 
 .cs-connect-ai-open,

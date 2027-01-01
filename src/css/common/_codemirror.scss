@@ -46,13 +46,19 @@
 }
 
 [class*='CodeMirror-lint-marker']::before {
-	font: normal 18px/1 dashicons;
+	inline-size: 18px;
+	block-size: 18px;
+	display: inline-block;
+	background-color: currentcolor;
 	position: relative;
 	inset-block-start: -2px;
 }
 
 [class*='CodeMirror-lint-message']::before {
-	font: normal 16px/1 dashicons;
+	inline-size: 16px;
+	block-size: 16px;
+	display: inline-block;
+	background-color: currentcolor;
 	position: absolute;
 	inset-inline-start: 16px;
 }
@@ -72,7 +78,8 @@
 }
 
 .CodeMirror-lint-marker-warning::before, .CodeMirror-lint-message-warning::before {
-	content: '\f534';
+	content: '';
+	mask: url('../assets/warning.svg') center / contain no-repeat;
 	color: #f6a306;
 }
 
@@ -82,7 +89,8 @@
 }
 
 .CodeMirror-lint-marker-error::before, .CodeMirror-lint-message-error::before {
-	content: '\f153';
+	content: '';
+	mask: url('../assets/error.svg') center / contain no-repeat;
 	color: #dc3232;
 }
 

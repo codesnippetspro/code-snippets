@@ -52,7 +52,7 @@ export const AiAgentStage: React.FC<DemoStageProps> = ({ ran }) => {
 
 			{('reply' === phase || 'plan' === phase) &&
 				<div className="cs-pro-demo__bubble cs-pro-demo__bubble--agent">
-					<span className="cs-pro-demo__agent" aria-hidden="true"><AiAgentIcon /></span>
+					<span className="cs-pro-demo__agent" aria-hidden="true"><AiAgentIcon width="16" height="16" /></span>
 					<div>
 						<strong>{DEMO_PLAN.title}</strong>
 						<p>{__('Two snippets keep the markup and the styling apart, so you can restyle the banner later.', 'code-snippets')}</p>
