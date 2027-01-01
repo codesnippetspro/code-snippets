@@ -21,7 +21,7 @@
 		align-items: center;
 		gap: 8px;
 		inline-size: 100%;
-		min-block-size: 48px;
+		min-block-size: var(--cs-control-height);
 		border-color: var(--cs-color-accent);
 		background: transparent;
 		padding: 6px 12px;
@@ -135,5 +135,5 @@
 // not affect the cascade.
 // stylelint-disable-next-line no-descending-specificity
 .snippet-editor-sidebar .code-snippets-select.code-snippets-select-location > div:first-of-type {
-	min-block-size: 48px;
+	min-block-size: var(--cs-control-height);
 }
