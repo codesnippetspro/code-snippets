@@ -53,7 +53,15 @@
 
 .snippet-editor-sidebar {
 	.button-large {
-		block-size: 48px;
+		block-size: var(--cs-control-height);
+	}
+
+	p.submit {
+		display: flex;
+		flex-flow: column;
+		gap: 8px;
+		margin-block-start: 16px;
+		padding-block-start: 0;
 	}
 
 	.box {
@@ -68,8 +76,8 @@
 
 		> * {
 			box-sizing: border-box;
-			padding: 24px;
-			border-block-end: 1px solid var(--cs-color-border);
+			padding: 16px;
+			border-block-end: 1px solid var(--cs-color-border-subtle);
 		}
 
 		> :last-child {
@@ -96,35 +104,30 @@
 		font-weight: 600;
 	}
 
-	.activation-switch-container {
-		label,
-		.status-text {
-			font-size: 16px;
-			line-height: 24px;
-		}
+	.status-text {
+		font-size: 12px;
+		line-height: 20px;
+	}
+
+	.activation-switch-container label,
+	.snippet-editor-sidebar-settings label,
+	.conditions-editor-header strong,
+	.snippet-preview-demo__heading {
+		font-size: 14px;
+		line-height: 20px;
 	}
 
 	.snippet-editor-sidebar-settings {
 		display: flex;
 		flex-flow: column;
-		gap: 24px;
+		gap: 16px;
 
 		.conditions-editor-open {
-			gap: 16px;
+			gap: 4px;
 
 			.conditions-editor-header {
 				margin-block-end: 0;
-
-				strong {
-					font-size: 16px;
-					line-height: 24px;
-				}
 			}
-		}
-
-		label {
-			font-size: 16px;
-			line-height: 24px;
 		}
 
 		.code-snippets-select-location {
@@ -134,7 +137,7 @@
 
 	// Named apart from the Pro preview controls, which take this place in the sidebar there.
 	.snippet-preview-demo {
-		gap: 12px;
+		gap: 8px;
 
 		.snippet-preview-demo__header {
 			display: flex;
@@ -144,8 +147,6 @@
 
 		.snippet-preview-demo__heading {
 			margin: 0;
-			font-size: 16px;
-			line-height: 24px;
 			font-weight: 600;
 		}
 
@@ -160,7 +161,7 @@
 			justify-content: center;
 			gap: 6px;
 			inline-size: 100%;
-			min-block-size: 48px;
+			min-block-size: var(--cs-control-height);
 			border-color: var(--cs-color-accent);
 			background: transparent;
 
@@ -175,7 +176,7 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		align-items: stretch;
-		gap: 12px;
+		gap: 8px;
 
 		.snippet-export-buttons {
 			display: contents;
@@ -192,8 +193,8 @@
 		}
 
 		.button {
-			block-size: 48px;
-			min-block-size: 48px;
+			block-size: var(--cs-control-height);
+			min-block-size: var(--cs-control-height);
 			inline-size: 100%;
 			min-inline-size: 0;
 			padding: 0 12px;
@@ -264,14 +265,6 @@
 	.generate-button {
 		margin-inline-start: auto;
 	}
-}
-
-p.submit {
-	display: flex;
-	flex-flow: column;
-	gap: 8px;
-	margin-block-start: 17px;
-	padding-block-start: 0;
 }
 
 .shortcode-tag-wrapper {
