@@ -612,9 +612,11 @@ class Snippet_Files {
 						'condition_id' => intval( $snippet['condition_id'] ?? 0 ),
 					];
 				}
-
-				self::sort_active_snippets( $active_snippets, $db );
 			}
+		}
+
+		if ( $active_snippets ) {
+			self::sort_active_snippets( $active_snippets, $db );
 		}
 
 		return $active_snippets;

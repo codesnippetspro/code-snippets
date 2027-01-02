@@ -178,4 +178,46 @@ class Snippet_Files_Test extends UnitTestCase {
 
 		$this->assertSame( 0, $snippets[999]['condition_id'] );
 	}
+
+	/**
+	 * Active snippets loaded from flat files run in priority order on single sites, with ID as tie-breaker.
+	 *
+	 * @return void
+	 */
+	public function test_flat_files_sort_active_snippets_by_priority_on_single_site(): void {
+		wp_mkdir_p( $this->php_dir() );
+
+		( new Flat_File_Config_Repository( new WP_Filesystem_Adapter() ) )->save(
+			$this->php_dir(),
+			[
+				10 => [
+					'id'       => 10,
+					'code'     => '/* late */',
+					'scope'    => 'global',
+					'active'   => true,
+					'priority' => 20,
+				],
+				20 => [
+					'id'       => 20,
+					'code'     => '/* early */',
+					'scope'    => 'global',
+					'active'   => true,
+					'priority' => 1,
+				],
+				30 => [
+					'id'       => 30,
+					'code'     => '/* tie-after-20 */',
+					'scope'    => 'global',
+					'active'   => true,
+					'priority' => 1,
+				],
+			]
+		);
+
+		clean_active_snippets_cache( code_snippets()->db->table, [ 'global' ] );
+
+		$snippets = Snippet_Files::get_active_snippets_from_flat_files( [ 'global' ] );
+
+		$this->assertSame( [ 20, 30, 10 ], array_column( $snippets, 'id' ) );
+	}
 }
