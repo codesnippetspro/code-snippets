@@ -13,9 +13,9 @@ class WP_Filesystem_Adapter implements Filesystem_Adapter {
 	/**
 	 * Instance of WP_Filesystem
 	 *
-	 * @var WP_Filesystem_Base
+	 * @var WP_Filesystem_Base|null
 	 */
-	private $fs;
+	private ?WP_Filesystem_Base $fs = null;
 
 	/**
 	 * Constructor.
@@ -27,9 +27,16 @@ class WP_Filesystem_Adapter implements Filesystem_Adapter {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
 
-		WP_Filesystem();
+		$initialized = (bool) WP_Filesystem();
 		global $wp_filesystem;
-		$this->fs = $wp_filesystem;
+
+		if (
+			$initialized &&
+			$wp_filesystem instanceof WP_Filesystem_Base &&
+			( ! is_wp_error( $wp_filesystem->errors ) || ! $wp_filesystem->errors->has_errors() )
+		) {
+			$this->fs = $wp_filesystem;
+		}
 	}
 
 	/**
@@ -42,7 +49,7 @@ class WP_Filesystem_Adapter implements Filesystem_Adapter {
 	 * @return bool True on success, false on failure.
 	 */
 	public function put_contents( string $path, string $contents, $chmod ): bool {
-		return $this->fs->put_contents( $path, $contents, $chmod );
+		return null !== $this->fs && (bool) $this->fs->put_contents( $path, $contents, $chmod );
 	}
 
 	/**
@@ -53,7 +60,7 @@ class WP_Filesystem_Adapter implements Filesystem_Adapter {
 	 * @return bool Whether $path exists or not.
 	 */
 	public function exists( string $path ): bool {
-		return $this->fs->exists( $path );
+		return null !== $this->fs && (bool) $this->fs->exists( $path );
 	}
 
 	/**
@@ -68,7 +75,7 @@ class WP_Filesystem_Adapter implements Filesystem_Adapter {
 	 * @return bool True on success, false on failure.
 	 */
 	public function delete( string $file, bool $recursive = false, $type = false ): bool {
-		return $this->fs->delete( $file, $recursive, $type );
+		return null !== $this->fs && (bool) $this->fs->delete( $file, $recursive, $type );
 	}
 
 	/**
@@ -80,7 +87,7 @@ class WP_Filesystem_Adapter implements Filesystem_Adapter {
 	 * @return bool Whether $path is a directory.
 	 */
 	public function is_dir( string $path ): bool {
-		return $this->fs->is_dir( $path );
+		return null !== $this->fs && (bool) $this->fs->is_dir( $path );
 	}
 
 	/**
@@ -93,7 +100,7 @@ class WP_Filesystem_Adapter implements Filesystem_Adapter {
 	 * @return bool True on success, false on failure.
 	 */
 	public function mkdir( string $path, $chmod ): bool {
-		return $this->fs->mkdir( $path, $chmod );
+		return null !== $this->fs && (bool) $this->fs->mkdir( $path, $chmod );
 	}
 
 	/**
@@ -106,7 +113,7 @@ class WP_Filesystem_Adapter implements Filesystem_Adapter {
 	 * @return bool True on success, false on failure.
 	 */
 	public function rmdir( string $path, bool $recursive = false ): bool {
-		return $this->fs->rmdir( $path, $recursive );
+		return null !== $this->fs && (bool) $this->fs->rmdir( $path, $recursive );
 	}
 
 	/**
@@ -118,7 +125,7 @@ class WP_Filesystem_Adapter implements Filesystem_Adapter {
 	 * @return bool True on success, false on failure.
 	 */
 	public function chmod( string $path, $chmod ): bool {
-		return $this->fs->chmod( $path, $chmod );
+		return null !== $this->fs && (bool) $this->fs->chmod( $path, $chmod );
 	}
 
 	/**
@@ -129,6 +136,6 @@ class WP_Filesystem_Adapter implements Filesystem_Adapter {
 	 * @return bool Whether $path is writable.
 	 */
 	public function is_writable( string $path ): bool {
-		return $this->fs->is_writable( $path );
+		return null !== $this->fs && (bool) $this->fs->is_writable( $path );
 	}
 }
