@@ -1,5 +1,7 @@
+@use 'animations';
 @use 'checkbox';
 @use 'theme';
+@include animations.admin-keyframes;
 
 // Match the active subnavigation tile so it blends into the admin canvas.
 body.wp-admin {
@@ -192,5 +194,65 @@ body.wp-admin {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
+	}
+}
+
+.wrap:where(#manage-snippets-container, #import-container, #edit-snippet-container, .code-snippets-settings, #code-snippets-stats-container, #code-snippets-welcome-container, #code-snippets-changelog-container),
+.code-snippets-preview-modal,
+.code-snippets-modal,
+.code-snippets-feedback-modal {
+	.button,
+	.button-link,
+	.tablenav-pages a,
+	.row-actions a {
+		@include animations.feedback(background-color, border-color, color, box-shadow, opacity, scale);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		:is(.button-primary, .button-secondary):active:not(:disabled, .disabled, .button-link, .button-small, [aria-disabled="true"]) {
+			scale: 0.98;
+			transition-duration: var(--cs-duration-instant);
+		}
+	}
+
+	:is(input[type="text"], input[type="number"], input[type="search"], input[type="email"], textarea, select):not([class*="components-"], [id^="react-select-"], .CodeMirror *) {
+		@include animations.feedback(border-color, background-color, box-shadow, color, opacity);
+
+		&:enabled:hover:not(:focus, [readonly], .snippet-priority) {
+			border-color: var(--cs-color-text-muted);
+		}
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.code-snippets-notice,
+	.snippet-editor-sidebar .notice,
+	.code-snippets-feedback-success,
+	.import-result,
+	.selected-files-list > div {
+		animation: cs-fade-in var(--cs-duration-normal) var(--cs-ease-enter);
+	}
+}
+
+:is(#manage-snippets-container, #import-container) .wp-list-table tbody tr:not(.no-items) {
+	> :is(th, td) {
+		@include animations.feedback(background-color);
+	}
+
+	&:is(:hover, :focus-within) > :is(th, td) {
+		background-color: var(--cs-color-surface-info);
+	}
+
+	&:has(> .check-column input:checked) > :is(th, td) {
+		background-color: var(--cs-color-accent-subtle);
+	}
+}
+
+// ConfirmDialog uses the stock WordPress modal without a plugin-specific frame class.
+:is(.code-snippets-modal, .code-snippets-preview-modal, .code-snippets-upsell-dialog, .code-snippets-feedback-modal),
+body:has(#manage-snippets-container, #edit-snippet-container) .components-modal__frame:has(.components-button.is-tertiary + .components-button.is-primary) {
+	.components-modal__header > button.has-icon:last-child {
+		@include theme.close-highlight;
+		@include animations.icon-motion(rotate, 90deg);
 	}
 }

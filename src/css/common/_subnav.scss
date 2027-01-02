@@ -1,3 +1,4 @@
+@use 'animations';
 @use 'theme';
 
 // Secondary navigation (snippet types, settings sections, import tabs): a
@@ -24,7 +25,7 @@
 		content: '';
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 150ms ease;
+		transition: opacity var(--cs-duration-fast) var(--cs-ease-standard);
 	}
 
 	&::before {
@@ -113,7 +114,7 @@
 		border: 0;
 		border-radius: 0;
 		background: transparent;
-		transition: color 120ms ease-out, box-shadow 120ms ease-out;
+		transition: color var(--cs-duration-fast) var(--cs-ease-standard), box-shadow var(--cs-duration-fast) var(--cs-ease-standard);
 
 		&.pro-locked-type {
 			color: var(--cs-color-text-muted);
@@ -156,6 +157,8 @@
 	gap: 4px;
 
 	.snippet-view-toggle-option {
+		@include animations.feedback(color, background-color, border-color);
+
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -169,6 +172,30 @@
 		border: none;
 		border-radius: 5px;
 		cursor: pointer;
+
+		&:has(> svg > path) {
+			--cs-pulse-scale: 1.15 1;
+
+			@include animations.icon(cs-pulse, var(--cs-duration-slow));
+		}
+
+		svg rect {
+			--cs-spread-offset: -1px -1px;
+
+			&:nth-of-type(2) {
+				--cs-spread-offset: 1px -1px;
+			}
+
+			&:nth-of-type(3) {
+				--cs-spread-offset: -1px 1px;
+			}
+
+			&:nth-of-type(4) {
+				--cs-spread-offset: 1px 1px;
+			}
+		}
+
+		@include animations.icon(cs-spread, var(--cs-duration-slow), $target: "> svg > rect");
 
 		&:hover,
 		&:focus {
@@ -200,6 +227,8 @@
 
 // Item count shown after a subnav tab's label, using the label colour at reduced opacity.
 .snippet-type-nav .subnav-count {
+	@include animations.feedback(color, background-color, border-color);
+
 	font-size: inherit;
 	font-weight: inherit;
 	font-variant-numeric: tabular-nums;

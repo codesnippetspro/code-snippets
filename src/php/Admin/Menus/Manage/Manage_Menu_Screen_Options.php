@@ -14,7 +14,7 @@ class Manage_Menu_Screen_Options {
 	 * Register hooks this class.
 	 */
 	public function __construct() {
-		add_action( 'wp_loaded', [ $this, 'save_truncation_preference' ] );
+		add_action( 'wp_loaded', [ $this, 'save_table_preferences' ] );
 		add_filter( 'set-screen-option', [ $this, 'save_per_page_option' ], 10, 3 );
 	}
 
@@ -33,11 +33,12 @@ class Manage_Menu_Screen_Options {
 			return;
 		}
 
-		if ( $screen && ! $this->is_cloud_community_view() ) {
+		if ( $screen && $this->is_manage_table_view() ) {
 			add_filter( "manage_{$screen->id}_columns", [ $this, 'get_columns' ] );
 			add_filter( 'default_hidden_columns', [ $this, 'get_default_hidden_columns' ], 10, 2 );
-			add_filter( 'screen_settings', [ $this, 'render' ] );
 		}
+
+		add_filter( 'screen_settings', [ $this, 'render' ] );
 
 		add_screen_option(
 			'per_page',
@@ -189,6 +190,21 @@ class Manage_Menu_Screen_Options {
 	}
 
 	/**
+	 * Community Cloud shares the Local Snippets screen ID, so WordPress's
+	 * built-in hidden column option cannot distinguish the two tables.
+	 *
+	 * @return string[]
+	 */
+	private function get_cloud_columns(): array {
+		return [
+			'type'    => __( 'Type', 'code-snippets' ),
+			'status'  => __( 'Status', 'code-snippets' ),
+			'desc'    => __( 'Description', 'code-snippets' ),
+			'actions' => __( 'Actions', 'code-snippets' ),
+		];
+	}
+
+	/**
 	 * Render the manage table controls.
 	 *
 	 * Anything may filter `screen_settings` before this runs, and a callback
@@ -206,11 +222,26 @@ class Manage_Menu_Screen_Options {
 	public function render( $screen_settings ): string {
 		$screen_settings = is_string( $screen_settings ) ? $screen_settings : '';
 
+		ob_start();
+
 		if ( $this->is_cloud_community_view() ) {
-			return $screen_settings;
+			$hidden = (array) get_user_option( 'snippets_cloud_hidden_columns' );
+			?>
+			<fieldset class="metabox-prefs">
+				<legend><?php esc_html_e( 'Columns', 'code-snippets' ); ?></legend>
+				<?php foreach ( $this->get_cloud_columns() as $key => $label ) : ?>
+					<label>
+						<input type="checkbox" id="cloud-<?php echo esc_attr( $key ); ?>-hide"
+							name="snippets_cloud_columns[]" value="<?php echo esc_attr( $key ); ?>"
+							<?php checked( ! in_array( $key, $hidden, true ) ); ?> />
+						<?php echo esc_html( $label ); ?>
+					</label>
+				<?php endforeach; ?>
+			</fieldset>
+			<?php
+			return $screen_settings . ob_get_clean();
 		}
 
-		ob_start();
 		?>
 		<fieldset class="metabox-prefs table-options-prefs">
 			<legend><?php esc_html_e( 'Table Options', 'code-snippets' ); ?></legend>
@@ -233,11 +264,11 @@ class Manage_Menu_Screen_Options {
 	}
 
 	/**
-	 * Persist the row truncation preference.
+	 * Persist the current table preferences.
 	 *
 	 * @return void
 	 */
-	public function save_truncation_preference(): void {
+	public function save_table_preferences(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified below before persisting the option.
 		if ( empty( $_POST['wp_screen_options'] ) || ! is_array( $_POST['wp_screen_options'] ) ) {
 			return;
@@ -250,14 +281,21 @@ class Manage_Menu_Screen_Options {
 			return;
 		}
 
-		if ( $this->is_cloud_community_view() ) {
-			return;
-		}
-
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified here before persisting the option.
 		$nonce = isset( $_POST['screenoptionnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['screenoptionnonce'] ) ) : '';
 
 		if ( ! wp_verify_nonce( $nonce, 'screen-options-nonce' ) ) {
+			return;
+		}
+
+		if ( $this->is_cloud_community_view() ) {
+			$visible = isset( $_POST['snippets_cloud_columns'] ) ? array_map( 'sanitize_key', wp_unslash( (array) $_POST['snippets_cloud_columns'] ) ) : [];
+			$hidden  = array_diff( array_keys( $this->get_cloud_columns() ), $visible );
+			update_user_option( get_current_user_id(), 'snippets_cloud_hidden_columns', array_values( $hidden ) );
+			return;
+		}
+
+		if ( ! $this->is_manage_table_view() ) {
 			return;
 		}
 

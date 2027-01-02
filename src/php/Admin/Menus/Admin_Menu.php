@@ -184,6 +184,26 @@ abstract class Admin_Menu {
 	}
 
 	/**
+	 * Register native Screen Options for independently visible page sections.
+	 *
+	 * @param string[] $columns Labels keyed by section identifier.
+	 *
+	 * @return void
+	 */
+	protected function register_section_columns( array $columns ) {
+		$screen = get_current_screen();
+
+		if ( $screen && $columns ) {
+			add_filter(
+				"manage_{$screen->id}_columns",
+				static function ( $existing ) use ( $columns ) {
+					return array_merge( $existing, $columns );
+				}
+			);
+		}
+	}
+
+	/**
 	 * Enqueue scripts and stylesheets for the admin page, if necessary
 	 */
 	abstract public function enqueue_assets();

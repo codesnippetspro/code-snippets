@@ -1,3 +1,5 @@
+@use 'animations';
+@use 'theme';
 @use 'kebab-menu';
 @use 'promo-banner';
 @use 'tooltips';
@@ -39,6 +41,14 @@
 	box-sizing: border-box;
 	padding-inline: 20px;
 	border-block-end: 1px solid var(--cs-color-border-subtle);
+
+	.toolbar-icon-link[target="_blank"] {
+		@include animations.icon(cs-tilt-forward);
+	}
+
+	.toolbar-icon-link[href*="page=snippets-settings"] {
+		@include animations.icon(cs-tilt-forward);
+	}
 
 	.toolbar-brand,
 	.toolbar-actions {
@@ -125,7 +135,9 @@
 	font-size: 13px;
 	font-weight: 600;
 	cursor: pointer;
-	transition: background-color 120ms ease-out;
+	transition: background-color var(--cs-duration-fast) var(--cs-ease-standard);
+
+	@include animations.icon-motion(rotate, 45deg, var(--cs-duration-slow));
 
 	&:hover,
 	&:focus-visible {
@@ -160,7 +172,7 @@
 	color: var(--cs-color-text-secondary);
 	font-size: var(--cs-nav-font-size);
 	font-weight: var(--cs-nav-font-weight);
-	transition: color 120ms ease-out, box-shadow 120ms ease-out;
+	transition: none;
 
 	&:hover,
 	&:focus {
@@ -227,6 +239,11 @@
 		cursor: pointer;
 
 		@include toolbar-nav-link;
+
+		// SubpageItem sets the icon color transition inline.
+		> svg {
+			transition: none !important;
+		}
 	}
 
 	// Narrow widths: centre each item's label directly beneath its icon and
@@ -359,7 +376,7 @@
 	border-radius: var(--cs-control-radius);
 	color: var(--cs-color-text-muted);
 	cursor: pointer;
-	transition: background-color 120ms ease-out, color 120ms ease-out;
+	transition: background-color var(--cs-duration-fast) var(--cs-ease-standard), color var(--cs-duration-fast) var(--cs-ease-standard);
 
 	&:hover,
 	&:focus {
@@ -556,4 +573,36 @@
 	.code-snippets-toolbar {
 		inset-block-start: 46px;
 	}
+}
+
+.code-snippets-promo-banner-dismiss,
+.wp-core-ui .code-snippets-upsell-banner > .button.button-link,
+.universal-search-collapse {
+	@include theme.close-highlight;
+	@include animations.icon-motion(rotate, 90deg);
+}
+
+.toolbar-icon-menu .kebab-menu-item[href*="page=code-snippets-stats"] {
+	> svg {
+		// The chart baseline sits at y=20 in a 24-unit viewBox.
+		transform-origin: center calc(100% * 20 / 24);
+	}
+
+	@include animations.icon(cs-grow-up);
+}
+
+.toolbar-icon-menu .kebab-menu-item[href*="page=code-snippets-welcome"] {
+	@include animations.icon(cs-rock);
+}
+
+.toolbar-icon-menu .kebab-menu-item[href*="page=import-code-snippets"] {
+	@include animations.icon(cs-bounce-down);
+}
+
+.toolbar-icon-menu .kebab-menu-item[href*="page=code-snippets-changelog"] {
+	@include animations.icon(cs-rewind);
+}
+
+.toolbar-icon-menu .kebab-menu-item[target="_blank"] {
+	@include animations.icon(cs-puff, var(--cs-duration-medium), $target: "> svg:first-child");
 }

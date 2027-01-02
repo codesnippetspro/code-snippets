@@ -1,0 +1,258 @@
+@mixin feedback($properties...) {
+	transition-property: $properties;
+	transition-duration: var(--cs-duration-fast);
+	transition-timing-function: var(--cs-ease-standard);
+}
+
+@mixin icon-interaction($focus: ":focus-visible") {
+	@media (prefers-reduced-motion: no-preference) {
+		&:not(:disabled, .disabled, [aria-disabled="true"]) {
+			&#{$focus} {
+				@content;
+			}
+
+			@media (hover: hover) {
+				&:hover {
+					@content;
+				}
+			}
+		}
+	}
+}
+
+@mixin icon-motion($property, $value, $duration: var(--cs-duration-normal), $focus: ":focus-visible") {
+	@media (prefers-reduced-motion: no-preference) {
+		&:not(:disabled, .disabled, [aria-disabled="true"]) > svg {
+			transition: $property $duration var(--cs-ease-standard);
+		}
+	}
+
+	@if $property == rotate {
+		$value: calc($value * var(--cs-direction-multiplier));
+	}
+
+	@include icon-interaction($focus) {
+		> svg {
+			#{$property}: $value;
+		}
+	}
+}
+
+@mixin icon($name, $duration: var(--cs-duration-emphasis), $easing: ease-in-out, $target: "> svg", $focus: ":focus-visible") {
+	@include icon-interaction($focus) {
+		#{$target} {
+			animation: $name $duration $easing;
+		}
+	}
+}
+
+// Each bundle includes only the keyframe groups its controls use.
+@mixin admin-keyframes {
+	@keyframes cs-tilt-forward {
+		40% {
+			rotate: calc(var(--cs-tilt-angle, 20deg) * var(--cs-direction-multiplier));
+		}
+
+		75% {
+			rotate: calc(-4deg * var(--cs-direction-multiplier));
+		}
+	}
+
+	@keyframes cs-grow-up {
+		30% {
+			scale: 1 0.7;
+		}
+
+		70% {
+			scale: 1 1.12;
+		}
+	}
+
+	@keyframes cs-puff {
+		35% {
+			scale: 1.15;
+		}
+
+		70% {
+			scale: 0.95;
+		}
+	}
+
+	@keyframes cs-pulse {
+		50% {
+			scale: var(--cs-pulse-scale, 1.1);
+		}
+	}
+
+	@keyframes cs-fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes cs-slide-fade-in {
+		from {
+			opacity: 0;
+			translate: 0 var(--cs-menu-offset);
+		}
+	}
+
+	@keyframes cs-rock {
+		20% {
+			rotate: calc(-14deg * var(--cs-direction-multiplier));
+		}
+
+		40% {
+			rotate: calc(8deg * var(--cs-direction-multiplier));
+		}
+
+		60% {
+			rotate: calc(-8deg * var(--cs-direction-multiplier));
+		}
+
+		80% {
+			rotate: calc(4deg * var(--cs-direction-multiplier));
+		}
+	}
+
+	@keyframes cs-bounce-down {
+		40% {
+			translate: 0 3px;
+		}
+
+		75% {
+			translate: 0 -1px;
+		}
+	}
+
+	@keyframes cs-rewind {
+		40% {
+			rotate: calc(-35deg * var(--cs-direction-multiplier));
+		}
+
+		75% {
+			rotate: calc(5deg * var(--cs-direction-multiplier));
+		}
+	}
+}
+
+@mixin button-keyframes {
+	@keyframes cs-bounce-up {
+		40% {
+			translate: 0 -3px;
+		}
+
+		75% {
+			translate: 0 1px;
+		}
+	}
+
+	@keyframes cs-shake-horizontal {
+		25% {
+			translate: calc(-2px * var(--cs-direction-multiplier)) 0;
+		}
+
+		50% {
+			translate: calc(2px * var(--cs-direction-multiplier)) 0;
+		}
+
+		75% {
+			translate: calc(-1px * var(--cs-direction-multiplier)) 0;
+		}
+	}
+
+	@keyframes cs-blink {
+		45% {
+			scale: 1 0.1;
+		}
+	}
+}
+
+@mixin editor-keyframes {
+	@keyframes cs-wiggle {
+		25%,
+		75% {
+			rotate: calc(-8deg * var(--cs-direction-multiplier));
+		}
+
+		50% {
+			rotate: calc(8deg * var(--cs-direction-multiplier));
+		}
+	}
+}
+
+@mixin manage-keyframes {
+	@keyframes cs-spread {
+		50% {
+			// Each offset points outward from a fixed corner of the SVG in both directions.
+			translate: var(--cs-spread-offset);
+		}
+	}
+
+	@keyframes cs-lift-tilt {
+		40% {
+			translate: 0 -2px;
+			rotate: calc(-8deg * var(--cs-direction-multiplier));
+		}
+
+		75% {
+			rotate: calc(3deg * var(--cs-direction-multiplier));
+		}
+	}
+
+	@keyframes cs-rotate-back {
+		40% {
+			rotate: calc(-25deg * var(--cs-direction-multiplier));
+		}
+
+		75% {
+			rotate: calc(5deg * var(--cs-direction-multiplier));
+		}
+	}
+
+	@keyframes cs-wave {
+		25% {
+			rotate: calc(9deg * var(--cs-direction-multiplier));
+		}
+
+		55% {
+			rotate: calc(-6deg * var(--cs-direction-multiplier));
+		}
+
+		80% {
+			rotate: calc(3deg * var(--cs-direction-multiplier));
+		}
+	}
+
+	@keyframes cs-strike-diagonal {
+		30% {
+			translate: calc(2px * var(--cs-direction-multiplier)) -3px;
+		}
+
+		65% {
+			translate: calc(-2px * var(--cs-direction-multiplier)) 3px;
+		}
+	}
+}
+
+@mixin stats-keyframes {
+	@keyframes cs-tilt-back {
+		35% {
+			rotate: calc(-18deg * var(--cs-direction-multiplier));
+		}
+
+		70% {
+			rotate: calc(8deg * var(--cs-direction-multiplier));
+		}
+	}
+
+	@keyframes cs-nudge-horizontal {
+		35% {
+			translate: calc(2px * var(--cs-direction-multiplier)) 0;
+		}
+
+		70% {
+			translate: calc(-1px * var(--cs-direction-multiplier)) 0;
+		}
+	}
+}

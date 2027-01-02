@@ -1,3 +1,4 @@
+@use 'common/animations';
 @use 'common/theme';
 
 .code-snippets-feedback-launcher {
@@ -318,5 +319,17 @@
 		&:hover {
 			transform: none;
 		}
+	}
+}
+
+.code-snippets-feedback-modal {
+	.components-modal__header button,
+	.components-button,
+	.code-snippets-feedback-disclosure summary {
+		@include animations.feedback(background-color, color, border-color);
+	}
+
+	.code-snippets-feedback-disclosure summary:is(:hover, :focus-visible) {
+		color: var(--cs-color-accent-hover);
 	}
 }

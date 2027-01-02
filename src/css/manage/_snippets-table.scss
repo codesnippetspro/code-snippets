@@ -1,3 +1,4 @@
+@use '../common/animations';
 @use '../common/badges';
 @use '../common/list-table';
 @use '../common/theme';
@@ -90,6 +91,19 @@
 }
 
 .snippets-card-grid {
+	// The card menu groups Clone and Export before Priority, or Restore and Delete after it in Trash.
+	li:has(+ li + .kebab-menu-priority) > .kebab-menu-item {
+		@include animations.icon(cs-lift-tilt);
+	}
+
+	li:has(+ .kebab-menu-priority) > .kebab-menu-item {
+		@include animations.icon(cs-bounce-up);
+	}
+
+	.kebab-menu-priority + li > .kebab-menu-item:not(.kebab-menu-item-destructive) {
+		@include animations.icon(cs-rotate-back);
+	}
+
 	// Three equal-height cards per row; descriptions are clamped so height
 	// stays uniform regardless of text length. The compound selector wins
 	// over the base .code-snippets-cards auto-fill column rule, which is
@@ -118,11 +132,7 @@
 	// in-progress selection is never hidden.
 	.snippet-card-select {
 		opacity: 0;
-		transition: opacity 0.15s ease;
-
-		@media (prefers-reduced-motion: reduce) {
-			transition-duration: 0.01s;
-		}
+		transition: opacity var(--cs-duration-fast) var(--cs-ease-standard);
 	}
 
 	.snippet-card-select:checked,
@@ -311,6 +321,15 @@
 		&:hover,
 		&:focus-within {
 			background: var(--cs-color-surface-muted);
+		}
+
+		&:has(input:enabled) {
+			@include animations.icon-interaction(":has(input:focus-visible)") {
+				label > svg {
+					transform-origin: 21% 88%;
+					animation: cs-wave var(--cs-duration-emphasis) ease-in-out;
+				}
+			}
 		}
 
 		input.snippet-priority {

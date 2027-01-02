@@ -1,3 +1,4 @@
+@use 'common/animations';
 @use 'common/theme';
 @use 'common/badges';
 @use 'common/toolbar';
@@ -25,6 +26,8 @@
 	line-height: 1.6;
 
 	.code-snippets-changelog-header {
+		@include animations.feedback(background-color);
+
 		display: flex;
 		flex-flow: row wrap;
 		align-items: center;
@@ -33,6 +36,15 @@
 		cursor: pointer;
 		list-style: none;
 		border-block-end: 1px solid transparent;
+
+		&:is(:hover, :focus-visible) {
+			background-color: var(--cs-color-surface-info);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--cs-color-accent);
+			outline-offset: -2px;
+		}
 
 		&::-webkit-details-marker {
 			display: none;
@@ -44,7 +56,7 @@
 		}
 
 		--cs-chevron-transform: none;
-		--cs-chevron-transition: transform .15s;
+		--cs-chevron-transition: transform var(--cs-duration-normal) var(--cs-ease-standard);
 
 		@media (prefers-reduced-motion: reduce) {
 			--cs-chevron-transition: none;
@@ -177,5 +189,28 @@
 	strong {
 		color: var(--cs-color-error);
 		font-weight: 600;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.code-snippets-changelog-header h2:target {
+		animation: cs-version-target 1.5s var(--cs-ease-exit);
+	}
+
+	@supports selector(details::details-content) {
+		.code-snippets-changelog-version::details-content {
+			transition: opacity var(--cs-duration-normal) var(--cs-ease-standard),
+				content-visibility var(--cs-duration-normal) allow-discrete;
+		}
+
+		.code-snippets-changelog-version:not([open])::details-content {
+			opacity: 0;
+		}
+	}
+}
+
+@keyframes cs-version-target {
+	from {
+		background-color: var(--cs-color-highlight);
 	}
 }

@@ -29,7 +29,12 @@
 		}
 	}
 
-	.button-link.button-small {
+	> .button.button-link.button-small {
+		display: inline-grid;
+		place-items: center;
+		flex: none;
+		inline-size: 28px;
+		block-size: 28px;
 		text-decoration: none;
 		font-weight: normal;
 		padding: 0;
@@ -167,4 +172,8 @@
 	font-family: 'SF Pro', sans-serif;
 	inline-size: 794px;
 	overflow: auto;
+
+	.components-modal__header > button.has-icon:last-child:hover {
+		color: var(--wp-components-color-foreground, var(--wpds-color-foreground-content-neutral, #1e1e1e));
+	}
 }

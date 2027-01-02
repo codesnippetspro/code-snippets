@@ -1082,3 +1082,15 @@
 	font-size: 13px;
 	color: var(--cs-yolo-muted);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+	.cs-connect-ai-open-toggle {
+		svg {
+			transition: rotate var(--cs-duration-normal) var(--cs-ease-standard);
+		}
+
+		&[aria-expanded="true"] svg {
+			rotate: 180deg;
+		}
+	}
+}

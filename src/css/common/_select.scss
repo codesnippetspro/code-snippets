@@ -1,6 +1,34 @@
+@use 'animations';
+@use 'theme';
+
+@property --cs-chevron-y {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 1;
+}
+
 .code-snippets-select {
 	input[type='text']:focus {
 		box-shadow: none;
+	}
+
+	// React Select places the dropdown indicator after the value and its optional badge.
+	$arrow: '> div:last-child > [aria-hidden="true"]:last-child > svg';
+
+	> div:first-of-type #{$arrow} {
+		--cs-chevron-y: 1;
+
+		// Squaring the vertical scale gives both endpoints the same width.
+		scale: calc(1.3 - 0.3 * var(--cs-chevron-y) * var(--cs-chevron-y)) 1;
+		transform: scaleY(1);
+		transition: transform var(--cs-duration-medium) ease-in-out,
+			--cs-chevron-y var(--cs-duration-medium) ease-in-out;
+	}
+
+	> div:first-of-type:has(input[aria-expanded="true"]) #{$arrow} {
+		--cs-chevron-y: -1;
+
+		transform: scaleY(-1);
 	}
 }
 
@@ -14,6 +42,8 @@
 	// Target the control box only (:first-of-type). The open menu is a later
 	// sibling div; matching it here would clamp and flex-row the option list.
 	> div:first-of-type {
+		@include animations.feedback(border-color, box-shadow);
+
 		border-color: var(--cs-color-border);
 		min-block-size: var(--cs-snippet-type-height);
 		block-size: var(--cs-snippet-type-height);

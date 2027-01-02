@@ -22,6 +22,8 @@ class Manage_Menu_Screen_Options_Test extends AdminUnitTestCase {
 		delete_user_option( $this->get_user_id(), 'snippets_table_truncate_row_values' );
 
 		unset(
+			$_POST['snippets_cloud_columns'],
+			$_REQUEST['tab'],
 			$_POST['wp_screen_options'],
 			$_POST['screenoptionnonce'],
 			$_POST['snippets_table_truncate_row_values'],
@@ -75,7 +77,7 @@ class Manage_Menu_Screen_Options_Test extends AdminUnitTestCase {
 	}
 
 	/**
-	 * The Community Cloud view does not render snippet table controls.
+	 * Community Cloud offers only its own optional columns.
 	 *
 	 * @return void
 	 */
@@ -83,7 +85,12 @@ class Manage_Menu_Screen_Options_Test extends AdminUnitTestCase {
 		$_REQUEST['subpage'] = 'cloud-community';
 		$options = new Manage_Menu_Screen_Options();
 
-		$this->assertSame( '', $options->render( '' ) );
+		$output = $options->render( '' );
+		foreach ( [ 'type', 'status', 'desc', 'actions' ] as $key ) {
+			$this->assertStringContainsString( 'id="cloud-' . $key . '-hide"', $output );
+		}
+		$this->assertSame( 4, substr_count( $output, ' checked=' ) );
+		$this->assertStringNotContainsString( 'snippets-table-truncate-row-values', $output );
 		$this->assertTrue( $options->is_cloud_community_view() );
 		$this->assertFalse( $options->is_manage_table_view() );
 	}
@@ -179,11 +186,11 @@ class Manage_Menu_Screen_Options_Test extends AdminUnitTestCase {
 		$_POST['screenoptionnonce'] = wp_create_nonce( 'screen-options-nonce' );
 		$options = new Manage_Menu_Screen_Options();
 
-		$options->save_truncation_preference();
+		$options->save_table_preferences();
 		$this->assertFalse( (bool) get_user_option( 'snippets_table_truncate_row_values', $this->get_user_id() ) );
 
 		$_POST['snippets_table_truncate_row_values'] = '1';
-		$options->save_truncation_preference();
+		$options->save_table_preferences();
 		$this->assertTrue( (bool) get_user_option( 'snippets_table_truncate_row_values', $this->get_user_id() ) );
 	}
 
@@ -202,7 +209,7 @@ class Manage_Menu_Screen_Options_Test extends AdminUnitTestCase {
 		];
 		$_POST['screenoptionnonce'] = wp_create_nonce( 'screen-options-nonce' );
 
-		( new Manage_Menu_Screen_Options() )->save_truncation_preference();
+		( new Manage_Menu_Screen_Options() )->save_table_preferences();
 
 		$this->assertTrue( (bool) get_user_option( 'snippets_table_truncate_row_values', $this->get_user_id() ) );
 	}
@@ -234,17 +241,31 @@ class Manage_Menu_Screen_Options_Test extends AdminUnitTestCase {
 	}
 
 	/**
-	 * The Community Cloud view does not render snippet-only Screen Options controls.
+	 * The Cloud screen saves only known columns after nonce verification.
 	 *
 	 * @return void
 	 */
-	public function test_render_screen_settings_skips_truncation_toggle_on_cloud_community_view(): void {
+	public function test_cloud_column_preferences(): void {
+		$_REQUEST['page'] = code_snippets()->get_menu_slug();
 		$_REQUEST['subpage'] = 'cloud-community';
-
+		$_POST['wp_screen_options'] = [
+			'option' => 'snippets_per_page',
+			'value' => '20',
+		];
+		$_POST['snippets_cloud_columns'] = [ 'status', 'unknown' ];
 		$options = new Manage_Menu_Screen_Options();
-		$output = $options->render( '' );
+		$options->load();
+		$options->save_table_preferences();
+		$this->assertFalse( get_user_option( 'snippets_cloud_hidden_columns' ) );
 
-		$this->assertSame( '', $output );
+		$_POST['screenoptionnonce'] = wp_create_nonce( 'screen-options-nonce' );
+		$options->save_table_preferences();
+		$this->assertSame( [ 'type', 'desc', 'actions' ], get_user_option( 'snippets_cloud_hidden_columns' ) );
+		$this->assertSame( 1, substr_count( apply_filters( 'screen_settings', '', get_current_screen() ), ' checked=' ) );
+
+		unset( $_POST['snippets_cloud_columns'] );
+		$options->save_table_preferences();
+		$this->assertSame( 0, substr_count( $options->render( '' ), ' checked=' ) );
 	}
 
 	/**
@@ -279,6 +300,6 @@ class Manage_Menu_Screen_Options_Test extends AdminUnitTestCase {
 		$screen = get_current_screen();
 
 		$this->assertFalse( has_filter( "manage_{$screen->id}_columns", array( $options, 'get_columns' ) ) );
-		$this->assertFalse( has_filter( 'screen_settings', array( $options, 'render' ) ) );
+		$this->assertSame( 10, has_filter( 'screen_settings', [ $options, 'render' ] ) );
 	}
 }

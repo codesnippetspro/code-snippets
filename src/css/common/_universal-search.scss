@@ -1,3 +1,4 @@
+@use 'animations';
 @use 'theme';
 @use 'badges';
 
@@ -37,7 +38,7 @@
 		color: var(--cs-color-text);
 		font-size: 13px;
 		line-height: normal;
-		transition: background-color 120ms ease-out, border-color 120ms ease-out;
+		transition: background-color var(--cs-duration-fast) var(--cs-ease-standard), border-color var(--cs-duration-fast) var(--cs-ease-standard);
 
 		&::placeholder {
 			color: var(--cs-color-text-muted);
@@ -93,6 +94,8 @@
 
 .universal-search-toggle,
 .universal-search-collapse {
+	@include animations.feedback(color, background-color);
+
 	display: none;
 	align-items: center;
 	justify-content: center;
@@ -105,7 +108,8 @@
 	color: var(--cs-color-text);
 	cursor: pointer;
 
-	&:hover {
+	&:hover,
+	&:focus-visible {
 		color: var(--cs-color-accent);
 	}
 
@@ -199,6 +203,8 @@
 }
 
 .code-snippets-toolbar-upper .universal-search-option {
+	@include animations.feedback(color, background-color, border-color);
+
 	display: flex;
 	gap: 12px;
 	align-items: flex-start;
@@ -547,4 +553,12 @@
 		background-color: transparent;
 		box-shadow: 0 0 0 6px transparent;
 	}
+}
+
+.universal-search-toggle {
+	@include animations.icon(cs-pulse, var(--cs-duration-slow));
+}
+
+.universal-search-field:has(> .universal-search-input:enabled) {
+	@include animations.icon(cs-pulse, var(--cs-duration-slow), $focus: ":has(> .universal-search-input:focus-visible)");
 }

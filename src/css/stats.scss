@@ -1,8 +1,10 @@
+@use 'common/animations';
 @use 'common/buttons';
 @use 'common/theme';
 @use 'common/toolbar';
 @use 'common/wp-admin';
 @use 'common/page-header';
+@include animations.stats-keyframes;
 
 #code-snippets-stats-container {
 	margin-block-start: 0;
@@ -90,6 +92,8 @@
 	gap: 8px;
 
 	.stats-chart-view-toggle-option {
+		@include animations.feedback(color, background-color, border-color);
+
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -103,6 +107,19 @@
 		border: none;
 		border-radius: 5px;
 		cursor: pointer;
+
+		// Tags offers List and Cloud, while the other charts offer Pie and List.
+		--cs-view-animation: cs-nudge-horizontal;
+
+		:where(.stats-chart-card:not([data-stats-chart="tags"])) &:first-child {
+			--cs-view-animation: cs-tilt-back;
+		}
+
+		:where([data-stats-chart="tags"]) &:last-child {
+			--cs-view-animation: cs-puff;
+		}
+
+		@include animations.icon(var(--cs-view-animation), var(--cs-duration-medium));
 
 		&:hover,
 		&:focus {
@@ -153,6 +170,8 @@
 }
 
 .stats-chart-entry-link {
+	@include animations.feedback(color, background-color, border-color);
+
 	color: var(--cs-color-text);
 	text-decoration: none;
 
