@@ -5,9 +5,9 @@ const EXPECTED_H1_HEADING_COUNT = 1
 
 const SCREENS: { name: string; url: string }[] = [
 	{ name: 'Add Snippet', url: URLS.ADD_SNIPPET_ADMIN },
-	{ name: 'Manage Snippets', url: URLS.SNIPPETS_ADMIN },
-	{ name: 'Cloud Community', url: URLS.CLOUD_COMMUNITY_ADMIN },
-	{ name: 'Cloud Library', url: URLS.CLOUD_LIBRARY_ADMIN },
+	{ name: 'My Local Snippets', url: URLS.SNIPPETS_ADMIN },
+	{ name: 'My Cloud Snippets', url: URLS.CLOUD_LIBRARY_ADMIN },
+	{ name: 'Community Cloud Snippets', url: URLS.CLOUD_COMMUNITY_ADMIN },
 	{ name: 'Blueprints', url: URLS.BLUEPRINTS_ADMIN },
 	{ name: 'AI Agent', url: URLS.AI_AGENT_ADMIN },
 	{ name: 'Stats', url: URLS.STATS_ADMIN },

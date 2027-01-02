@@ -14,8 +14,8 @@
 	color: var(--cs-color-text);
 	background: var(--cs-color-surface);
 	-webkit-font-smoothing: antialiased;
-	margin-inline-start: calc(-1 * var(--cs-wpcontent-inline-start-indent) - 2px);
 	position: absolute;
+	inset-inline-end: 0;
 	inline-size: calc(100% + var(--cs-wpcontent-inline-start-indent));
 	block-size: calc(var(--cs-toolbar-block-size) + var(--cs-promo-banner-block-size));
 	inset-block-start: 0;
@@ -32,6 +32,8 @@
 // Three zones: brand and actions share the spare width equally so the search
 // field stays centred on the bar whatever the length of either side.
 .code-snippets-toolbar-upper {
+	--cs-nav-icon-size: 20px;
+
 	display: flex;
 	align-items: center;
 	gap: 16px;
@@ -166,71 +168,81 @@
 	}
 }
 
+@mixin toolbar-nav-link {
+	color: var(--cs-color-text-secondary);
+	font-size: var(--cs-nav-font-size);
+	font-weight: var(--cs-nav-font-weight);
+	transition: none;
+
+	&:hover,
+	&:focus {
+		color: var(--cs-color-text);
+		background: none;
+		border-radius: 0;
+		box-shadow: inset 0 -2px 0 var(--cs-color-border);
+	}
+
+	&.active-link,
+	&[aria-current='page'] {
+		border-radius: 0;
+		color: var(--cs-color-text);
+		font-weight: var(--cs-nav-font-weight-active);
+		box-shadow: inset 0 -2px 0 var(--cs-color-accent);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: -2px;
+		border-radius: var(--cs-control-radius);
+	}
+}
+
 .code-snippets-toolbar-lower {
-	border-block-end: 1px solid var(--cs-color-border-subtle);
+	--cs-nav-icon-size: 18px;
+
+	position: relative;
+	box-shadow: inset 0 -1px var(--cs-color-border-subtle);
 	block-size: 50px;
 	padding-inline: 8px;
 	box-sizing: border-box;
 
 	nav,
-	ul {
+	nav > ul {
 		block-size: 100%;
 	}
 
-	ul {
+	nav > ul {
 		display: flex;
 		align-items: stretch;
 	}
 
-	li {
+	nav > ul > li {
 		display: flex;
+		padding-block-end: 1px;
 	}
 
 	// Items fill the band. Only the active tab carries weight: primary text, an
 	// accent icon and a 2px inset underline, which takes no layout space so
 	// activating a tab never shifts the row.
 	// stylelint-disable-next-line no-descending-specificity
-	li a {
+	nav > ul > li > a {
 		display: flex;
 		margin: 0;
 		block-size: 100%;
 		padding-block: 0;
 		padding-inline: var(--cs-nav-item-padding);
-		color: var(--cs-color-text-secondary);
 		gap: var(--cs-nav-item-gap);
 		align-items: center;
-		font-size: var(--cs-nav-font-size);
-		font-weight: var(--cs-nav-font-weight);
 		text-decoration: none;
 		white-space: nowrap;
 		box-sizing: border-box;
 		cursor: pointer;
-		transition: none;
 
-		--cs-nav-icon-size: 18px;
+		@include toolbar-nav-link;
 
 		// SubpageItem sets the icon color transition inline.
 		> svg {
 			transition: none !important;
-		}
-
-		&:hover,
-		&:focus {
-			color: var(--cs-color-text);
-			border-radius: 0;
-			box-shadow: inset 0 -2px 0 var(--cs-color-border);
-		}
-
-		&.active-link {
-			color: var(--cs-color-text);
-			font-weight: var(--cs-nav-font-weight-active);
-			box-shadow: inset 0 -2px 0 var(--cs-color-accent);
-		}
-
-		&:focus-visible {
-			outline: 2px solid var(--cs-color-accent);
-			outline-offset: -2px;
-			border-radius: var(--cs-control-radius);
 		}
 	}
 
@@ -240,17 +252,17 @@
 	// shifts the icon off-centre from its label. Below 782px the row scrolls
 	// sideways (see the mobile block below) rather than wrapping.
 	@media (width <= 1200px) {
-		li a {
+		--cs-nav-font-size: 11px;
+		--cs-nav-icon-size: 16px;
+
+		nav > ul > li > a {
 			position: relative;
 			flex-direction: column;
 			justify-content: center;
 			align-items: center;
 			gap: 2px;
 			padding-inline: 12px;
-			font-size: 11px;
 			text-align: center;
-
-			--cs-nav-icon-size: 16px;
 
 			.pro-chip,
 			.new-chip,
@@ -271,7 +283,7 @@
 			overflow-x: auto;
 		}
 
-		li a {
+		nav > ul > li > a {
 			inline-size: 100%;
 			padding-inline: 8px;
 			white-space: normal;
@@ -408,18 +420,47 @@
 	color: var(--cs-color-accent);
 }
 
+.code-snippets-toolbar-lower .kebab-menu-popover {
+	@include kebab-menu.panel;
+
+	position: absolute;
+	z-index: 1000;
+	margin: 0;
+	list-style: none;
+	inset-block-start: 100%;
+	inset-inline: 0;
+	block-size: 50px;
+	flex-direction: row;
+	min-inline-size: 0;
+	overflow-x: auto;
+	overscroll-behavior-inline: contain;
+	scroll-padding-inline: 8px;
+	padding-block: 0;
+	padding-inline: 8px;
+	border-block-start: none;
+	border-inline: none;
+	border-radius: 0;
+	box-shadow: none;
+
+	> li {
+		margin: 0;
+		flex: none;
+	}
+}
+
+.code-snippets-toolbar-lower .kebab-menu-popover .kebab-menu-item {
+	block-size: 100%;
+	padding-block: 0;
+	padding-inline: var(--cs-nav-item-padding);
+	gap: var(--cs-nav-item-gap);
+}
+
 // Menu entries are links here rather than buttons, so they need the link
 // defaults cleared and the current page marked.
 // stylelint-disable-next-line no-descending-specificity
-.code-snippets-toolbar-upper .kebab-menu-popover a.kebab-menu-item {
+.code-snippets-toolbar .kebab-menu-popover a.kebab-menu-item {
 	color: var(--cs-color-text);
 	text-decoration: none;
-
-	&:hover,
-	&:focus {
-		color: var(--cs-color-text);
-		box-shadow: none;
-	}
 
 	&[aria-current='page'] {
 		color: var(--cs-color-accent);
@@ -430,6 +471,27 @@
 		margin-inline-start: auto;
 		padding-inline: 6px;
 		color: var(--cs-color-text-muted);
+	}
+}
+
+.code-snippets-toolbar-upper .kebab-menu-popover a.kebab-menu-item {
+	&:hover,
+	&:focus {
+		color: var(--cs-color-text);
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--cs-color-accent);
+		outline-offset: -2px;
+	}
+}
+
+.code-snippets-toolbar-lower .kebab-menu-popover a.kebab-menu-item {
+	@include toolbar-nav-link;
+
+	&[aria-current='page'] {
+		--cs-menu-icon-color: var(--cs-color-accent);
 	}
 }
 
@@ -487,6 +549,7 @@
 		float: none;
 		display: flex;
 		justify-content: flex-end;
+		block-size: 50px;
 		margin: 0;
 		border-color: var(--cs-color-border-subtle);
 

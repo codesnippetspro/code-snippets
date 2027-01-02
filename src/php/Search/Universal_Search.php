@@ -602,7 +602,7 @@ class Universal_Search {
 	private static function get_cloud_snippet_path( Cloud_Snippet $cloud_snippet, string $source ): string {
 		if ( 'community' !== $source ) {
 			$state = $cloud_snippet->local_id ? __( 'Downloaded', 'code-snippets' ) : __( 'Not downloaded', 'code-snippets' );
-			return __( 'Cloud Library', 'code-snippets' ) . " · $state";
+			return __( 'My Cloud Snippets', 'code-snippets' ) . " · $state";
 		}
 
 		// translators: %s: name of the author's cloud library.

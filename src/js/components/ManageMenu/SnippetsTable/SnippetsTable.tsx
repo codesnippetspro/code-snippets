@@ -59,7 +59,7 @@ const SnippetsTableInner = () => {
 			<ScreenMetaSlot />
 
 			<div className="snippets-page-header">
-				<h1>{translate(__('Local Snippets', 'code-snippets'))}</h1>
+				<h1>{translate(__('My Local Snippets', 'code-snippets'))}</h1>
 				<a href={getSnippetAddNewUrl(currentType)} className="button button-primary">
 					{translate(__('Add Snippet', 'code-snippets'))}
 				</a>
