@@ -27,6 +27,10 @@
 		}
 	}
 
+	@if $property == rotate {
+		$value: calc($value * var(--cs-direction-multiplier));
+	}
+
 	@include icon-interaction($focus) {
 		> svg {
 			#{$property}: $value;
@@ -34,17 +38,52 @@
 	}
 }
 
-@mixin icon($name, $duration: var(--cs-duration-emphasis), $easing: ease-in-out, $target: "> svg") {
-	@include icon-interaction {
+@mixin icon($name, $duration: var(--cs-duration-emphasis), $easing: ease-in-out, $target: "> svg", $focus: ":focus-visible") {
+	@include icon-interaction($focus) {
 		#{$target} {
 			animation: $name $duration $easing;
 		}
 	}
 }
 
-
 // Each bundle includes only the keyframe groups its controls use.
 @mixin admin-keyframes {
+	@keyframes cs-tilt-forward {
+		40% {
+			rotate: calc(var(--cs-tilt-angle, 20deg) * var(--cs-direction-multiplier));
+		}
+
+		75% {
+			rotate: calc(-4deg * var(--cs-direction-multiplier));
+		}
+	}
+
+	@keyframes cs-grow-up {
+		30% {
+			scale: 1 0.7;
+		}
+
+		70% {
+			scale: 1 1.12;
+		}
+	}
+
+	@keyframes cs-puff {
+		35% {
+			scale: 1.15;
+		}
+
+		70% {
+			scale: 0.95;
+		}
+	}
+
+	@keyframes cs-pulse {
+		50% {
+			scale: var(--cs-pulse-scale, 1.1);
+		}
+	}
+
 	@keyframes cs-fade-in {
 		from {
 			opacity: 0;
@@ -60,19 +99,19 @@
 
 	@keyframes cs-rock {
 		20% {
-			rotate: -14deg;
+			rotate: calc(-14deg * var(--cs-direction-multiplier));
 		}
 
 		40% {
-			rotate: 8deg;
+			rotate: calc(8deg * var(--cs-direction-multiplier));
 		}
 
 		60% {
-			rotate: -8deg;
+			rotate: calc(-8deg * var(--cs-direction-multiplier));
 		}
 
 		80% {
-			rotate: 4deg;
+			rotate: calc(4deg * var(--cs-direction-multiplier));
 		}
 	}
 
@@ -88,11 +127,11 @@
 
 	@keyframes cs-rewind {
 		40% {
-			rotate: -35deg;
+			rotate: calc(-35deg * var(--cs-direction-multiplier));
 		}
 
 		75% {
-			rotate: 5deg;
+			rotate: calc(5deg * var(--cs-direction-multiplier));
 		}
 	}
 }
@@ -110,15 +149,15 @@
 
 	@keyframes cs-shake-horizontal {
 		25% {
-			translate: -2px 0;
+			translate: calc(-2px * var(--cs-direction-multiplier)) 0;
 		}
 
 		50% {
-			translate: 2px 0;
+			translate: calc(2px * var(--cs-direction-multiplier)) 0;
 		}
 
 		75% {
-			translate: -1px 0;
+			translate: calc(-1px * var(--cs-direction-multiplier)) 0;
 		}
 	}
 
@@ -133,80 +172,77 @@
 	@keyframes cs-wiggle {
 		25%,
 		75% {
-			rotate: -8deg;
+			rotate: calc(-8deg * var(--cs-direction-multiplier));
 		}
 
 		50% {
-			rotate: 8deg;
-		}
-	}
-
-	@keyframes cs-tilt-right {
-		40% {
-			rotate: 12deg;
-		}
-
-		75% {
-			rotate: -4deg;
+			rotate: calc(8deg * var(--cs-direction-multiplier));
 		}
 	}
 }
 
 @mixin manage-keyframes {
+	@keyframes cs-spread {
+		50% {
+			// Each offset points outward from a fixed corner of the SVG in both directions.
+			translate: var(--cs-spread-offset);
+		}
+	}
+
 	@keyframes cs-lift-tilt {
 		40% {
 			translate: 0 -2px;
-			rotate: -8deg;
+			rotate: calc(-8deg * var(--cs-direction-multiplier));
 		}
 
 		75% {
-			rotate: 3deg;
+			rotate: calc(3deg * var(--cs-direction-multiplier));
 		}
 	}
 
 	@keyframes cs-rotate-back {
 		40% {
-			rotate: -25deg;
+			rotate: calc(-25deg * var(--cs-direction-multiplier));
 		}
 
 		75% {
-			rotate: 5deg;
+			rotate: calc(5deg * var(--cs-direction-multiplier));
 		}
 	}
 
 	@keyframes cs-wave {
 		25% {
-			rotate: 9deg;
+			rotate: calc(9deg * var(--cs-direction-multiplier));
 		}
 
 		55% {
-			rotate: -6deg;
+			rotate: calc(-6deg * var(--cs-direction-multiplier));
 		}
 
 		80% {
-			rotate: 3deg;
+			rotate: calc(3deg * var(--cs-direction-multiplier));
 		}
 	}
 
 	@keyframes cs-strike-diagonal {
 		30% {
-			translate: 2px -3px;
+			translate: calc(2px * var(--cs-direction-multiplier)) -3px;
 		}
 
 		65% {
-			translate: -2px 3px;
+			translate: calc(-2px * var(--cs-direction-multiplier)) 3px;
 		}
 	}
 }
 
 @mixin stats-keyframes {
-	@keyframes cs-tilt-left {
+	@keyframes cs-tilt-back {
 		35% {
-			rotate: -18deg;
+			rotate: calc(-18deg * var(--cs-direction-multiplier));
 		}
 
 		70% {
-			rotate: 8deg;
+			rotate: calc(8deg * var(--cs-direction-multiplier));
 		}
 	}
 
@@ -217,16 +253,6 @@
 
 		70% {
 			translate: calc(-1px * var(--cs-direction-multiplier)) 0;
-		}
-	}
-
-	@keyframes cs-puff {
-		35% {
-			scale: 1.15;
-		}
-
-		70% {
-			scale: 0.95;
 		}
 	}
 }

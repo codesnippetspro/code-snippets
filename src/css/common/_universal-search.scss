@@ -556,9 +556,9 @@
 }
 
 .universal-search-toggle {
-	@include animations.icon-motion(scale, 1.1);
+	@include animations.icon(cs-pulse, var(--cs-duration-slow));
 }
 
 .universal-search-field:has(> .universal-search-input:enabled) {
-	@include animations.icon-motion(scale, 1.1, $focus: ":has(> .universal-search-input:focus-visible)");
+	@include animations.icon(cs-pulse, var(--cs-duration-slow), $focus: ":has(> .universal-search-input:focus-visible)");
 }

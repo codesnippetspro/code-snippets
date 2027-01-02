@@ -173,31 +173,29 @@
 		border-radius: 5px;
 		cursor: pointer;
 
-		svg rect {
-			transition: translate var(--cs-duration-normal) var(--cs-ease-standard);
-		}
-
 		&:has(> svg > path) {
-			@include animations.icon-motion(scale, 1.15 1);
+			--cs-pulse-scale: 1.15 1;
+
+			@include animations.icon(cs-pulse, var(--cs-duration-slow));
 		}
 
-		@include animations.icon-interaction {
-			svg rect {
-				translate: -1px -1px;
+		svg rect {
+			--cs-spread-offset: -1px -1px;
 
-				&:nth-of-type(2) {
-					translate: 1px -1px;
-				}
+			&:nth-of-type(2) {
+				--cs-spread-offset: 1px -1px;
+			}
 
-				&:nth-of-type(3) {
-					translate: -1px 1px;
-				}
+			&:nth-of-type(3) {
+				--cs-spread-offset: -1px 1px;
+			}
 
-				&:nth-of-type(4) {
-					translate: 1px 1px;
-				}
+			&:nth-of-type(4) {
+				--cs-spread-offset: 1px 1px;
 			}
 		}
+
+		@include animations.icon(cs-spread, var(--cs-duration-slow), $target: "> svg > rect");
 
 		&:hover,
 		&:focus {

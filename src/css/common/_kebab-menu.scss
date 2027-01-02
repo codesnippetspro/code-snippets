@@ -157,13 +157,3 @@
 		--cs-menu-offset: 4px;
 	}
 }
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-	.kebab-menu-external {
-		@include animations.feedback(translate);
-	}
-
-	.kebab-menu-item:hover .kebab-menu-external {
-		translate: calc(2px * var(--cs-direction-multiplier)) -2px;
-	}
-}

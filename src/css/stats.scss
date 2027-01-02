@@ -112,7 +112,7 @@
 		--cs-view-animation: cs-nudge-horizontal;
 
 		:where(.stats-chart-card:not([data-stats-chart="tags"])) &:first-child {
-			--cs-view-animation: cs-tilt-left;
+			--cs-view-animation: cs-tilt-back;
 		}
 
 		:where([data-stats-chart="tags"]) &:last-child {
