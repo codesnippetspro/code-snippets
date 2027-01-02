@@ -41,11 +41,11 @@
 	border-block-end: 1px solid var(--cs-color-border-subtle);
 
 	.toolbar-icon-link[target="_blank"] {
-		@include animations.icon-motion(rotate, 12deg);
+		@include animations.icon(cs-tilt-forward);
 	}
 
 	.toolbar-icon-link[href*="page=snippets-settings"] {
-		@include animations.icon-motion(rotate, 20deg);
+		@include animations.icon(cs-tilt-forward);
 	}
 
 	.toolbar-brand,
@@ -519,6 +519,15 @@
 	@include animations.icon-motion(rotate, 90deg);
 }
 
+.toolbar-icon-menu .kebab-menu-item[href*="page=code-snippets-stats"] {
+	> svg {
+		// The chart baseline sits at y=20 in a 24-unit viewBox.
+		transform-origin: center calc(100% * 20 / 24);
+	}
+
+	@include animations.icon(cs-grow-up);
+}
+
 .toolbar-icon-menu .kebab-menu-item[href*="page=code-snippets-welcome"] {
 	@include animations.icon(cs-rock);
 }
@@ -529,4 +538,8 @@
 
 .toolbar-icon-menu .kebab-menu-item[href*="page=code-snippets-changelog"] {
 	@include animations.icon(cs-rewind);
+}
+
+.toolbar-icon-menu .kebab-menu-item[target="_blank"] {
+	@include animations.icon(cs-puff, var(--cs-duration-medium), $target: "> svg:first-child");
 }

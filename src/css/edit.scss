@@ -121,11 +121,15 @@ form.condition-snippet .snippet-code-container {
 }
 
 .snippet-form-collapsed .expand-editor-button {
-	@include animations.icon-motion(scale, 1.2);
+	--cs-pulse-scale: 1.2;
+
+	@include animations.icon(cs-pulse, var(--cs-duration-slow));
 }
 
 .snippet-form-expanded .expand-editor-button {
-	@include animations.icon-motion(scale, 0.8);
+	--cs-pulse-scale: 0.8;
+
+	@include animations.icon(cs-pulse, var(--cs-duration-slow));
 }
 
 .snippet-lock-button:not(.button-primary) {
@@ -138,5 +142,5 @@ form.condition-snippet .snippet-code-container {
 }
 
 .snippet-lock-button.button-primary {
-	@include animations.icon(cs-tilt-right);
+	@include animations.icon(cs-tilt-forward);
 }
